@@ -1,0 +1,165 @@
+{
+  "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+  "committee": "7baf5dd8f4a7b9cd8489f1d157a13a0589343a01cb5b0adf84208a219de8c19f",
+  "wallet": "GH0ST Wallet Chrome extension, native ARQ signer",
+  "height": 2,
+  "transactions": [
+    {
+      "height": 1,
+      "tx": "80f9d532b0441091dd430b58aa66e593d96c95d135cd10a06f2cf948b553fe83",
+      "sender": "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
+      "action": "register",
+      "root": "497edda10a22774729319a1644102519330fa417fd552b20f168395aa1b640f4",
+      "votes": 4,
+      "recipient": null,
+      "amount": null,
+      "success": true
+    },
+    {
+      "height": 2,
+      "tx": "0587c5d81712f9aec8c84bca4383190988e6cc54f9a5d5d504af2211d62a0f0a",
+      "sender": "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
+      "action": "transfer",
+      "root": "f03841b5bae6c8f304ce5930b897dd6e064acc8f491630bd862048a6f4e72e9b",
+      "votes": 4,
+      "recipient": "648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196",
+      "amount": "1",
+      "success": true
+    }
+  ],
+  "registration_fee_base_units": 7978,
+  "transfer_fee_base_units": 5773,
+  "recipient_credit_base_units": "1",
+  "balances_base_units": {
+    "treasury": "99600000000000000",
+    "validator-1-operating": "99999999986248",
+    "validator-2-operating": "100000000000001",
+    "validator-3-operating": "100000000000000",
+    "validator-4-operating": "100000000000000"
+  },
+  "service_restarts": [
+    {
+      "height": 1,
+      "tip": {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "1",
+        "root": "497edda10a22774729319a1644102519330fa417fd552b20f168395aa1b640f4",
+        "fees": "7978"
+      },
+      "before": {
+        "arq-validator@0.service": {
+          "MainPID": "23452",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "de1db71f24a44b19ba94aade49e39498"
+        },
+        "arq-validator@1.service": {
+          "MainPID": "23499",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "46527188953645c0888aa1cc0fa3a02c"
+        },
+        "arq-validator@2.service": {
+          "MainPID": "23547",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "73a128fe8cf748c598220a3daafe4e45"
+        },
+        "arq-validator@3.service": {
+          "MainPID": "23596",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "1d12a48a1f80448182749d5a82685015"
+        }
+      },
+      "after": {
+        "arq-validator@0.service": {
+          "MainPID": "23781",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "eccf76e2cd174b63978b0c00e7e74e7f"
+        },
+        "arq-validator@1.service": {
+          "MainPID": "23782",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "0f064f9e937e4b0a9ba2c71efc0219cf"
+        },
+        "arq-validator@2.service": {
+          "MainPID": "23783",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "5674553939824279bb94976dbb479100"
+        },
+        "arq-validator@3.service": {
+          "MainPID": "23790",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "eaf92bad38ad46aaa39ae17c0df3967b"
+        }
+      }
+    },
+    {
+      "height": 2,
+      "tip": {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "2",
+        "root": "f03841b5bae6c8f304ce5930b897dd6e064acc8f491630bd862048a6f4e72e9b",
+        "fees": "13751"
+      },
+      "before": {
+        "arq-validator@0.service": {
+          "MainPID": "23781",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "eccf76e2cd174b63978b0c00e7e74e7f"
+        },
+        "arq-validator@1.service": {
+          "MainPID": "23782",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "0f064f9e937e4b0a9ba2c71efc0219cf"
+        },
+        "arq-validator@2.service": {
+          "MainPID": "23783",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "5674553939824279bb94976dbb479100"
+        },
+        "arq-validator@3.service": {
+          "MainPID": "23790",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "eaf92bad38ad46aaa39ae17c0df3967b"
+        }
+      },
+      "after": {
+        "arq-validator@0.service": {
+          "MainPID": "23857",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "ffe86d49f8844007bdbd3d7cbe3b0984"
+        },
+        "arq-validator@1.service": {
+          "MainPID": "23859",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "436d4ef25ab6457cb762d3511230a401"
+        },
+        "arq-validator@2.service": {
+          "MainPID": "23860",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "ac79b58778144d83bba94b3a86e6ce65"
+        },
+        "arq-validator@3.service": {
+          "MainPID": "23864",
+          "NRestarts": "0",
+          "ActiveState": "active",
+          "InvocationID": "47e366584e9e4535b6b11c1c273576bc"
+        }
+      }
+    }
+  ],
+  "evidence_sha256": "9baa1b3d0e75230d7eaa32e17e8568439e381a10c86a151ddb7d898f2f085123"
+}

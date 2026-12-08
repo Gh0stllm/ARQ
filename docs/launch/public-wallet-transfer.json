@@ -1,0 +1,44 @@
+{
+  "chain_id": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+  "rpc": "https://vmi3773799.contaboserver.net/v1",
+  "explorer_receipt": "https://vmi3773799.contaboserver.net/#tx/cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3",
+  "wallet": "GH0ST Wallet desktop, Chrome extension",
+  "amount_base_units": "1",
+  "fee_cap_base_units": "70000",
+  "fee_charged_base_units": "5773",
+  "receipt": {
+    "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+    "height": 3,
+    "tx": "cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3",
+    "sender": "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
+    "recipient": "648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196",
+    "amount": "1",
+    "action": "transfer",
+    "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+    "fee": "5773",
+    "success": true,
+    "votes": 4
+  },
+  "accounts_after": [
+    {
+      "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+      "height": 3,
+      "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+      "address": "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
+      "balance": "99999999980474",
+      "nonce": "3",
+      "version": "0",
+      "registered": true
+    },
+    {
+      "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+      "height": 3,
+      "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+      "address": "648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196",
+      "balance": "100000000000002",
+      "nonce": "0",
+      "version": "0",
+      "registered": false
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+from proof_archive import proof_part
+import shutil
+import json, os, re, socket, struct, subprocess, tempfile, threading
+from pathlib import Path
+
+VIEW   = Path(os.environ.get("ARQ_VIEW","/var/lib/arq-public/view"))
+ARQ = os.environ.get("ARQ_NODE","/opt/arq-chain/bin/arq-node")
+SOCK   = "/run/arq-admission/input.sock"
+HEX64  = re.compile(r'^[0-9a-f]{64}$')
+
+_acct_cache = {}
+_acct_lock  = threading.Lock()
+
+def _json(start, code, obj):
+    body = json.dumps(obj, separators=(',',':')).encode()
+    start(f"{code} {'OK' if code==200 else 'Error'}",
+          [("Content-Type","application/json"),
+           ("Cache-Control","no-store"),
+           ("Content-Length",str(len(body)))])
+    return [body]
+
+def _err(start, code, msg):
+    return _json(start, code, {"error": msg})
+
+def _head():
+    with open(VIEW/"head.json") as f:
+        return json.load(f)
+
+def _read_view(rel):
+    p = (VIEW / rel).resolve()
+    if not str(p).startswith(str(VIEW.resolve())):
+        raise PermissionError
+    with open(p) as f:
+        return json.load(f)
+
+def _account(address):
+    head = _head()
+    pub_height = int(head["height"])
+    cache_key  = (address, pub_height)
+    with _acct_lock:
+        if cache_key in _acct_cache:
+            return _acct_cache[cache_key]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        snap_link = os.path.join(tmp, "snapshot")
+        view_snap = str(VIEW / "snapshot")
+        shutil.copyfile(view_snap, snap_link)
+        def query(command, *args):
+            r = subprocess.run([ARQ, command, tmp, *args], capture_output=True, text=True, timeout=8)
+            if r.returncode:
+                if command == "account" and "unknown account" in r.stderr:
+                    return None
+                raise RuntimeError("Ledger query failed")
+            return dict(field.split("=",1) for field in r.stdout.split() if "=" in field)
+
+        st = query("status")
+        if st["chain"] != head["chain"] or st["height"] != str(pub_height) or st["root"] != head["root"]:
+            raise RuntimeError("Snapshot changed")
+        ac = query("account",address)
+        wrapped = query("wrapped-balance",address)
+    result = dict(chain=head["chain"], height=pub_height, root=head["root"], address=address,
+                  wrapped_balance=wrapped["wrapped_balance"], wrapped_escrow=wrapped["wrapped_escrow"], balance=ac["balance"] if ac else "0", nonce=ac["nonce"] if ac else "0",
+                  version=ac["version"] if ac else "0", registered=bool(ac and ac["policy"] != "None"))
+
+    with _acct_lock:
+        if len(_acct_cache) > 512:
+            _acct_cache.clear()
+        _acct_cache[cache_key] = result
+    return result
+
+def _submit_tx(data):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(85)
+    s.connect(SOCK)
+    s.sendall(struct.pack("!I", len(data)) + data)
+    s.shutdown(socket.SHUT_WR)
+    buf = b""
+    while len(buf) < 8192:
+        chunk = s.recv(4096)
+        if not chunk: break
+        buf += chunk
+    s.close()
+    return json.loads(buf.decode())
+
+def application(environ, start_response):
+    method = environ.get("REQUEST_METHOD","")
+    path   = environ.get("PATH_INFO","")
+    try:
+        # GET /v1/status
+        if path == "/v1/status" and method == "GET":
+            return _json(start_response, 200, _head())
+
+        # GET /v1/blocks
+        if path == "/v1/blocks" and method == "GET":
+            qs     = environ.get("QUERY_STRING","")
+            params = dict(p.split("=",1) for p in qs.split("&") if "=" in p)
+            limit = int(params.get("limit","25"))
+            if not 1 <= limit <= 100: return _err(start_response,400,"limit must be 1..100")
+            head   = _head()
+            top    = int(head["height"])
+            before = int(params.get("before", top+1))
+            start  = min(before-1, top)
+            blocks = []
+            for h in range(start, max(start-limit, 0), -1):
+                if h < 1: break
+                blocks.append(_read_view(f"blocks/{h}.json"))
+            return _json(start_response, 200, {"blocks": blocks, "height": top})
+
+        # GET /v1/blocks/<N>
+        m = re.fullmatch(r'/v1/blocks/(\d{1,15})', path)
+        if m and method == "GET":
+            h    = int(m.group(1))
+            head = _head()
+            if h < 1 or h > int(head["height"]):
+                return _err(start_response, 404, "not found")
+            return _json(start_response, 200, _read_view(f"blocks/{h}.json"))
+
+        # GET /v1/transactions/<hex64>
+        m = re.fullmatch(r'/v1/transactions/([0-9a-f]{64})', path)
+        if m and method == "GET":
+            tid  = m.group(1)
+            head = _head()
+            data = _read_view(f"tx/{tid}.json")
+            if int(data.get("height", int(head["height"])+1)) > int(head["height"]):
+                return _err(start_response, 404, "not found")
+            return _json(start_response, 200, data)
+
+        proof = re.fullmatch(r'/v1/finality/([0-9a-f]{64})/(receipt\.json|envelope\.bin|certificate\.bin|[0-3]\.vote)', path)
+        block_proof = re.fullmatch(r'/v1/blocks/(\d{1,15})/finality/(receipt\.json|envelope\.bin|certificate\.bin|[0-3]\.vote)', path)
+        if method == "GET" and (proof or block_proof):
+            if block_proof:
+                height, name = block_proof.groups()
+                if not 4 <= int(height) <= _head()["height"]:
+                    return _err(start_response, 404, "Proof unavailable")
+                info = _read_view(f"blocks/{int(height)}.json")
+                tid = info["tx"] or info["body_id"]
+            else:
+                tid, name = proof.groups()
+                info = _read_view(f"tx/{tid}.json")
+                if info["height"] < 4 or info["height"] > _head()["height"]:
+                    return _err(start_response, 404, "Proof unavailable")
+            body = proof_part(VIEW, info, name)
+            mime = "application/json" if name == "receipt.json" else "application/octet-stream"
+            start_response("200 OK", [("Content-Type", mime), ("Content-Length", str(len(body))),
+                                      ("Cache-Control","public, max-age=31536000, immutable")])
+            return [body]
+
+        # GET /v1/accounts/<hex64>
+        m = re.fullmatch(r'/v1/accounts/([0-9a-f]{64})', path)
+        if m and method == "GET":
+            try:
+                return _json(start_response, 200, _account(m.group(1)))
+            except Exception:
+                return _err(start_response, 503, "unavailable")
+
+        # POST /v1/transactions
+        if path == "/v1/transactions" and method == "POST":
+            ct  = environ.get("CONTENT_TYPE","")
+            if ct.split(";")[0].strip().lower() != "application/octet-stream":
+                return _err(start_response, 415, "octet-stream required")
+            cl = int(environ.get("CONTENT_LENGTH","0") or 0)
+            if not 1 <= cl <= 60000:
+                return _err(start_response, 400, "bad length")
+            body = environ["wsgi.input"].read(cl)
+            if len(body) != cl:
+                return _err(start_response, 400, "incomplete")
+            try:
+                reply = _submit_tx(body)
+                code  = int(reply["status"])
+                return _json(start_response, code, reply["body"])
+            except Exception:
+                return _err(start_response, 503, "unavailable")
+
+        return _err(start_response, 404, "Unknown RPC route")
+
+    except FileNotFoundError:
+        return _err(start_response,404,"Not found")
+    except ValueError:
+        return _err(start_response,400,"Invalid request")
+    except Exception:
+        return _err(start_response, 503, "Service unavailable")
+

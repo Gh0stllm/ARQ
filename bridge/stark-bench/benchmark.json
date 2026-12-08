@@ -1,0 +1,26 @@
+{
+  "archive_height": 4823,
+  "archive_sha256": "832fb72e102edcd9b7dcbbe1465510deeb283b453f004bf85c3b57f8f8c9521d",
+  "archive_bytes": 155258,
+  "public_statement_bytes": 165,
+  "corrupt_signature_rejected": true,
+  "native_contabo": {
+    "runs": 25,
+    "median_ms": 15.38,
+    "p95_ms": 21.12,
+    "peak_rss_kib_separate_gnu_time_run": 1152
+  },
+  "historical_robinhood": {
+    "chain_id": 4663,
+    "transactions": 148,
+    "gas_used": 607784047,
+    "fee_eth": "0.012190603742836",
+    "release_tx": "0x39086acb62a6b5341c05f4e4f5f3ce746a7454ab4fd344c2eeb7b3e3303fa852"
+  },
+  "stark": {
+    "proving_time_s": null,
+    "peak_prover_rss_kib": null,
+    "proof_bytes": null,
+    "robinhood_verifier_gas": null
+  }
+}

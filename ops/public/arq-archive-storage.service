@@ -1,0 +1,33 @@
+[Unit]
+Description=Share byte-identical finalized ARQ archives
+After=arq-publish.service
+
+[Service]
+User=arq-chain
+Group=arq-rpc
+WorkingDirectory=/opt/arq-public
+ExecStart=/usr/bin/python3 -B /opt/arq-public/compact.py
+Restart=on-failure
+RestartSec=10
+StateDirectory=arq-archive-storage
+StateDirectoryMode=0700
+UMask=0077
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+# A common mount is required for link(2) between the public and private paths.
+ReadWritePaths=/var/lib
+InaccessiblePaths=/var/backups /var/lib/arq-cat5
+InaccessiblePaths=/var/lib/arq-chain/val-0/peer.arqkey /var/lib/arq-chain/val-0/vote.arqkey /var/lib/arq-chain/val-1/peer.arqkey /var/lib/arq-chain/val-1/vote.arqkey /var/lib/arq-chain/val-2/peer.arqkey /var/lib/arq-chain/val-2/vote.arqkey /var/lib/arq-chain/val-3/peer.arqkey /var/lib/arq-chain/val-3/vote.arqkey
+ReadOnlyPaths=/var/lib/arq-chain/public /var/lib/arq-chain/genesis /var/lib/arq-chain/rounds /var/lib/arq-chain/receipts /var/lib/arq-chain/val-0/db /var/lib/arq-chain/val-1/db /var/lib/arq-chain/val-2/db /var/lib/arq-chain/val-3/db /var/lib/arq-chain/val-0/signer /var/lib/arq-chain/val-1/signer /var/lib/arq-chain/val-2/signer /var/lib/arq-chain/val-3/signer
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+TasksMax=8
+MemoryMax=96M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[package]
+name = "arq-cat5"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+zeroize.workspace = true
+arq-crypto.workspace = true
+fips204 = { version = "=0.5.0", default-features = false, features = ["default-rng", "ml-dsa-87"] }
+fips205 = { version = "=0.5.0", default-features = false, features = ["default-rng", "slh-dsa-shake-256s"] }
+
+hex.workspace = true
+sha3.workspace = true

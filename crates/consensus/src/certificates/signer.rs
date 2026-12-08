@@ -1,0 +1,138 @@
+use super::*;
+use arq_types::Reader;
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+
+/// One directory per local key and chain. External rollback of the directory
+/// requires operator recovery from a trusted checkpoint before signing resumes.
+pub struct Journal {
+    dir: PathBuf,
+    chain: Id,
+    key: Id,
+    _lock: File,
+}
+const MAGIC: &[u8] = b"ARQ_SIGNER_V1";
+impl Journal {
+    pub fn create(dir: &Path, chain: Id, key: &Policy) -> Result<Self> {
+        ensure!(key.scheme() == Scheme::Ml, "validator requires ML-DSA");
+        fs::create_dir(dir)?;
+        let lock = File::create_new(dir.join("lock"))?;
+        lock.try_lock()?;
+        let j = Self {
+            dir: dir.to_owned(),
+            key: key.address(),
+            chain,
+            _lock: lock,
+        };
+        j.save(&[])?;
+        File::open(
+            dir.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )?
+        .sync_all()?;
+        Ok(j)
+    }
+    pub fn open(dir: &Path, chain: Id, key: &Policy) -> Result<Self> {
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dir.join("lock"))?;
+        lock.try_lock()?;
+        let j = Self {
+            dir: dir.to_owned(),
+            key: key.address(),
+            chain,
+            _lock: lock,
+        };
+        j.prior()?;
+        Ok(j)
+    }
+    fn header(&self) -> Vec<u8> {
+        [MAGIC, &self.chain, &self.key].concat()
+    }
+    fn save(&self, data: &[u8]) -> Result<()> {
+        let mut b = self.header();
+        b.extend(data);
+        b.extend(hash(&[&b]));
+        let tmp = self.dir.join("decision.next");
+        let mut f = File::create(&tmp)?;
+        f.write_all(&b)?;
+        f.sync_all()?;
+        fs::rename(tmp, self.dir.join("decision"))?;
+        File::open(&self.dir)?.sync_all()?;
+        Ok(())
+    }
+    fn prior(&self) -> Result<Vec<u8>> {
+        let mut b = Vec::new();
+        File::open(self.dir.join("decision"))?
+            .take(513)
+            .read_to_end(&mut b)?;
+        let header = self.header();
+        ensure!(
+            b.len() >= header.len() + 32 && b.len() <= 512 && b.starts_with(&header),
+            "invalid signing journal"
+        );
+        let (data, sum) = b.split_at(b.len() - 32);
+        ensure!(hash(&[data]) == sum, "corrupt signing journal");
+        let record = &data[header.len()..];
+        if !record.is_empty() {
+            ensure!(
+                record.len() == 8 + 8 + 1 + 32 && matches!(record[16], 1 | 2),
+                "invalid signing record"
+            );
+        }
+        Ok(record.to_vec())
+    }
+    /// A fresh driver has no recovered lock for an interrupted height. It may
+    /// rejoin after replaying that height from a verified commit certificate.
+    pub fn require_fresh_height(&self, height: u64) -> Result<()> {
+        let previous = self.prior()?;
+        ensure!(
+            previous.is_empty() || Reader(&previous).u64()? < height,
+            "unfinished voting height requires certified catch-up"
+        );
+        Ok(())
+    }
+    pub fn sign(
+        &mut self,
+        committee: &Committee,
+        id: u16,
+        k: &Keys,
+        ballot: &Ballot,
+    ) -> Result<Attestation> {
+        committee.require_signer(id, k)?;
+        ensure!(
+            ballot.chain == self.chain
+                && ballot.set == committee.id
+                && k.policy().address() == self.key,
+            "wrong signer scope"
+        );
+        let message = ballot.bytes(id);
+        let digest = hash(&[&message]);
+        let slot = (ballot.height, ballot.round, ballot.phase as u8);
+        let mut record = Vec::new();
+        record.extend(slot.0.to_le_bytes());
+        record.extend(slot.1.to_le_bytes());
+        record.push(slot.2);
+        record.extend(digest);
+        let previous = self.prior()?;
+        if !previous.is_empty() {
+            let mut r = Reader(&previous);
+            let prev = (r.u64()?, r.u64()?, r.byte()?);
+            ensure!(
+                slot > prev || (slot == prev && r.array::<32>()? == digest),
+                "stale or conflicting signing decision"
+            );
+        }
+        // Rewrite even on retry to repeat all durability barriers after an I/O error.
+        self.save(&record)?;
+        Ok(Attestation {
+            voter: id,
+            signature: k.sign(&message, DOMAIN)?,
+        })
+    }
+}

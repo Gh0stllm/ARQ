@@ -1,0 +1,15 @@
+[Unit]
+Description=ARQ seat 3 Category 5 vote collector
+[Service]
+User=arq-c5-rx
+Group=arq-c5-wire
+RuntimeDirectory=arq-cat5
+ExecStart=/usr/bin/python3 -B /opt/arq-cat5/proof.py receive
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/arq-cat5/received
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+Restart=on-failure

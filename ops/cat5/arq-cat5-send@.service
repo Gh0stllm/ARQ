@@ -1,0 +1,16 @@
+[Unit]
+Description=ARQ validator %i Category 5 payment attestation
+Requires=arq-cat5-receive.service
+After=arq-cat5-receive.service
+[Service]
+Type=oneshot
+User=arq-c5-%i
+SupplementaryGroups=arq-c5-wire
+ExecStart=/usr/bin/python3 -B /opt/arq-cat5/proof.py send %i
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/arq-cat5/seat-%i
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes

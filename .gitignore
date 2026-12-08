@@ -1,0 +1,4 @@
+/target/
+/localnet/
+*.arqkey
+node_modules/

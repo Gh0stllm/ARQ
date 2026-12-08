@@ -1,0 +1,15 @@
+[Unit]
+Description=Discover finalized ARQ withdrawals for the GH0ST relayer
+After=arq-rpc.service
+[Service]
+Type=oneshot
+User=gh0st-relayer
+Group=gh0st-relayer
+StateDirectory=gh0st-relayer
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -B /opt/gh0st-relayer/discover.py
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+UMask=0077

@@ -1,0 +1,21 @@
+[Unit]
+Description=GL3 to ARQ migration claim
+After=network.target
+
+[Service]
+DynamicUser=yes
+User=arq-claim
+StateDirectory=arq-claim
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node /opt/arq-public/claim/server.cjs
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/arq-chain -/var/lib/arq-stage -/etc/letsencrypt
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

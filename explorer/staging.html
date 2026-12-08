@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARQ Block Explorer — GH0ST</title>
+<script type="application/json" id="chain-data">{"chain":"6e97f58bd723930cfe2a661bd07e46a90b544d5509e0a22f62f66050ef949b78","committee":"2de9f17327ec9bf80e32db4051573ffa5a7dadd7738444a0ddd0b905ece60564","blocks":[{"height":1,"tx":"cc8fdf5f933b2fb6a8e43c7879df5f392647da4753e92f4d04e33f85e11d8a64","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"register","root":"9eaffe7690a83050c49633de873119eb0cc16c77aec6648a6786bfd9ec4a0c71","votes":4,"recipient":null,"amount":null,"success":true},{"height":2,"tx":"56b5e4feebef78ff8d97dd5ebba7c7aae0a7741e81c9038014f9558c4746f044","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"transfer","root":"55e50fcaffa6903aaaaca13accad03be3a10e452c0c1e8550cbd641beb7286fa","votes":4,"recipient":"de7665c85227c3c527d2caace6b2a0ed6468d814792c863a9d09f79805566441","amount":"150000","success":true},{"height":3,"tx":"4ad12b145919aedb0617df1637c8c5b1fe6668449bdaba285cd74d6a68c86e37","sender":"de7665c85227c3c527d2caace6b2a0ed6468d814792c863a9d09f79805566441","action":"register","root":"4dbb2fdcd19a9819857653fb1f2c11582318946c7e34452799f45b0e712f2500","votes":4,"recipient":null,"amount":null,"success":true},{"height":4,"tx":"c3369e89a23b506f62e8bca14c11cc0a176b7c116cb89e441873f284168e4ebc","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"rotate","root":"06dfaf087cb769c87eb9bcff8fbd8662e8df15ac17b47a8e52cbd644f9fa8985","votes":4,"recipient":null,"amount":null,"success":true},{"height":5,"tx":"44a4580c0f82aba9c5e05fce19a733a32da6bcded796ddd1b1838d26d2aafc47","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"transfer","root":"067179e9f8af8a703ecd7e725ae5676af75fc082d02b1d5748bdc35b9157678a","votes":4,"recipient":"de7665c85227c3c527d2caace6b2a0ed6468d814792c863a9d09f79805566441","amount":"100","success":true},{"height":6,"tx":"7d25e15373ba26b791c91009b430d0d61923c67f87865163f8b29d6c98dd275d","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"deploy","root":"a1f4ace6d6652aa80c7291cf1c65603f9bb11154760adeabffc5090cc6ba4f05","votes":3,"recipient":"d1d358225f0a463ab754604c091bcc078f3cffb1f748891cd7eb822e781d78c1","amount":null,"success":true},{"height":7,"tx":"285c2afc83cd345a7ea66e5a046cbf1a654a3f2163bc097cbe47de5eec5e08f5","sender":"cf014bbc2c2ef3cfc1898a7df1d40caf36494124f533e18543e7ae5e3579e7de","action":"call","root":"e24d8c0b2e0011362790a2ebe495a905540ca0b1cec365683ae5d1e3875fc047","votes":4,"recipient":"d1d358225f0a463ab754604c091bcc078f3cffb1f748891cd7eb822e781d78c1","amount":"7","success":true}]}</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#0d0d0d;--surface:#161616;--border:#272727;
+--text:#e8e0d5;--muted:#7a7268;--copper:#c8763a;
+--copper-light:#e09050;--success:#4a9268;--fail:#9a4040;
+--font:'Geist','Inter',system-ui,-apple-system,sans-serif;
+--radius:6px;--max:900px
+}
+html{font-size:15px;line-height:1.5}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+a{color:var(--copper);text-decoration:none}
+a:hover{color:var(--copper-light);text-decoration:underline}
+header{border-bottom:1px solid var(--border);padding:18px 20px 14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.logo{font-size:1.1rem;font-weight:700;color:var(--copper);letter-spacing:.02em}
+.chain-label{overflow-wrap:anywhere;min-width:0;font-size:.78rem;color:var(--muted)}
+.badge{font-size:.7rem;background:#2a1a08;color:var(--copper);border:1px solid #5a3010;border-radius:3px;padding:2px 6px;margin-left:auto}
+main{max-width:var(--max);margin:0 auto;padding:20px 16px 48px}
+.toolbar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+input[type=search]{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:.85rem;padding:7px 11px;outline:none}
+input[type=search]:focus{border-color:var(--copper)}
+input[type=search]::placeholder{color:var(--muted)}
+.count{font-size:.78rem;color:var(--muted);align-self:center;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead th{color:var(--muted);font-weight:500;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--surface)}
+tbody tr.selected{background:#1e1510}
+td{padding:8px 10px;vertical-align:middle}
+.mono{font-family:'Geist Mono','Fira Mono','Courier New',monospace;font-size:.78rem}
+.trunc{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-block;font-size:.68rem;padding:1px 6px;border-radius:3px;font-weight:600;letter-spacing:.02em}
+.ok{background:#0e2218;color:var(--success)}
+.fail{background:#220e0e;color:var(--fail)}
+.action{color:var(--copper-light);font-size:.78rem}
+details.detail-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px}
+details.detail-panel summary{padding:11px 14px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--copper-light);list-style:none;display:flex;align-items:center;gap:8px}
+details.detail-panel summary::-webkit-details-marker{display:none}
+details.detail-panel summary::before{content:'▶';font-size:.6rem;color:var(--muted);transition:transform .15s}
+details.detail-panel[open] summary::before{transform:rotate(90deg)}
+.detail-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;padding:4px 14px 14px;font-size:.8rem}
+.dk{color:var(--muted);white-space:nowrap;padding:2px 0}
+.dv{color:var(--text);word-break:break-all;padding:2px 0}
+.dv .mono{font-size:.78rem}
+.panel-wrap{margin-top:4px}
+@media(max-width:600px){
+.trunc{max-width:80px}
+thead th:nth-child(4),td:nth-child(4){display:none}
+}
+</style>
+</head>
+<body>
+<header>
+<span class="logo">ARQ Explorer</span>
+<span class="chain-label" id="chain-name"></span>
+<span class="badge">Private staging snapshot</span>
+</header>
+<main>
+<div class="toolbar">
+<input type="search" id="q" placeholder="Height, TX ID or address…" aria-label="Filter blocks">
+<span class="count" id="count-label"></span>
+</div>
+<div id="list-area"></div>
+<div id="detail-area" class="panel-wrap" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+let raw;
+try{raw=JSON.parse(document.getElementById('chain-data').textContent);}
+catch(e){
+document.getElementById('list-area').textContent='Chain data could not be parsed.';
+return;
+}
+const chain=raw.chain||'';
+const blocks=[...(raw.blocks||[])].sort((a,b)=>b.height-a.height);
+document.getElementById('chain-name').textContent=chain;
+document.title='ARQ Explorer — '+chain;
+
+let selected=null;
+let filtered=blocks;
+const qEl=document.getElementById('q');
+const listArea=document.getElementById('list-area');
+const detailArea=document.getElementById('detail-area');
+const countEl=document.getElementById('count-label');
+
+function esc(s){return s==null?'':String(s)}
+function trunc(s,n){s=esc(s);return s.length>n?s.slice(0,n)+'…':s}
+
+function render(){
+const q=qEl.value.trim().toLowerCase();
+filtered=q?blocks.filter(b=>{
+const h=String(b.height);
+return h.includes(q)||esc(b.tx).toLowerCase().includes(q)||
+esc(b.sender).toLowerCase().includes(q)||
+esc(b.recipient).toLowerCase().includes(q);
+}):blocks;
+
+countEl.textContent=filtered.length+' block'+(filtered.length!==1?'s':'');
+
+if(blocks.length===0){
+listArea.textContent='';
+const d=document.createElement('div');d.className='empty';
+d.textContent='No block data available.';listArea.appendChild(d);
+countEl.textContent='';detailArea.textContent='';return;
+}
+if(filtered.length===0){
+listArea.textContent='';
+const d=document.createElement('div');d.className='empty';
+d.textContent='No blocks match your filter.';listArea.appendChild(d);
+countEl.textContent='0 blocks';detailArea.textContent='';return;
+}
+
+const table=document.createElement('table');
+const thead=document.createElement('thead');
+const hr=document.createElement('tr');
+['Height','TX ID','Sender','Action','Status'].forEach(t=>{
+const th=document.createElement('th');th.textContent=t;hr.appendChild(th);
+});
+thead.appendChild(hr);table.appendChild(thead);
+
+const tbody=document.createElement('tbody');
+filtered.forEach(b=>{
+const tr=document.createElement('tr');
+if(selected&&selected.height===b.height&&selected.tx===b.tx)tr.classList.add('selected');
+tr.setAttribute('role','button');tr.setAttribute('tabindex','0');
+tr.setAttribute('aria-label','Block '+b.height);
+
+const tdH=document.createElement('td');tdH.className='mono';tdH.textContent=b.height;
+const tdTx=document.createElement('td');tdTx.className='mono trunc';tdTx.textContent=trunc(b.tx,18);tdTx.title=esc(b.tx);
+const tdS=document.createElement('td');tdS.className='mono trunc';tdS.textContent=trunc(b.sender,16);tdS.title=esc(b.sender);
+const tdA=document.createElement('td');tdA.className='action';tdA.textContent=esc(b.action);
+const tdSt=document.createElement('td');
+const pill=document.createElement('span');pill.className='pill '+(b.success?'ok':'fail');
+pill.textContent=b.success?'OK':'FAIL';tdSt.appendChild(pill);
+
+[tdH,tdTx,tdS,tdA,tdSt].forEach(td=>tr.appendChild(td));
+
+function activate(){
+selected=(selected&&selected.height===b.height&&selected.tx===b.tx)?null:b;
+render();
+if(selected)detailArea.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+tr.addEventListener('click',activate);
+tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+tbody.appendChild(tr);
+});
+table.appendChild(tbody);
+listArea.textContent='';listArea.appendChild(table);
+renderDetail();
+}
+
+function row(grid,k,v,mono){
+const dk=document.createElement('div');dk.className='dk';dk.textContent=k;
+const dv=document.createElement('div');dv.className='dv';
+if(mono){const s=document.createElement('span');s.className='mono';s.textContent=esc(v);dv.appendChild(s);}
+else{dv.textContent=esc(v);}
+grid.appendChild(dk);grid.appendChild(dv);
+}
+
+function renderDetail(){
+detailArea.textContent='';
+if(!selected)return;
+const b=selected;
+const det=document.createElement('details');det.className='detail-panel';det.open=true;
+const sum=document.createElement('summary');
+const sp=document.createElement('span');sp.textContent='Block '+b.height+' — '+esc(b.action);
+sum.appendChild(sp);det.appendChild(sum);
+
+const g=document.createElement('div');g.className='detail-grid';
+row(g,'Height',b.height,false);
+row(g,'TX ID',b.tx,true);
+row(g,'Root',b.root,true);
+row(g,'Sender',b.sender,true);
+if(b.recipient!=null)row(g,'Recipient',b.recipient,true);
+if(b.amount!=null)row(g,'Amount (native)',b.amount+' base units',false);
+row(g,'Votes',b.votes,false);
+row(g,'Action',b.action,false);
+const dk=document.createElement('div');dk.className='dk';dk.textContent='Status';
+const dv=document.createElement('div');dv.className='dv';
+const pill=document.createElement('span');pill.className='pill '+(b.success?'ok':'fail');
+pill.textContent=b.success?'OK':'FAIL';dv.appendChild(pill);
+g.appendChild(dk);g.appendChild(dv);
+det.appendChild(g);
+detailArea.appendChild(det);
+}
+
+qEl.addEventListener('input',()=>{selected=null;render();});
+render();
+})();
+</script>
+</body>
+</html>

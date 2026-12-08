@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-07",
+  "host": "vmi3773799",
+  "profile": "Four validators per chain, single host, private Unix sockets. Shared 2-vCPU quota and 2 GiB ceiling per benchmark job.",
+  "mixed_workload": {
+    "unit": "arq-stress-042229.service",
+    "description": "Seven single-transaction blocks per trial including key rotation, contract deployment and call, and one offline validator catching up. Each trial uses a fresh genesis.",
+    "events": [
+      {
+        "cpu_limit": "200000 100000",
+        "event": "start",
+        "memory_limit": "2147483648",
+        "release": "ca58d1ad3e250ba7ba1f3e8fa6703b011835911ba49c055f59944ad30ffc6393"
+      },
+      {
+        "cpu_seconds": 10.74,
+        "event": "phase",
+        "memory_peak_bytes": 22093824,
+        "parallel": 1,
+        "passed": 1,
+        "phase": 1,
+        "seconds": 10.651,
+        "trials": [
+          {
+            "final_root": "6729c872755d5a5814869e86b78f5303ecb4d2227690a675abe567b970de0a66",
+            "seconds": 10.649,
+            "trial": 1
+          }
+        ]
+      },
+      {
+        "cpu_seconds": 21.577,
+        "event": "phase",
+        "memory_peak_bytes": 33542144,
+        "parallel": 2,
+        "passed": 2,
+        "phase": 2,
+        "seconds": 10.851,
+        "trials": [
+          {
+            "final_root": "f552218ba0e84cce3cd86ec93d6fcbaab443acb4c2b0be8d3f118bb8f13a874b",
+            "seconds": 10.724,
+            "trial": 2
+          },
+          {
+            "final_root": "1366c755e640f4c4aff9788a7459b8c205f11b1b8616b399d4a3cc28a0796660",
+            "seconds": 10.85,
+            "trial": 3
+          }
+        ]
+      },
+      {
+        "cpu_seconds": 46.083,
+        "event": "phase",
+        "memory_peak_bytes": 57442304,
+        "parallel": 4,
+        "passed": 4,
+        "phase": 3,
+        "seconds": 23.025,
+        "trials": [
+          {
+            "final_root": "8eee52a003507956e142fd13bf64956ce31c93f3551f33dde22799c6c5287964",
+            "seconds": 23.02,
+            "trial": 4
+          },
+          {
+            "final_root": "e722053dcf7a835f62fbb6432728d008bf1539e58b6510aad95d4b548bc2611f",
+            "seconds": 23.021,
+            "trial": 5
+          },
+          {
+            "final_root": "06aadea83d361755e6dc5f5ef3981ffed93e92041c3c039f5d59cd77d384187e",
+            "seconds": 22.717,
+            "trial": 6
+          },
+          {
+            "final_root": "d25f440d5edc8fee54c6e34d82a66eb3ad15e4a0d20dc542291e57b22f5ed1b3",
+            "seconds": 23.023,
+            "trial": 7
+          }
+        ]
+      },
+      {
+        "cpu_seconds": 48.66,
+        "event": "phase",
+        "memory_peak_bytes": 63574016,
+        "parallel": 4,
+        "passed": 4,
+        "phase": 4,
+        "seconds": 24.319,
+        "trials": [
+          {
+            "final_root": "156d251d2e91de9250d4832a85b31922e3a13561d9a906ee3d4737bc47e3044f",
+            "seconds": 24.318,
+            "trial": 8
+          },
+          {
+            "final_root": "0cc670c6c1d3fd34feebf536b87487f643810ed59371585bbfb057ee5ffd5f9c",
+            "seconds": 24.317,
+            "trial": 9
+          },
+          {
+            "final_root": "b18169b7d8e75209b357a7f3b220a7aa0319383d41f97925dce2c98697b575c9",
+            "seconds": 23.987,
+            "trial": 10
+          },
+          {
+            "final_root": "4c42cb08ca5d0763bcc31c2839288ac30f0c2175202898b2277cdaaf63423ec9",
+            "seconds": 24.189,
+            "trial": 11
+          }
+        ]
+      },
+      {
+        "attempted": 11,
+        "event": "finish",
+        "failed": 0,
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "path": "/var/lib/arq-stage/runs/s042229"
+      }
+    ]
+  },
+  "sequential_transfers": {
+    "unit": "arq-transfers-042229.service",
+    "description": "One ML-DSA-signed transfer per block from one sender to 16 recipients in rotation. Timed from signing through four process exits, excluding genesis, registration and final balance reads. No concurrent submissions or WAN traffic.",
+    "transfers": 256,
+    "replicas": 4,
+    "height": 257,
+    "recipients": 16,
+    "release": "ca58d1ad3e250ba7ba1f3e8fa6703b011835911ba49c055f59944ad30ffc6393",
+    "root": "e33ba1aa8790c1ec0a6ec28b8cb55d63a34d702986fbf787eeda1062990702d0",
+    "seconds": 9.997552650999978,
+    "transfers_per_second": 25.606266747131787,
+    "p50_ms": 39.141792500117845,
+    "p95_ms": 45.50382900015393,
+    "max_ms": 59.13484599977892,
+    "path": "/var/lib/arq-stage/runs/t042229"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "burn": "7c1cc977c33a9da807e512e0266e28a6d663268effc198830b3bfde80febc2a2",
+  "payout": "0xfd122cbb9348838071c2a44ddd4b55eadcb85c910f0c0877e68f45e52bd7997f",
+  "robinhoodBlock": 133069666,
+  "recipient": "0x8D6B11CFdF079e27C17e05Cb7Ea81235887691c6",
+  "GH0ST": "1.0",
+  "elapsedSeconds": 24.534,
+  "available": "7999999.0",
+  "outstanding": "1.0",
+  "gasRemaining": "0.00128796901841",
+  "balanceAtPayout": "3239966.691002286729390373"
+}

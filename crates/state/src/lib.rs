@@ -1,0 +1,357 @@
+use anyhow::{Context, Result, bail, ensure};
+use arq_crypto::verify;
+use arq_types::{Action, Envelope, Id, Policy, ROTATE_DOMAIN, Reader, Scheme, TX_DOMAIN, hash};
+use std::collections::BTreeMap;
+mod contracts;
+mod wrapped;
+pub mod deposit;
+pub mod disk;
+use arq_vm::{Contract, Event, Outcome, World};
+pub use contracts::contract_address;
+
+// Local test parameters. All quantities are native base units.
+pub const MAX_GAS: u64 = 1_000_000;
+pub const MAX_ACCOUNTS: usize = 10_000;
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
+pub struct Account {
+    pub balance: u128,
+    pub nonce: u64,
+    pub version: u64,
+    pub policy: Option<Policy>,
+    pub contract: Option<Contract>,
+}
+impl Account {
+    fn encode(&self, out: &mut Vec<u8>) {
+        out.extend(self.balance.to_le_bytes());
+        out.extend(self.nonce.to_le_bytes());
+        out.extend(self.version.to_le_bytes());
+        if let Some(c) = &self.contract {
+            out.push(2);
+            contracts::encode(c, out);
+            return;
+        }
+        match &self.policy {
+            None => out.push(0),
+            Some(p) => {
+                out.push(1);
+                p.encode(out)
+            }
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self> {
+        let balance = r.u128()?;
+        let nonce = r.u64()?;
+        let version = r.u64()?;
+        let tag = r.byte()?;
+        let policy = match tag {
+            0 => None,
+            1 => Some(Policy::read(r)?),
+            2 => None,
+            _ => bail!("invalid account policy"),
+        };
+        ensure!(
+            policy.is_some() || (nonce == 0 && version == 0),
+            "unregistered account with history"
+        );
+        Ok(Self {
+            balance,
+            nonce,
+            version,
+            policy,
+            contract: if tag == 2 {
+                Some(contracts::read(r)?)
+            } else {
+                None
+            },
+        })
+    }
+}
+#[derive(Clone)]
+pub struct Ledger {
+    chain: Id,
+    height: u64,
+    supply: u128,
+    fees: u128,
+    accounts: BTreeMap<Id, Account>,
+    wrapped: Option<wrapped::Wrapped>,
+    fast: Option<wrapped::FastReserve>,
+}
+#[derive(Debug)]
+pub struct Receipt {
+    pub height: u64,
+    pub tx_id: Id,
+    pub gas: u64,
+    pub success: bool,
+    pub root: Id,
+    pub output: Vec<u8>,
+    pub events: Vec<Event>,
+    pub deployed: Option<Id>,
+}
+impl Ledger {
+    pub fn genesis(network: Id, allocations: &[(Id, u128)]) -> Result<Self> {
+        ensure!(
+            !allocations.is_empty() && allocations.len() <= MAX_ACCOUNTS,
+            "invalid genesis account count"
+        );
+        let mut accounts = BTreeMap::new();
+        let mut supply = 0u128;
+        for &(id, balance) in allocations {
+            ensure!(
+                balance > 0
+                    && accounts
+                        .insert(
+                            id,
+                            Account {
+                                balance,
+                                ..Account::default()
+                            }
+                        )
+                        .is_none(),
+                "zero or duplicate genesis allocation"
+            );
+            supply = supply
+                .checked_add(balance)
+                .context("genesis supply overflow")?;
+        }
+        let mut records = Vec::new();
+        for (id, a) in &accounts {
+            records.extend(id);
+            records.extend(a.balance.to_le_bytes());
+        }
+        let chain = hash(&[b"ARQ_GENESIS_LOCAL_V1", &network, &records]);
+        Ok(Self {
+            chain,
+            height: 0,
+            supply,
+            fees: 0,
+            accounts,
+            wrapped: None,
+            fast: None,
+        })
+    }
+    pub fn chain(&self) -> Id {
+        self.chain
+    }
+    pub fn height(&self) -> u64 {
+        self.height
+    }
+    pub fn fees(&self) -> u128 {
+        self.fees
+    }
+    pub fn account(&self, id: &Id) -> Option<&Account> {
+        self.accounts.get(id)
+    }
+    pub fn root(&self) -> Id {
+        let mut level: Vec<Id> = self
+            .accounts
+            .iter()
+            .map(|(id, a)| {
+                let mut record = Vec::new();
+                a.encode(&mut record);
+                hash(&[b"ARQ_LEAF_V1", id, &record])
+            })
+            .collect();
+        while level.len() > 1 {
+            level = level
+                .chunks(2)
+                .map(|p| {
+                    if p.len() == 2 {
+                        hash(&[b"ARQ_BRANCH_V1", &p[0], &p[1]])
+                    } else {
+                        p[0]
+                    }
+                })
+                .collect();
+        }
+        let native_root = hash(&[
+            b"ARQ_STATE_V1",
+            &self.chain,
+            &self.height.to_le_bytes(),
+            &self.supply.to_le_bytes(),
+            &self.fees.to_le_bytes(),
+            &(self.accounts.len() as u32).to_le_bytes(),
+            &level[0],
+        ]);
+        let legacy_root = match &self.wrapped {
+            None => native_root,
+            Some(wrapped) => hash(&[b"ARQ_WGH0ST_STATE_V1", &native_root, &wrapped.encode()]),
+        };
+        self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]))
+    }
+    /// A consensus-only empty proposal commits to exactly one parent and next height.
+    pub fn empty_body(&self) -> Result<Vec<u8>> {
+        let height = self.height.checked_add(1).context("height exhausted")?;
+        Ok([
+            b"ARQ_EMPTY_BLOCK_V1".as_slice(),
+            &self.chain,
+            &height.to_le_bytes(),
+            &self.root(),
+        ]
+        .concat())
+    }
+    pub fn advance_empty(&mut self, body: &[u8]) -> Result<Receipt> {
+        ensure!(
+            body == self.empty_body()?,
+            "empty proposal does not match next height and parent"
+        );
+        self.height += 1;
+        Ok(Receipt {
+            height: self.height,
+            tx_id: hash(&[body]),
+            gas: 0,
+            success: true,
+            root: self.root(),
+            output: vec![],
+            events: vec![],
+            deployed: None,
+        })
+    }
+    pub fn apply(&mut self, e: &Envelope) -> Result<Receipt> {
+        let t = &e.tx;
+        let height = self.height.checked_add(1).context("height exhausted")?;
+        let bytes = e.encode()?;
+        ensure!(
+            t.chain == self.chain && t.expiry >= height,
+            "wrong chain or expired"
+        );
+        if matches!(&t.action, Action::WrappedRegister{..}|Action::WrappedTransfer{..}|Action::WrappedBurn{..}) {
+            return self.apply_wrapped(e, height, &bytes);
+        }
+        let a = self
+            .accounts
+            .get(&t.sender)
+            .context("sender requires prefunding")?;
+        ensure!(
+            a.nonce == t.nonce && a.version == t.policy_version,
+            "stale nonce or policy version"
+        );
+        let p = match (&a.policy, &t.action) {
+            (None, Action::Register(p)) if a.contract.is_none() && p.address() == t.sender => p,
+            (Some(_), Action::Register(_)) => bail!("account already registered"),
+            (Some(p), _) => p,
+            _ => bail!("invalid registration"),
+        };
+        let work = |scheme: Scheme| scheme.size(2_000, 10_000) as u64;
+        let action_cost = match &t.action {
+            Action::Register(_) => 500,
+            Action::Transfer(..) => 200,
+            Action::Rotate(new, _) => 500 + work(new.scheme()),
+            Action::Deploy { .. } => 1_000,
+            Action::Call { .. } => 500,
+            _ => bail!("action inactive in local ledger v1"),
+        };
+        let mut gas = 100 + bytes.len() as u64 + work(p.scheme()) + action_cost;
+        ensure!(
+            t.max_fee_per_gas >= 1 && t.gas_limit <= MAX_GAS && gas <= t.gas_limit,
+            "invalid gas budget"
+        );
+        let reserve = (t.gas_limit as u128)
+            .checked_mul(t.max_fee_per_gas)
+            .context("maximum fee overflow")?;
+        ensure!(a.balance >= reserve, "cannot reserve maximum fee");
+        verify(p, &t.signing_input()?, TX_DOMAIN, &e.auth)?;
+        if let Action::Rotate(new, proof) = &t.action {
+            verify(new, &t.rotation_input(new), ROTATE_DOMAIN, proof)?;
+        }
+        let mut sender = a.clone();
+        sender.balance -= reserve;
+        sender.nonce = sender.nonce.checked_add(1).context("nonce exhausted")?;
+        let mut success = true;
+        let mut credit = None;
+        let mut effects = Outcome::default();
+        let mut contracts = World::new();
+        let mut deployed = None;
+        match &t.action {
+            Action::Register(p) => sender.policy = Some(p.clone()),
+            Action::Rotate(p, _) => {
+                sender.version = sender
+                    .version
+                    .checked_add(1)
+                    .context("policy version exhausted")?;
+                sender.policy = Some(p.clone())
+            }
+            Action::Transfer(to, amount) => {
+                if *amount == 0
+                    || *amount > sender.balance
+                    || (!self.accounts.contains_key(to) && self.accounts.len() == MAX_ACCOUNTS)
+                {
+                    success = false
+                } else if *to != t.sender {
+                    let mut recipient = self.accounts.get(to).cloned().unwrap_or_default();
+                    recipient.balance = recipient
+                        .balance
+                        .checked_add(*amount)
+                        .context("recipient overflow")?;
+                    sender.balance -= *amount;
+                    credit = Some((*to, recipient));
+                }
+            }
+            Action::Deploy { .. } | Action::Call { .. } => {
+                (effects, contracts, deployed) =
+                    self.contract_action(t, &mut sender, t.gas_limit - gas);
+                gas += effects.gas;
+                success = effects.success;
+            }
+            _ => unreachable!(),
+        }
+        sender.balance = sender
+            .balance
+            .checked_add(reserve - u128::from(gas))
+            .context("refund overflow")?;
+        let fees = self
+            .fees
+            .checked_add(u128::from(gas))
+            .context("fee overflow")?;
+        self.accounts.insert(t.sender, sender);
+        for (id, (balance, contract)) in contracts {
+            let account = self.accounts.entry(id).or_default();
+            account.balance = balance;
+            account.contract = Some(contract);
+        }
+        if let Some((id, a)) = credit {
+            self.accounts.insert(id, a);
+        }
+        self.height = height;
+        self.fees = fees;
+        Ok(Receipt {
+            height,
+            tx_id: hash(&[&bytes]),
+            gas,
+            success,
+            root: self.root(),
+            events: effects.events,
+            output: effects.output,
+            deployed,
+        })
+    }
+}
+
+#[cfg(test)]
+mod empty_block_tests {
+    use super::*;
+    #[test]
+    fn empty_block_changes_only_height_and_rejects_stale_bodies() {
+        let addr = [1; 32];
+        let mut l = Ledger::genesis([9; 32], &[(addr, 123)]).unwrap();
+        let body = l.empty_body().unwrap();
+        let root = l.root();
+        let r = l.advance_empty(&body).unwrap();
+        assert_eq!(
+            (
+                l.height(),
+                l.fees(),
+                l.supply,
+                l.account(&addr).unwrap().balance
+            ),
+            (1, 0, 123, 123)
+        );
+        assert_ne!(r.root, root);
+        assert_eq!(r.gas, 0);
+        assert!(Envelope::decode(&body).is_err());
+        assert!(l.advance_empty(&body).is_err());
+        let mut bad = l.empty_body().unwrap();
+        *bad.last_mut().unwrap() ^= 1;
+        assert!(l.advance_empty(&bad).is_err());
+        assert_eq!(l.root(), r.root);
+    }
+}

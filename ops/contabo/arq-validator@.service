@@ -1,0 +1,31 @@
+[Unit]
+Description=ARQ validator seat %i
+After=local-fs.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=arq-chain
+Group=arq-chain
+Environment=ARQ_STATE=/var/lib/arq-chain
+Environment=ARQ_BIN=/opt/arq-chain/bin
+ExecStart=/usr/bin/python3 -B /opt/arq-chain/fleet.py seat %i
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=65
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/var/lib/arq-chain/val-%i /var/lib/arq-chain/rounds
+TasksMax=32
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

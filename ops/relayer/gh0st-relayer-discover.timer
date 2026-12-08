@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch ARQ for GH0ST withdrawals
+[Timer]
+OnBootSec=5s
+OnUnitInactiveSec=2s
+AccuracySec=500ms
+[Install]
+WantedBy=timers.target

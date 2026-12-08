@@ -1,0 +1,11 @@
+[package]
+name = "arq-pq-auth"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+arq-sdk = { path = "../../sdk" }

@@ -1,0 +1,205 @@
+"""Supervise one persistent local validator or admit a signed transaction."""
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+
+STATE = Path(os.environ.get("ARQ_STATE", "/var/lib/arq-chain"))
+BIN = Path(os.environ.get("ARQ_BIN", "/opt/arq-chain/bin"))
+ROUNDS = STATE / "rounds"
+
+
+def run(tool, *args):
+    r = subprocess.run([BIN / tool, *map(str, args)], capture_output=True, text=True, timeout=55)
+    if r.returncode:
+        raise RuntimeError(f"{tool}: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def fields(line):
+    return dict(item.split("=", 1) for item in line.split() if "=" in item)
+
+
+def db(i):
+    return STATE / f"val-{i}" / "db"
+
+
+def status(i):
+    # The deployed v1 status command takes an exclusive database lock, which
+    # races the validator opening its store. Read the atomically renamed file
+    # through a private snapshot so polling cannot interrupt a consensus round.
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copyfile(db(i) / "snapshot", Path(tmp) / "snapshot")
+        return fields(run("arq-node", "status", tmp))
+
+
+def sync(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+@contextlib.contextmanager
+def lock(path, wait=False):
+    with path.open("a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def seat(i):
+    with lock(STATE / f"val-{i}" / "service.lock"):
+        height = int(status(i)["height"])
+        print(f"seat {i} ready at height {height}", flush=True)
+        while True:
+            h = height + 1
+            rd = ROUNDS / str(h)
+            if not rd.is_dir():
+                time.sleep(.2)
+                continue
+            # A crash after certificate persistence and before snapshot publication can be recovered.
+            cert = STATE / f"val-{i}" / "blocks" / str(h)
+            attempt = rd / f"started-{i}"
+            if attempt.exists():
+                if not cert.exists():
+                    raise RuntimeError(f"seat {i} interrupted at {h}; a verified commit is needed to catch up")
+                run("arq-local-validator", "replay", STATE, i, cert)
+            else:
+                attempt.touch(exist_ok=False)
+                sync(rd)
+                print(run("arq-local-validator", STATE, i, rd), flush=True)
+            expected = json.loads((rd / "receipt.json").read_text())
+            current = status(i)
+            if current["root"] != expected["root"] or int(current["height"]) != h:
+                raise RuntimeError(f"seat {i} disagrees with admitted transaction at {h}")
+            height = h
+
+
+def submit(path):
+    with path.open("rb") as f:
+        data = f.read(60001)
+    if not 0 < len(data) <= 60000:
+        raise ValueError("Envelope must fit in a single consensus record")
+    if data.startswith(b"ARQ_EMPTY_BLOCK_V1"):
+        raise ValueError("Empty proposals require validator consensus scheduling")
+    tx = hashlib.sha3_256(data).hexdigest()
+    with lock(STATE / "submit.lock", wait=True):
+        propose(data, tx)
+
+
+def propose(data=None, tx=None):
+    index = STATE / "receipts" / tx if tx else None
+    if index and index.is_file():
+        cached = json.loads(index.read_text())
+        if cached["tx"] != tx:
+            raise ValueError("Receipt index damaged")
+        print(json.dumps(cached))
+        return
+    # Recover a committed or in-flight submission after an operator process restart.
+    recent = int(status(0)["height"])
+    if (ROUNDS / str(recent+1)).is_dir():
+        recent += 1
+    rd = ROUNDS / str(recent)
+    previous = json.loads((rd / "receipt.json").read_text()) if recent else None
+    if previous and not (STATE / "receipts" / previous["tx"]).exists():
+        complete(rd, previous)
+    if previous and previous["tx"] == tx:
+        print(json.dumps(previous))
+        return
+    tips = [status(i) for i in range(4)]
+    if any(t != tips[0] for t in tips) or int(tips[0]["height"]) != recent:
+        raise RuntimeError("Replica tips or archived heights disagree")
+    if data is None:
+        if previous and time.time() - (rd/"receipt.json").stat().st_mtime < 4.95:
+            return
+        receipt = fields(run("arq-local-validator", "preview-empty", db(0)))
+        data = bytes.fromhex(receipt.pop("body"))
+        tx = hashlib.sha3_256(data).hexdigest()
+    elif data.startswith(b"ARQ_GH0ST_DEPOSIT_V1"):
+        with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
+            candidate.write(data)
+            candidate.flush()
+            receipt = fields(run("arq-local-validator","preview-deposit",STATE,candidate.name))
+    else:
+        with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+            work = Path(tmp)
+            (work / "db").mkdir()
+            shutil.copyfile(db(0) / "snapshot", work / "db/snapshot")
+            (work / "candidate.tx").write_bytes(data)
+            receipt = fields(run("arq-node", "submit", work / "db", work / "candidate.tx"))
+    if receipt["tx"] != tx or receipt["success"] != "true" or int(receipt["height"]) != recent + 1:
+        raise ValueError("Preflight rejected transaction")
+    receipt["chain"] = tips[0]["chain"]
+    tmp = Path(tempfile.mkdtemp(prefix=".prepare-", dir=ROUNDS))
+    for name, value in [("candidate.tx", data), ("participants", b"0 1 2 3\n"),
+                        ("receipt.json", json.dumps(receipt).encode())]:
+        (tmp / name).write_bytes(value)
+        sync(tmp / name)
+    sync(tmp)
+    rd = ROUNDS / str(recent + 1)
+    tmp.rename(rd)
+    sync(ROUNDS)
+    complete(rd, receipt)
+    print(json.dumps(receipt))
+
+
+def complete(rd, receipt):
+    until = time.monotonic() + 70
+    while time.monotonic() < until:
+        try:
+            tips = [status(i) for i in range(4)]
+        except RuntimeError as e:
+            if "busy" not in str(e):
+                raise
+        else:
+            if all(t["height"] == receipt["height"] and t["root"] == receipt["root"]
+                   and t["chain"] == receipt["chain"] for t in tips):
+                index = STATE / "receipts" / receipt["tx"]
+                if not index.exists():
+                    os.link(rd / "receipt.json", index)
+                    sync(index.parent)
+                return
+        time.sleep(.25)
+    raise RuntimeError("Transaction remains pending; inspect the four services before retrying")
+
+
+def produce_idle():
+    # One in-flight round. Skip missed ticks after downtime rather than making a backlog.
+    units = [f"arq-validator@{i}.service" for i in range(4)]
+    while True:
+        start = time.monotonic()
+        ready = subprocess.run(["systemctl", "show", "--property=ActiveState","--value", *units],
+                               capture_output=True,text=True,timeout=3)
+        if ready.stdout.split() == ["active"]*4 and shutil.disk_usage(STATE).free > 10*1024**3:
+            try:
+                with lock(STATE/"submit.lock"):
+                    propose()
+            except BlockingIOError:
+                pass
+        time.sleep(max(.25, 5 - (time.monotonic()-start)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    cmd = parser.add_subparsers(dest="mode", required=True)
+    cmd.add_parser("seat").add_argument("seat", type=int, choices=range(4))
+    cmd.add_parser("submit").add_argument("file", type=Path)
+    cmd.add_parser("status")
+    cmd.add_parser("idle")
+    args = parser.parse_args()
+    if args.mode == "seat":
+        seat(args.seat)
+    elif args.mode == "idle":
+        produce_idle()
+    elif args.mode == "submit":
+        submit(args.file)
+    else:
+        print(json.dumps([status(i) for i in range(4)], indent=2))

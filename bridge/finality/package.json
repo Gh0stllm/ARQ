@@ -1,0 +1,25 @@
+{
+  "name": "arq-ethereum-finality",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ethereumjs/trie": "6.2.1",
+    "@lodestar/api": "1.40.0",
+    "@lodestar/config": "1.40.0",
+    "@lodestar/light-client": "1.40.0",
+    "@lodestar/params": "1.40.0",
+    "@lodestar/types": "1.40.0",
+    "ethers": "6.17.0"
+  },
+  "overrides": {
+    "@lodestar/types": "1.40.0",
+    "@lodestar/config": "1.40.0",
+    "@lodestar/params": "1.40.0",
+    "@lodestar/api": "1.40.0",
+    "@lodestar/light-client": "1.40.0",
+    "@lodestar/utils": "1.40.0",
+    "@lodestar/spec-test-util": "1.40.0",
+    "@lodestar/state-transition": "1.40.0",
+    "@chainsafe/ssz": "1.2.2"
+  }
+}

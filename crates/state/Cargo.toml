@@ -1,0 +1,13 @@
+[package]
+name = "arq-state"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+hex.workspace = true
+anyhow.workspace = true
+arq-types.workspace = true
+arq-crypto.workspace = true
+
+arq-vm = { path = "../vm" }

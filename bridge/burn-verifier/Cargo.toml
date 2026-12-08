@@ -1,0 +1,24 @@
+[package]
+name = "arq-burn-verifier"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow.workspace = true
+arq-types.workspace = true
+arq-cat5 = {path="../../bin/arq-cat5"}
+arq-consensus = {path="../../crates/consensus"}
+hex-literal = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+stylus-sdk = "=0.10.10"
+alloy-sol-types = "1"
+getrandom = {version="0.2", features=["custom"]}
+
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("export-abi", "contract-client-gen"))'] }

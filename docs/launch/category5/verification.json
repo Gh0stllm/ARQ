@@ -1,0 +1,114 @@
+{
+  "scope": "Category 5 payment checkpoint trial on private ARQ mainnet. Block 3 was originally finalized by the normal ML-DSA-65 consensus. Its existing transfer was then replayed and certified by three co-located validator seat signers. This checkpoint is required when seat 3 starts. The trial does not change the consensus rules for later blocks.",
+  "roster_sha3_256": "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a",
+  "proof_base": "https://vmi3773799.contaboserver.net/cat5/cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3/",
+  "signature_schemes": [
+    "ML-DSA-87",
+    "SLH-DSA-SHAKE-256s"
+  ],
+  "voting_seats": [
+    0,
+    1,
+    2
+  ],
+  "packet_count": 3,
+  "transport": "One Unix-domain SOCK_SEQPACKET message per voting seat, on three distinct connections. One binary HTTPS response per vote for the wallet.",
+  "restart": {
+    "checked_at_utc": "2026-12-08T03:54:40.500311+00:00",
+    "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+    "height": 3,
+    "tx": "cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3",
+    "tested_seat": 3,
+    "before": {
+      "MainPID": "23864",
+      "ActiveState": "active",
+      "InvocationID": "47e366584e9e4535b6b11c1c273576bc"
+    },
+    "after": {
+      "MainPID": "45627",
+      "ActiveState": "active",
+      "InvocationID": "137e55db679b4c419f57b91a239d40f2"
+    },
+    "before_replicas": [
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      }
+    ],
+    "after_replicas": [
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      },
+      {
+        "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+        "height": "3",
+        "root": "16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404",
+        "fees": "19524"
+      }
+    ],
+    "packet_bytes": 34655,
+    "vote_sha256": {
+      "0": "cf7cff8580dbdcaa42a1d9d84b208658c2aef24e6cf4a48acacbf708228242e5",
+      "1": "9dadc2d09d7996174593718cd36703132e426094214553dbbd3db7182714440b",
+      "2": "987de7908e6cc8c647ee013b1432684217412643028b0a82d735453ebd6cb886"
+    },
+    "startup_journal": [
+      "Verified mainnet checkpoint on seat 3 height=3 votes=[0, 1, 2] tx=cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3"
+    ]
+  },
+  "chrome": {
+    "checked_at_utc": "2026-12-08T03:57:10.774Z",
+    "version": "0.8.3",
+    "tx": "cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3",
+    "wallet_sha256": "8f4652d974fa0e5ee4138e59aec901895dc4ed552eb67f1c756ecf5f91e7d70a",
+    "real_https_votes": [
+      "0.vote",
+      "1.vote",
+      "2.vote"
+    ],
+    "wallet_display": "Category 5 payment verified\n0.000000001 ARQ\nFrom 609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73\nTo 648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196\nBlock 3\nValidator seats 0, 1, 2\nState root 16697a669035db6fbf83273e49c7f2b521d81875f646d579e72b5e5d3fa18404\nTransaction cc4e52bfd15f54e3d28223dc737eac7cda5cedc2e01e1f325130933920c4f1e3",
+    "client_side_negative_checks": {
+      "changed ML-DSA-87 signature": "Payment unverified. Invalid ML-DSA-87 vote.",
+      "changed SLH-DSA-SHAKE-256s signature": "Payment unverified. Invalid SLH-DSA-SHAKE-256s vote.",
+      "two votes": "Payment unverified. Invalid payment proof index.",
+      "duplicate validator": "Payment unverified. Invalid payment proof index.",
+      "changed payment amount": "Payment unverified. Native payment envelope mismatch.",
+      "changed roster endorsement": "Payment unverified. A genesis validator endorsement failed."
+    }
+  }
+}

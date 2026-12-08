@@ -1,0 +1,60 @@
+{
+  "block": 132856272,
+  "hash": "0x1acf6a975145d30efceed5e41afca9f015b07063d6a2cb6c0701bcc2678effb9",
+  "gasPriceWei": "20016000",
+  "ethBalance": "0.007753265172524532",
+  "gh0stBalance": "11239966.691028039729390373",
+  "stages": {
+    "verifier": {
+      "execution": "6815029",
+      "posting": "20581"
+    },
+    "lockbox": {
+      "execution": "843422",
+      "posting": "3504"
+    },
+    "approve": {
+      "execution": "45961",
+      "posting": "306"
+    },
+    "lock": {
+      "execution": "106989",
+      "posting": "306"
+    }
+  },
+  "proofExecutionGas": "597168920",
+  "sampleProofTransactions": 147,
+  "postingGasAllBeforeRelease": "274264",
+  "totalGasBeforeRelease": "605254585",
+  "ethBeforeRelease": "0.01211477577336",
+  "releaseExecutionGas": "3799057",
+  "releasePostingGas": "5557",
+  "totalGas": "609059199",
+  "estimatedETH": "0.012190928927184",
+  "arqBaseUnitsFee": "19772",
+  "netReturn": "999999.999980228",
+  "releaseEvidence": "locally staged post-proof state for costing only",
+  "liveMainnetTransactions": 0,
+  "forkDepositedGH0ST": "1000000.0",
+  "destination": "0x8D6B11CFdF079e27C17e05Cb7Ea81235887691c6",
+  "feeAssumptions": "One ARQ registration, one wrapped transfer and one burn. Proof execution uses three seats from archived idle block 590. Proof posting was estimated on Robinhood for each staged call. The fork used the live GH0ST token and a staged post-proof state to measure release.",
+  "proofBreakdown": {
+    "record": "72185106",
+    "begin": "1111827",
+    "fors": "97215075",
+    "wots": "407369333",
+    "auth": "19287579"
+  },
+  "robinhoodReadOnlyChecks": {
+    "robinhoodBlock": 132852344,
+    "hash": "0x1f5a3b91625860c98babb142d18c1a960053b20c34cf7b20eed394a35aa68765",
+    "chain": 4663,
+    "validMl87": true,
+    "validLegacyMl65": true,
+    "wrongMessageRejected": true,
+    "gasPriceWei": "20032000",
+    "ethBalance": "0.007753265172524532",
+    "returnWallet": "0x8D6B11CFdF079e27C17e05Cb7Ea81235887691c6",
+    "receipts": []
+  }
+}

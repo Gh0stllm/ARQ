@@ -1,0 +1,71 @@
+{
+  "checked_at_utc": "2026-12-08T05:14:30.701Z",
+  "mainnet_transactions_submitted": 0,
+  "robinhood": {
+    "chain": 4663,
+    "block": 132825044,
+    "block_hash": "0xedb5ec9e09c3a8eba2264d196e54e84effff94a22f7b491539a391ed9fe7ef6f",
+    "block_gas_limit": "1125899906842624",
+    "arbwasm": "0x0000000000000000000000000000000000000071",
+    "stylus_version": 3,
+    "activation_gas": "18446744073709551615",
+    "paying_and_return_wallet": "0x8D6B11CFdF079e27C17e05Cb7Ea81235887691c6",
+    "code_at_block": "0x",
+    "token": "0x2eb2849cDE7957b86d0dFD4B59e450a9F9D15559",
+    "gh0st_balance": "11239966.691028039729390373",
+    "eth_balance": "0.007753265172524532"
+  },
+  "arq": {
+    "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+    "target_seconds": 5,
+    "category5_from": 4,
+    "blocks": [
+      {
+        "height": 609,
+        "proposal_time": 1796706850.419299,
+        "category5_seats": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "height": 610,
+        "proposal_time": 1796706855.41731,
+        "category5_seats": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "height": 611,
+        "proposal_time": 1796706860.4173212,
+        "category5_seats": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "verified_archive_height": 590,
+    "verified_archive_sha256": "e5b45ba34595e1c7d3b0b0f4f9e82cf0a77fb4b3c00a0355ea918f989ddca831",
+    "idle_recovery": {
+      "last_height_before_interruption": 601,
+      "cause": "The status reader competed for the validator database lock. All four signing journals still ended at block 601.",
+      "change": "The supervisor now reads a private copy of the atomically published snapshot. Original block 602 was resumed with the same proposal and durable signer records.",
+      "verified_commit_height": 602,
+      "verified_commit_sha256": "9138966ba8624f27ca998e34091b1bb3400a504c192604045505b63174a98d1d"
+    }
+  },
+  "local_test": {
+    "backing_gh0st": "1000000",
+    "wallet_gas_wgh0st": "0.000027770",
+    "release_with_test_verifier_gh0st": "999999.999972230",
+    "source_proof": "Ethereum assertion inclusion and Robinhood header ancestry checked against a supplied Ethereum receipts root. Ethereum light-client authentication remains outstanding.",
+    "release_proof": "Both quorums verified locally on an actual idle block. No mainnet burn or release."
+  }
+}

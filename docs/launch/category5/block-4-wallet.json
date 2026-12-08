@@ -1,0 +1,18 @@
+{
+  "checked_at_utc": "2026-12-08T04:09:41.728Z",
+  "version": "0.8.4",
+  "tx": "9bdf83ba4829921f3b09d5bb0a368c44e1a9de0188fcbf8e55fee37a413b66ed",
+  "wallet_sha256": "574062bfa9e6284977ad6d45e4194c744c35c011c5a6511295a51ff40cf12813",
+  "real_https_votes": [
+    "0.vote",
+    "1.vote",
+    "2.vote",
+    "3.vote"
+  ],
+  "wallet_display": "Category 5 payment verified\n0.000000001 ARQ\nFrom 609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73\nTo 648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196\nBlock 4\nValidator seats 0, 1, 2, 3\nState root acffcda0066be72b18f8782a7085149f8e7d7106c0fab6184a351d49c2a64495\nTransaction 9bdf83ba4829921f3b09d5bb0a368c44e1a9de0188fcbf8e55fee37a413b66ed",
+  "client_side_negative_checks": {
+    "changed payment amount": "Payment unverified. Native transfer mismatch.",
+    "two valid ML signatures": "Payment unverified. Fewer than three validators signed the same successful transfer.",
+    "two valid SLH signatures": "Payment unverified. Fewer than three validators signed the same successful transfer."
+  }
+}

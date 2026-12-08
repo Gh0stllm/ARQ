@@ -1,0 +1,49 @@
+{
+  "status": "draft",
+  "asset": "ARQ",
+  "ecosystem": "GH0ST",
+  "decimals_proposed": 9,
+  "genesis_supply_arq": "100000000",
+  "allocations": [
+    {
+      "role": "treasury",
+      "amount_arq": "99600000",
+      "public_address": "8c0942e3c530e7392dc4d637bcd96b12a49f82847c1e298adeeba199a27746aa"
+    },
+    {
+      "role": "validator-1-operating",
+      "amount_arq": "100000",
+      "public_address": "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73"
+    },
+    {
+      "role": "validator-2-operating",
+      "amount_arq": "100000",
+      "public_address": "648aefb1665dad5dd0cfd2799d7e86bc3eb73ba7510968a8771545caf0880196"
+    },
+    {
+      "role": "validator-3-operating",
+      "amount_arq": "100000",
+      "public_address": "250f47cf8c8347faa3047cbdcc9519f29b30793c4573931af4bec7cdfb235983"
+    },
+    {
+      "role": "validator-4-operating",
+      "amount_arq": "100000",
+      "public_address": "c425d93c1ba4d447fd0834c1677812ac8d6b34f47aba2b8fdc1612f3ae13250f"
+    }
+  ],
+  "validator_count": 4,
+  "validator_hosting": {
+    "provider": "Contabo",
+    "hosts": 1,
+    "validators_per_host": 4
+  },
+  "validator_public_roster": null,
+  "bridge": {
+    "native_asset": "ARQ",
+    "representation_chain": "Robinhood Chain",
+    "representation_chain_id": 4663,
+    "representation": "wrapped ARQ",
+    "proposed_authorization": "verify finalized source-chain events in both directions",
+    "address": null
+  }
+}

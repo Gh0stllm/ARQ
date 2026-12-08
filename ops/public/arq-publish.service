@@ -1,0 +1,28 @@
+[Unit]
+Description=ARQ public publish
+After=local-fs.target
+
+[Service]
+User=arq-chain
+Group=arq-rpc
+WorkingDirectory=/opt/arq-public
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B /opt/arq-public/publish.py
+Restart=on-failure
+RestartSec=2
+UMask=0027
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+TasksMax=40
+MemoryMax=256M
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=/var/lib/arq-chain/val-0/peer.arqkey /var/lib/arq-chain/val-0/vote.arqkey /var/lib/arq-chain/val-1/peer.arqkey /var/lib/arq-chain/val-1/vote.arqkey /var/lib/arq-chain/val-2/peer.arqkey /var/lib/arq-chain/val-2/vote.arqkey /var/lib/arq-chain/val-3/peer.arqkey /var/lib/arq-chain/val-3/vote.arqkey
+ReadWritePaths=/var/lib/arq-public/view
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,133 @@
+use super::*;
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+
+const MAGIC: &[u8] = b"ARQ_LOCAL_DB_V1";
+pub struct Store {
+    dir: PathBuf,
+    _lock: File,
+}
+impl Store {
+    pub fn open(dir: &Path) -> Result<Self> {
+        fs::create_dir_all(dir)?;
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .open(dir.join("lock"))?;
+        lock.try_lock().context("ledger is busy")?;
+        Ok(Self {
+            dir: dir.to_owned(),
+            _lock: lock,
+        })
+    }
+    fn write(&self, l: &Ledger) -> Result<()> {
+        let mut b = MAGIC.to_vec();
+        b.extend(l.chain);
+        b.extend(l.height.to_le_bytes());
+        b.extend(l.supply.to_le_bytes());
+        b.extend(l.fees.to_le_bytes());
+        b.extend((l.accounts.len() as u32).to_le_bytes());
+        for (id, a) in &l.accounts {
+            b.extend(id);
+            a.encode(&mut b)
+        }
+        if let Some(wrapped) = &l.wrapped {
+            b.extend(wrapped.encode());
+        }
+        if let Some(fast) = &l.fast { b.extend(fast.encode()); }
+        b.extend(l.root());
+        let tmp = self.dir.join("snapshot.next");
+        let mut f = File::create(&tmp)?;
+        f.write_all(&b)?;
+        f.sync_all()?;
+        fs::rename(tmp, self.dir.join("snapshot"))?;
+        File::open(&self.dir)?.sync_all()?;
+        Ok(())
+    }
+    pub fn init(&self, l: &Ledger) -> Result<()> {
+        ensure!(
+            l.height == 0 && !self.dir.join("snapshot").try_exists()?,
+            "database already initialized or non-genesis state"
+        );
+        self.write(l)
+    }
+    pub fn commit_deposit(&self, proof: &deposit::VerifiedDeposit) -> Result<Receipt> {
+        let mut ledger = self.load()?;
+        let receipt = ledger.admit_deposit(proof)?;
+        self.write(&ledger)?;
+        Ok(receipt)
+    }
+    pub fn commit_empty(&self, body: &[u8]) -> Result<Receipt> {
+        let mut ledger = self.load()?;
+        let receipt = ledger.advance_empty(body)?;
+        self.write(&ledger)?;
+        Ok(receipt)
+    }
+    pub fn submit(&self, e: &Envelope) -> Result<Receipt> {
+        let mut l = self.load()?;
+        let receipt = l.apply(e)?;
+        self.write(&l)?;
+        Ok(receipt)
+    }
+    pub fn load(&self) -> Result<Ledger> {
+        Self::read_snapshot(&self.dir)
+    }
+    /// Read one atomically published snapshot without taking the writer lock.
+    pub fn read_snapshot(dir: &Path) -> Result<Ledger> {
+        const MAX_DB: u64 = 40 * 1024 * 1024;
+        let mut b = Vec::new();
+        File::open(dir.join("snapshot"))?
+            .take(MAX_DB + 1)
+            .read_to_end(&mut b)?;
+        ensure!(b.len() as u64 <= MAX_DB, "oversize snapshot");
+        let mut r = Reader(&b);
+        ensure!(r.take(MAGIC.len())? == MAGIC, "invalid database version");
+        let chain = r.array()?;
+        let height = r.u64()?;
+        let supply = r.u128()?;
+        let fees = r.u128()?;
+        let n = u32::from_le_bytes(r.array()?) as usize;
+        ensure!(n > 0 && n <= MAX_ACCOUNTS, "bad account count");
+        let mut accounts = BTreeMap::new();
+        let mut total = fees;
+        for _ in 0..n {
+            let id = r.array()?;
+            ensure!(
+                accounts.last_key_value().is_none_or(|(last, _)| last < &id),
+                "unordered accounts"
+            );
+            let a = Account::read(&mut r)?;
+            total = total.checked_add(a.balance).context("supply overflow")?;
+            accounts.insert(id, a);
+        }
+        ensure!(
+            accounts.values().filter(|a| a.contract.is_some()).count() <= arq_vm::MAX_CONTRACTS,
+            "contract count limit"
+        );
+        // Original snapshots end with just the native root. The tagged extension
+        // is included in the new state commitment whenever the pilot is active.
+        let wrapped = if r.0.len() == 32 { None } else { Some(wrapped::Wrapped::read(&mut r, false)?) };
+        let fast = if r.0.len() == 32 { None } else { Some(wrapped::FastReserve::read(&mut r)?) };
+        let expected: Id = r.array()?;
+        r.finish()?;
+        let l = Ledger {
+            chain,
+            height,
+            supply,
+            fees,
+            accounts,
+            wrapped,
+            fast,
+        };
+        ensure!(
+            total == supply && expected == l.root(),
+            "snapshot integrity failure"
+        );
+        Ok(l)
+    }
+}
