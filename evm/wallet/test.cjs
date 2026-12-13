@@ -42,6 +42,19 @@ async function run(){
  await page.click('#switch')
  await page.waitForFunction(()=>!document.querySelector('#switch').disabled)
  if(!await page.locator('#fund').evaluate(e=>e.open))await page.click('#fund summary')
+ const blockPath='**/evm/blocks/*'
+ const stalled=async route=>{
+  const response=await route.fetch()
+  const row=await response.json()
+  await route.fulfill({response,json:{...row,proposed_at_unix:Date.now()/1000-90}})
+ }
+ await page.route(blockPath,stalled)
+ await page.click('#approve')
+ await page.waitForFunction(()=>!document.querySelector('#approve').disabled)
+ assert.match(await page.textContent('#status'),/waiting for a fresh block/)
+ assert.equal(requests.length,0)
+ await page.unroute(blockPath,stalled)
+ console.log('Stopped before approval on a stale ARQ block.')
  await page.click('#approve')
  await page.waitForFunction(()=>!document.querySelector('#approve').disabled)
  const approval=requests.pop()

@@ -23,11 +23,14 @@ async function arq(method,params=[]){
  check(r&&!r.error,r?.error?.message||'ARQ RPC unavailable')
  return r.result
 }
-async function head(){
+async function head(requireRecent=false){
  const [native,id,block]=await Promise.all([read('/v1/status'),arq('eth_chainId'),arq('eth_getBlockByNumber',['latest',false])])
  check(id===EVM&&native.chain===chain&&Math.abs(native.height-Number(block.number))<=2&&native.idle_block_target_seconds===5,'Check ARQ network status.')
  const row=await read('/evm/blocks/'+Number(block.number))
  check(row.chain===chain&&block.hash==='0x'+row.root&&row.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(row.seats).size>=3,'Block and native ARQ head disagree.')
+ // A service heartbeat alone can stay fresh during validator restarts.
+ if(requireRecent)check(Number.isFinite(row.proposed_at_unix)&&Math.abs(Date.now()-row.proposed_at_unix*1000)<30000,
+  'ARQ is waiting for a fresh block. No transaction requested.')
  $('block').textContent='ARQ · #'+row.height
  return block
 }
@@ -56,7 +59,7 @@ async function network(id,addr){
  }
  await pin(id,addr)
  if(id===EVM){
-  const b=await head()
+  const b=await head(true)
   check((await call('eth_getBlockByNumber',[b.number,false]))?.hash===b.hash,'Rabby is connected to a different ARQ endpoint.')
  }
 }
@@ -130,7 +133,7 @@ async function fund(addr,approve){
  const amount=units($('fundAmount').value.trim())
  const value=amount*fee
  check(value<2n**128n,'Amount exceeds the bridge limit.')
- await head()
+ await head(true)
  check(await arq('eth_getCode',[addr,'latest'])==='0x','Use a directly controlled ARQ address.')
  check(await arq('arq_accountPolicy',[addr])==='standard','Use your protected wallet to fund this address.')
  const before=await refresh(addr)
