@@ -41,6 +41,12 @@ Run `NODE_PATH=$PWD/evm/node_modules ops/rabby/node_modules/.bin/esbuild evm/ret
 
 The hosted standard-account route checks code on both chains and rejects contracts. Its receiver is always the connected address. On the funding path, approval is a separate exact-amount request when the current allowance is too small. The approval and deposit must each be reviewed. The relay monitors committed native burns independently of the tab.
 
+## Mainnet timing sample, 13 December 2026
+
+The [return transaction](https://explorer.arq.fyi/#evm/0x7db87e02e4b546b0cd6ba5f8f0e54db03489381ca5e0fe56766d25e77b43b2be) used the macOS gas helper. Rabby initially set 205,452 gas. Both the signed limit and actual use were 136,968 gas at 1 gwei. The 1 GH0ST deposit funded 0.000142949 wGH0ST in total fees and a 0.999857051 GH0ST reserve payout. The credit, authorization and burn were certified at ARQ heights 56,769, 56,853 and 56,854. All four seats passed both signature checks at each height.
+
+Robinhood recorded 438 seconds between deposit and payout blocks. This exceeded the 60-second target. A direct RPC timeout required a switch to the hosted wallet RPC. During the retry, the helper stopped on duplicate accessibility references and was corrected to distinguish references to the same button from different buttons. The wallet displayed delivery 15.2 seconds after the final Rabby confirmation. That interval excludes review and retries. The measured payout was an advance from the reserve. Later proof settlement was not measured.
+
 ## Implementation bounds
 
 The beta uses Shanghai rules, legacy EIP-155 and type 2 envelopes, one transaction per block, a 60,000-byte envelope, 2 million gas and an 8 MB EVM state limit. Native roots identify blocks. Timestamps follow a deterministic five-second schedule. BLOCKHASH history only covers parents recorded by EVM execution. Historical state, Ethereum trie proofs, traces, arbitrary precision below a nano-wGH0ST and full Ethereum RPC parity are unavailable. Log queries are limited to 128 blocks. Treat this build as experimental.

@@ -45,10 +45,11 @@ func scan(_ el:AXUIElement,_ depth:Int,_ web:Bool){
         let label=["AXTitle","AXDescription","AXValue"].map{text(el,$0)}.filter{!$0.isEmpty}.joined(separator:" ")
         if !label.isEmpty{
             labels.insert(label)
-            if controls[label] != nil && role=="AXButton" {stop("Ambiguous controls.")}
+            // Opera may expose one accessibility element through two parent paths.
+            if role=="AXButton",let prior=controls[label],!CFEqual(prior,el) {stop("Ambiguous controls.")}
             if role=="AXTextField"{
                 let value=text(el,"AXValue")
-                guard inputs[value]==nil else{stop("Ambiguous inputs.")}
+                if let prior=inputs[value],!CFEqual(prior,el){stop("Ambiguous inputs.")}
                 inputs[value]=el
             }
             if role=="AXButton" || (controls[label]==nil && (label=="View Raw" || label=="Advanced Settings")){controls[label]=el}
