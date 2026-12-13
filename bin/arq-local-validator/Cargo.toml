@@ -16,6 +16,7 @@ arq-consensus = { path = "../../crates/consensus" }
 arq-cat5 = { path = "../arq-cat5" }
 
 [features]
+qwen-trial = ["large-batches","arq-state/qwen-trial"]
 ai-fast-trial = ["ai-trial", "arq-state/ai-fast-trial"]
 ai-trial = ["large-batches", "arq-state/ai-trial"]
 large-batches = []

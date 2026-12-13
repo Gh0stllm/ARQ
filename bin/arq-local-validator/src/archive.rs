@@ -254,6 +254,13 @@ pub(super) fn inspect(root: &Path, height: u64) -> Result<()> {
             &source,
             apply_body,
         )?;
+        #[cfg(feature = "qwen-trial")]
+        let envelope = if arq_state::batch::qwen::is_shared(&envelope) {
+            let (header, payments) = arq_state::batch::qwen::split(&envelope)?;
+            eprintln!("qwen height={} commitment={} body={}", h,
+                      hex::encode(header), hex::encode(receipt.tx_id));
+            payments.to_vec()
+        } else { envelope };
         if envelope.starts_with(deposit::TAG) {
             let fields = &envelope[deposit::TAG.len()..];
             let (receiver, units) = if fields.len() == 81 && fields[0] == 2 {

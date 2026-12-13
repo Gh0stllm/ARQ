@@ -1,5 +1,9 @@
 use super::*;
 
+#[cfg(feature = "qwen-trial")]
+#[path = "batch_qwen.rs"]
+pub mod qwen;
+
 pub const TAG: &[u8] = b"ARQ_TRANSFER_BATCH_V1";
 
 #[cfg(feature = "evm-trial")]
@@ -107,6 +111,15 @@ impl Ledger {
     }
 
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
+        #[cfg(feature = "qwen-trial")]
+        if qwen::is_shared(body) {
+            ensure!(hex::encode(self.chain) != deposit::MAINNET, "Qwen staging only");
+            let (_, payments) = qwen::split(body)?;
+            // split accepts only unwrapped payment formats, so depth is one.
+            let mut r = self.apply_transfer_batch(payments)?;
+            r.tx_id = hash(&[body]);
+            return Ok(r);
+        }
         #[cfg(feature = "ai-trial")]
         if body.starts_with(crate::ai::TAG) {return self.apply_ai(body);}
         #[cfg(all(feature="ai-trial",feature="evm-trial"))]

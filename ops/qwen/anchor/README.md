@@ -2,6 +2,8 @@
 
 **Staging only · 13 December 2026.** The experimental batch format met the five-second deadline in this run. Leave automatic mainnet publication off. The [live EVM decoder](../../../crates/evm/src/live.rs) takes one signed transaction per proposal, and [native transfer batches](../../../crates/state/src/batch.rs) accept transfers only. Under continuous demand, one standalone anchor per minute would consume one of twelve scheduled blocks. A payment could wait an extra five seconds.
 
+See the [follow-up shared-block trial](shared/) for receipt commitments alongside native and EVM payments without an extra transaction.
+
 ## What was committed
 
 At staging height 6 a protected account sent itself a zero-value EVM transaction containing a commitment to 28 signed test answers. The transaction used 21,620 units of trial gas. No mainnet funds or public chat traffic were involved.

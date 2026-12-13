@@ -155,6 +155,8 @@ const BODY_LIMIT: usize = if cfg!(feature = "large-batches") {
     { 60_000 }
 };
 fn large(bytes: &[u8]) -> bool {
+    #[cfg(feature = "qwen-trial")]
+    if arq_state::batch::qwen::large(bytes) { return true; }
     #[cfg(feature = "ai-trial")]
     if bytes.starts_with(arq_state::ai::TAG) {return true;}
     #[cfg(feature="evm-mainnet")]
@@ -164,6 +166,8 @@ fn large(bytes: &[u8]) -> bool {
     cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
 }
 fn batch_body(bytes: &[u8]) -> bool {
+    #[cfg(feature = "qwen-trial")]
+    if arq_state::batch::qwen::is_shared(bytes) { return true; }
     #[cfg(feature="evm-mainnet")]
     if bytes.starts_with(arq_state::batch::LIVE_TAG) {return true;}
     bytes.starts_with(arq_state::batch::TAG) || large(bytes)

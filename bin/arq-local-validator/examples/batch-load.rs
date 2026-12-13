@@ -38,15 +38,20 @@ fn main() -> Result<()> {
     let expiry = args[5].parse()?;
     let n: usize = args[6].parse()?;
     ensure!(
-        (4..=arq_state::batch::MAX_TRANSFERS).contains(&n),
+        (1..=arq_state::batch::MAX_TRANSFERS).contains(&n),
         "bad count"
     );
     let mut out = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
         .open(&args[7])?;
-    out.write_all(arq_state::batch::TAG_V2)?;
-    out.write_all(&(n as u16).to_le_bytes())?;
+    if n <= 3 {
+        out.write_all(arq_state::batch::TAG)?;
+        out.write_all(&[n as u8])?;
+    } else {
+        out.write_all(arq_state::batch::TAG_V2)?;
+        out.write_all(&(n as u16).to_le_bytes())?;
+    }
     std::thread::scope(|scope| -> Result<()> {
         let mut workers = Vec::new();
         for i in (0..n).step_by(n.div_ceil(6)) {
