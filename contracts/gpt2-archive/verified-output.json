@@ -1,0 +1,40 @@
+{
+  "height": 59260,
+  "tx": "7b4efa55b2bbd0d48e91aae9370640c45568b7f535f759fb7d707764b31bbaf5",
+  "input": "The capital of France is",
+  "tokens": [
+    464,
+    3139,
+    286,
+    4881,
+    318
+  ],
+  "generated_ids": [
+    262,
+    3139,
+    286,
+    262
+  ],
+  "generated_text": " the capital of the",
+  "decoded": "The capital of France is the capital of the",
+  "matched_scores": 201028,
+  "logits": [
+    {
+      "next_token": 262,
+      "logits_sha3": "1854728a28f2411bb53309016638aab9318e2fed5b4db800ceca42b884be6bbd"
+    },
+    {
+      "next_token": 3139,
+      "logits_sha3": "b2ea42d157b3a275c4551e581b10e30161dd73a34d6d67c825bd190c5a69a822"
+    },
+    {
+      "next_token": 286,
+      "logits_sha3": "fedc8cf71e94df9f42dbe9c60dffffca782c87417cdc8ed24bdd98db6348e543"
+    },
+    {
+      "next_token": 262,
+      "logits_sha3": "030ea2fd713d614df01f1847bfb2b7d19c39b26f2227943862917226fd19ca4e"
+    }
+  ],
+  "result_commitment": "a85e0785556482384f0a4b78927e210bbd6bbb81b01e4e64e54ac133f9c66223"
+}
