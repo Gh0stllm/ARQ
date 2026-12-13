@@ -470,6 +470,17 @@ fn main() -> Result<()> {
         println!("{}", state.evm_view(rest.first().map(String::as_str))?);
         return Ok(());
     }
+    #[cfg(feature = "evm-trial")]
+    if let [cmd, db, candidate] = args.as_slice()
+        && cmd == "evm-preview"
+    {
+        let body = candidate_file(Path::new(candidate))?;
+        ensure!(body.starts_with(arq_state::batch::EVM_TAG), "expected EVM body");
+        let mut ledger = Store::read_snapshot(Path::new(db))?;
+        apply_body(&mut ledger, &body, None)?;
+        println!("{}", ledger.evm_view(None)?);
+        return Ok(());
+    }
     #[cfg(feature = "hybrid-trial")]
     if hybrid::cli(&args)? {
         return Ok(());

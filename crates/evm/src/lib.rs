@@ -251,3 +251,6 @@ pub fn simulate(state: &[u8], height: u64, request: &str) -> Result<String> {
         .result;
     Ok(json!({"success":res.is_success(),"gas":res.gas_used(),"output":hx(res.output().cloned().unwrap_or_default())}).to_string())
 }
+
+#[cfg(test)]
+mod tests;
