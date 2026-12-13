@@ -127,7 +127,7 @@ impl Ledger {
         }
         #[cfg(feature = "ai-trial")]
         if body.starts_with(crate::ai::TAG) {return self.apply_ai(body);}
-        #[cfg(all(feature="ai-trial",feature="evm-trial"))]
+        #[cfg(all(feature="ai-trial",feature="evm-trial",not(feature="qwen-execution-trial")))]
         ensure!(self.ai.is_none() || !body.starts_with(arq_evm::TAG), "separate trial networks required");
         #[cfg(feature="evm-mainnet")]
         if body.starts_with(crate::gpt2::TAG) {return self.archive_batch(body);}

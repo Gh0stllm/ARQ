@@ -220,8 +220,6 @@ impl Ledger {
                 && body.len() <= batch::MAX_BYTES,
             "staging only"
         );
-        #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
-        ensure!(self.evm.is_empty(), "separate trial networks required");
         let height = self.height.checked_add(1).context("height overflow")?;
         let mut r = Reader(body.strip_prefix(TAG).context("bad tag")?);
         ensure!(

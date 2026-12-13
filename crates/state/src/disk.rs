@@ -144,7 +144,7 @@ impl Store {
         #[cfg(feature = "ai-trial")]
         let ai = if r.0.len() == 32 { None } else {
             ensure!(hex::encode(chain) != deposit::MAINNET, "trial only");
-            #[cfg(any(feature="evm-trial",feature="evm-mainnet"))]
+            #[cfg(all(any(feature="evm-trial",feature="evm-mainnet"),not(feature="qwen-execution-trial")))]
             ensure!(evm.is_empty(),"AI trial cannot coexist with EVM state");
             Some(ai::Job::read(&mut r)?)
         };
@@ -248,3 +248,39 @@ fn live_roundtrip() -> Result<()> {
 #[cfg(all(test,feature="evm-mainnet"))]
 #[path="return_test.rs"]
 mod return_test;
+
+#[cfg(all(test, feature = "qwen-execution-trial", any(feature = "evm-mainnet", feature = "evm-trial")))]
+#[test]
+fn qwen_snapshot_binds_evm_and_progress() -> Result<()> {
+    let mut l = Ledger::genesis([41; 32], &[([2; 32], 1000)])?;
+    let native = l.root();
+    l.evm = vec![1, 2, 3];
+    let previous = hash(&[b"ARQ_EVM_STATE_V1", &native, &l.evm]);
+    assert_eq!(l.root(), previous);
+    l.ai = Some(ai::Job::Run {
+        request: [33; 32], limit: 20, prompt: vec![42], generated: vec![10],
+    });
+    let root = l.root();
+    assert_ne!(root, previous);
+    let dir = std::env::temp_dir().join(format!("arq-qwen-mixed-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let store = Store::open(&dir)?;
+    store.init(&l)?;
+    let mut r = store.load()?;
+    assert_eq!(r.root(), root);
+    if let Some(ai::Job::Run { generated, .. }) = &mut r.ai {
+        generated.push(99);
+    }
+    assert_ne!(r.root(), root);
+    r = store.load()?;
+    r.evm[0] ^= 1;
+    assert_ne!(r.root(), root);
+    let mut b = fs::read(dir.join("snapshot"))?;
+    let pos = b.len()-36;
+    b[pos] ^= 1;
+    fs::write(dir.join("snapshot"), &b)?;
+    assert!(store.load().is_err());
+    drop(store);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

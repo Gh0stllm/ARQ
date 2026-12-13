@@ -210,9 +210,15 @@ impl Ledger {
         };
         let root = self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]));
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
-        if !self.evm.is_empty() {
-            return hash(&[b"ARQ_EVM_STATE_V1", &root, &self.evm]);
-        }
+        let root = if self.evm.is_empty() {
+            root
+        } else {
+            let evm_root = hash(&[b"ARQ_EVM_STATE_V1", &root, &self.evm]);
+            // The older AI experiment used an exclusive EVM root.
+            #[cfg(all(feature = "ai-trial", not(feature = "qwen-execution-trial")))]
+            if self.ai.is_some() { return evm_root; }
+            evm_root
+        };
         #[cfg(feature = "ai-trial")]
         if let Some(job) = &self.ai { return job.root(root); }
         root
