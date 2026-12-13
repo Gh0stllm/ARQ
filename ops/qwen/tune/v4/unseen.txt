@@ -1,0 +1,17 @@
+# Final transfer tests. Compare both checkpoints after training. Never feed these into SGD.
+w_native|A vendor asked me to remove the last twelve bytes from my ARQ address for an EVM payment. Should I?|32|20|never/do not/no,
+w_confirm|What should I do if my signing screen only lists the first 20 bytes of a native ARQ recipient?|32|verify/check/never/do not
+w_signers|Which signatures secure ETH sent out of the Robinhood GH0ST Guard contract?|wallet|hash-based/post-quantum
+w_smart|Can the smart account that holds GH0ST differ from its owner's address on Robinhood?|smart|owner|differ/yes
+b_to|I am crossing from RH into ARQ. Where are my GH0ST held and what will appear in my wallet?|lock/escrow|robinhood|wgh0st
+b_from|I have wGH0ST. Which asset gets released and on what network after an ARQ withdrawal?|burn|wgh0st|robinhood|original gh0st/gh0st on
+b_gas|Does Robinhood Chain charge its network fees in GH0ST or another currency?|eth
+b_alias|Should a return from the bridge go to a watch alias instead of the receiving smart account?|alias|smart|never/read-only/no,
+g_city|What is the capital of Sweden?|stockholm
+g_continent|On which continent is Kenya located?|africa
+g_literature|Who wrote The Hobbit?|tolkien
+g_planet|What planet do humans live on?|earth
+g_chem|What is the chemical symbol for oxygen?|oxygen is o/symbol is o/oxygen: o/symbol for oxygen is o
+g_math|How much is 22 times 3?|66
+g_unit|How many grams are in a kilogram?|1000/thousand
+g_animal|How many legs does a spider have?|eight/8

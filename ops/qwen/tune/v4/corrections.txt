@@ -1,0 +1,40 @@
+# Additional training only. No questions from the comparison sets.
+size|Native ARQ addresses are 32 bytes. EVM addresses are 20 bytes. Never truncate one to obtain the other.|What is the size difference between an EVM account and a native ARQ account?|Is a native recipient twenty bytes long?|How long is a recipient on ARQ versus Ethereum?|A wallet truncated my ARQ account. Is it okay to proceed?|How many bytes does a native ARQ destination require?|Explain the difference in address lengths on ARQ and the EVM.|Can my ETH address simply be padded into native ARQ format?|Can I use just a prefix of a native account on ARQ?
+size|Native ARQ uses 32 bytes, or 64 hexadecimal digits. EVM uses 20 bytes, or 40 hexadecimal digits. Never truncate a recipient.|How many hex digits are there in native ARQ and EVM addresses without the prefix?|What is the byte count of native ARQ and EVM addresses?|Count the bytes and hex digits of a native ARQ destination.|Is an EVM address the same length as a native one on ARQ?
+size|Never truncate an address. Check all 32 bytes for native ARQ. An EVM account uses 20 bytes.|Can I safely take a 20 byte prefix of a native account on ARQ?|Is shortening an ARQ address safe?|Only twenty bytes of a native ARQ address are shown. Can I ignore the rest?|Should I sign if the recipient preview is incomplete?
+alias|Verify the exact receiving smart wallet address on Robinhood Chain. The owner address can differ. A watch alias is read-only.|Should an exit be sent to my watch entry or the actual smart wallet?|How do I select the receiver if my wallet shows two related accounts?|Is a smart account equal to its owner EOA?|Why doesn't my wallet owner match my bridge destination?|Which account should I confirm for a smart wallet payout?|The signer is an EOA but a smart contract wallet owns my tokens. What should I verify?
+backup|Keep the encrypted backup and recovery code separate. Never share either with support.|May I store a backup with its code in one file?|Where do I keep my wallet backup code?|Is it best to keep the encrypted backup and code together?|Do encrypted wallet backups and recovery codes go in the same place?
+withdraw|The return bridge burns wGH0ST on ARQ and releases GH0ST on Robinhood Chain to the exact receiving account you verify.|Where do my original coins end up after I bridge back?|Which network receives GH0ST on a return?|How does the original token leave escrow when I return from ARQ?|What is the destination of a GH0ST withdrawal?|When I send the wrapped asset home how is the payout made?|Which account gets the underlying GH0ST on a return?|Where is GH0ST sent after redeeming on ARQ?
+deposit|Lock GH0ST on Robinhood Chain to receive wGH0ST on ARQ. Check the full destination before signing.|How do I wrap my existing Robinhood tokens for use on ARQ?|What happens to the underlying GH0ST on entry to ARQ?|If I lock GH0ST, which side gives me the wrapped tokens?|Which coin arrives on ARQ when I deposit from Robinhood?
+deposit|No. A deposit locks original GH0ST on Robinhood Chain and credits wGH0ST on ARQ. Only the return burns wGH0ST.|Does the deposit destroy the original token?|When wrapping, is GH0ST burnt instead of held in escrow?|Is burning the original asset a step on the way into ARQ?
+guard|No. GH0ST Guard requires both a wallet signature and a hash-based post-quantum signature.|Is an ordinary wallet approval sufficient for a Guard withdrawal?|Can ETH leave GH0ST Guard without the hash-based signature?|Can an ETH transfer from GH0ST Guard work with just one of its signatures?
+live|I cannot confirm a live transfer here. Check the transaction hash on the source and destination explorers before retrying.|Is it safe to send a second payment if the first says pending?|My bridge says pending. Did the transfer go through?|I don't see a payout yet. Can you tell if the transaction succeeded?
+science|Copper has the chemical symbol Cu.|Which chemical symbol represents copper?
+science|The chemical symbol for helium is He.|Give the chemical symbol of helium.
+science|The chemical symbol for hydrogen is H.|What is the chemical symbol of hydrogen?
+science|The symbol for potassium is K.|What symbol represents potassium?
+science|The chemical symbol for zinc is Zn.|What is the symbol of zinc?
+science|The chemical symbol for carbon is C.|Which symbol is used for carbon?
+science|The brightest star in the night sky is Sirius.|Name the brightest star in the night sky.
+science|Mars has two moons, Phobos and Deimos.|How many moons does Mars have?
+science|The blue whale is the largest living animal.|What is the largest living animal?
+science|A magnet has north and south poles.|What are the ends of a magnet called?
+science|Condensation is the change from a gas into a liquid.|What is condensation?
+science|Freezing changes a liquid into a solid.|What process turns liquid water into ice?
+science|Sound travels in waves through matter.|How does sound travel?
+history|Alexander Graham Bell received a US patent for the telephone in 1876.|In what year did Alexander Graham Bell patent the telephone?
+history|The ancient pyramids at Giza are in Egypt.|What country contains the pyramids of Giza?
+history|The Great Wall is in China.|In which country is the Great Wall?
+geography|The Indian Ocean lies between Africa, Asia and Australia.|Where is the Indian Ocean?
+geography|The Atlantic Ocean separates the Americas from Europe and Africa.|Which ocean separates Africa from South America?
+geography|The capital of Finland is Helsinki.|What city is the capital of Finland?
+geography|Copenhagen is the capital of Denmark.|Name Denmark's capital.
+geography|Athens is the capital of Greece.|What city is the capital of Greece?
+geography|The capital of Austria is Vienna.|Which city is Austria's capital?
+language|The past tense of go is went.|Give the past tense of go.
+language|The plural of tooth is teeth.|Give the plural form of tooth.
+language|The opposite of narrow is wide.|What is the opposite of narrow?
+general|There are 24 hours in a day.|How many hours are in a day?
+general|A square has four equal sides and four right angles.|How do you define a square?
+general|One meter is 100 centimeters.|How many centimeters are in one meter?
+general|Two dozen is 24.|How many are in two dozen?
