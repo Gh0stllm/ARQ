@@ -4,7 +4,9 @@ ARQ (Authorization, Rotation, and Quorums) is the standalone post-quantum Layer 
 
 ## Validator enrollment in staging
 
-The [enrollment guide](docs/validator-enrollment.md) covers signed miner applications, the reviewer queue, one active seat per verified operator ID, and the Contabo tests. This branch uses a simulated issuer on a disposable network. Public mainnet enrollment and rewards remain disabled.
+The [randomized committee trial](docs/randomized-committee.md) draws four miners from twelve applicants without KYC. It enforces one seat per winning application. Multiple applications can have the same owner.
+
+The [enrollment guide](docs/validator-enrollment.md) covers signed miner applications, the reviewer queue, one active seat per verified operator ID, and the Contabo tests. That separate test uses a simulated issuer on a disposable network. Public mainnet enrollment and rewards remain disabled.
 
 ## GH0ST and Robinhood Chain
 
