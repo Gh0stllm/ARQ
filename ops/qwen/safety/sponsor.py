@@ -42,7 +42,7 @@ class Budget:
         digest=hashlib.sha3_256(MODEL+args).digest()
         with closing(sqlite3.connect(self.path,timeout=3)) as db,db:
             db.execute('BEGIN IMMEDIATE')
-            result=db.execute('UPDATE qwen_spend SET confirmed=? WHERE id=? AND digest=? AND fee=? AND confirmed IS NULL',
+            result=db.execute('UPDATE qwen_spend SET confirmed=coalesce(confirmed,?) WHERE id=? AND digest=? AND fee=?',
                               (int(time.time()),request,digest,fee))
             if result.rowcount!=1:
                 raise ValueError('no matching pending request')

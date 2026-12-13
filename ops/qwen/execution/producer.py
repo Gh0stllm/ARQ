@@ -53,7 +53,7 @@ def job(header,state,payments):
         op=bytes([1])+bytes.fromhex(state['request'])+bytes([len(prior)])
         n=min(20,int(state['limit'])-len(prior))
     else:
-        path=ROOT/'q20-request'
+        path=Path('/var/lib/arq-qwen-sponsor/pending')
         if not path.is_file():return None
         call=path.read_bytes()
         if (not 3480<=len(call)<=3900 or call[34:66].hex()!=SPONSOR or call[167:182]!=b'ARQ_QWEN_OPEN_1'
@@ -93,3 +93,13 @@ def choose(payments,tip):
     except (OSError,ValueError,IndexError,KeyError,RuntimeError,struct.error,subprocess.SubprocessError) as e:
         print('Deferring Qwen before voting',type(e).__name__,flush=True)
         return None
+
+def warm():
+    # Pipeline the next slice while the rest of this slot elapses. A cache
+    # result has no weight until all four validators independently preview it.
+    if gate is None or not (CONFIG/'execute').is_file():return
+    state=profile()
+    if state.get('active')=='true':
+        prompt=list(map(int,state['prompt'].split(',')))
+        output=list(map(int,state['tokens'].split(',')))
+        gate.prepare(prompt+output,min(20,int(state['limit'])-len(output)))

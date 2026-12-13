@@ -28,6 +28,7 @@ class Policy(unittest.TestCase):
                 self.assertIsNone(take(10))
                 b.confirm(key,args,fee)
             with patch('sponsor.time.time',return_value=now+176401):
+                b.confirm(key,args,fee)  # restart after recording the fee must preserve its original time
                 with self.assertRaises(sqlite3.IntegrityError):take(i)
                 self.assertIsNotNone(take(10))
     def test_guard(self):

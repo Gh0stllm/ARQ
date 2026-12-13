@@ -221,6 +221,10 @@ def propose_payments(body, height):
         if candidate:
             data, preview = candidate
             propose(data, preview["tx"], prepared=preview)
+            try:
+                q20_producer.warm()
+            except (OSError,ValueError,RuntimeError,KeyError,subprocess.SubprocessError):
+                print("Deferring Qwen precomputation",flush=True)
             return preview["tx"]
     qwen = []
     if (STATE/"qwen-enabled").exists():

@@ -1,0 +1,29 @@
+[Unit]
+Description=ARQ public Qwen request sponsor
+After=local-fs.target
+
+[Service]
+User=arq-chain
+Group=arqqwen
+SupplementaryGroups=arq-chain
+WorkingDirectory=/opt/arq-q20
+ExecStart=/usr/bin/python3 -Bu sign_service.py
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=arq-q20-sign
+RuntimeDirectoryMode=0750
+UMask=0077
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+InaccessiblePaths=/var/lib/arq-chain -/var/lib/arq-cat5 -/etc/letsencrypt
+ReadWritePaths=/var/lib/arq-qwen-sponsor
+MemoryMax=384M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

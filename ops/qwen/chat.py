@@ -214,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                                occupied=len(chat.pending), model="Qwen3 1.7B"))
 
     def do_POST(self):
-        if (self.path not in ("/api/ask", "/api/poll") or self.headers.get("Origin") != ORIGIN
+        if (self.path not in ("/api/ask", "/api/poll", "/api/public", "/api/public-status") or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("Content-Type", "") != "application/json"):
             return self.respond(403, {})
         try:
@@ -225,7 +225,13 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n))
             if type(body) is not dict:
                 raise ValueError()
-            reply = self.server.chat.handle(self.path, body, self.headers["X-Real-IP"] or "")
+            if self.path in ("/api/public", "/api/public-status"):
+                import public_chat
+                if self.path=="/api/public" and not healthy():
+                    return self.respond(503, {"state":"paused"})
+                reply = public_chat.handle(self.path,body)
+            else:
+                reply = self.server.chat.handle(self.path, body, self.headers["X-Real-IP"] or "")
         except (ValueError, TypeError, KeyError, RecursionError):
             reply = 400, {}
         self.respond(*reply)
