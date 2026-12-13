@@ -24,7 +24,13 @@ SYSTEM = ("You are Qwen, an AI model hosted on ARQ’s dedicated AI layer. Answe
 
 
 def instructions(turns, block=None):
-    if knowledge.introduction(turns[-1]):
+    topics = knowledge.topics_for(turns)
+    if topics and topics[0] == "deployment":
+        return ("Explain this deployment in first person. This is regular Qwen chat hosted on ARQ. "
+                "My inference here runs off-chain. A signed receipt hash can go on-chain. "
+                "For validator-executed inference, open https://qwen.arq.fyi/public.html. "
+                "Only the separate public mode permanently publishes questions and answers.")
+    if topics == ["identity"]:
         return "Introduce yourself with exactly this sentence and nothing else: " + knowledge.IDENTITY
     notes, _ = knowledge.reference(turns, block)
     if not notes:
@@ -118,6 +124,8 @@ class Chat:
     def answer(self, job):
         c = self.committee
         turns = job["turns"]
+        if knowledge.topics_for(turns) in (["identity"], ["deployment"], ["deployment", "ai"]):
+            turns = turns[-1:]
         started = time.monotonic()
         block = snapshot()
         if block is None:
@@ -227,9 +235,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
             if self.path in ("/api/public", "/api/public-status"):
                 import public_chat
-                if self.path=="/api/public" and not healthy():
+                block = snapshot() if self.path=="/api/public" else None
+                if self.path=="/api/public" and not block:
                     return self.respond(503, {"state":"paused"})
-                reply = public_chat.handle(self.path,body)
+                reply = public_chat.handle(self.path,body,block)
             else:
                 reply = self.server.chat.handle(self.path, body, self.headers["X-Real-IP"] or "")
         except (ValueError, TypeError, KeyError, RecursionError):

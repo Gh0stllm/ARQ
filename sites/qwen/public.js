@@ -28,7 +28,10 @@ async function check(id,prompt) {
       body:JSON.stringify(publishing?{id,prompt,consent:'publish-this-prompt-and-output-v1'}:{id})
     })
     if(publishing&&[400,403,422,429].includes(response.status)){
-      return finish(response.status===429?'Busy. Try again later.':'Use a shorter plain-text question.',0)
+      const reason={400:'Use a plain-text question.',403:'Reload the page to review publication again.',
+        422:'Please shorten the question. It must fit with the ARQ notes in 80 input tokens.',
+        429:'Busy. Try again later.'}
+      return finish(reason[response.status],0)
     }
     const data=await response.json()
     if(!response.ok||data.id!==id||!/^[0-9a-f]{64}$/.test(data.request)||!Array.isArray(data.heights)){
@@ -37,6 +40,12 @@ async function check(id,prompt) {
       throw Error()
     }
     retries=0
+    const ref=data.reference
+    if(publishing && typeof ref?.note==='string' && /^https:\/\//.test(ref.url)) {
+      el('source').href=ref.url
+      el('fact').textContent=ref.note
+      el('reference').hidden=false
+    }
     const n=data.heights.length
     el('run').href=explorer+'#'+data.request
     el('run').textContent='Inspect this run ↗'
@@ -63,6 +72,7 @@ form.onsubmit=event=>{
   busy=true
   retries=0
   el('state').textContent='Submitting once…'
+  el('reference').hidden=true
   el('answer').textContent=''
   el('run').href=explorer
   el('run').textContent='Explore public runs ↗'

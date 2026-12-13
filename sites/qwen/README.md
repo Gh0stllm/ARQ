@@ -37,3 +37,9 @@ The right panel follows the current tab’s request. The request hash covers the
 The mainnet panel reads the latest block observed by the [guard](../../ops/qwen/guard.py) and links up to three public transactions to the explorer. These mainnet transactions are separate from the off-chain request. The service never shares a public feed of chat content. On phones the header opens the same activity view.
 
 [Project notes](../../ops/qwen/knowledge.py) select short, reviewed facts and source links for the model at request time. The starting height and transaction count are available for live block questions. Notes are a snapshot, so review them whenever protocol settings or products change. Source links indicate the reference material supplied to Qwen. They do not guarantee the model used it correctly.
+
+## How Qwen learns about ARQ
+
+The service selects short notes about ARQ and GH0ST before it asks Qwen to answer. Deployment questions get different notes in each mode. Regular chat uses off-chain inference and can anchor a receipt. Public mode runs inference on ARQ mainnet while the website handles text conversion. Direct questions about identity or deployment can start without previous turns so a mistaken reply does not become the source for the next answer.
+
+On the public page, a separate **ARQ reference** appears for recognized topics when the website accepts a new run. It links to the source and can include more detail than the compact note that fits in the public input. The reference belongs to the website. Only the question template, included context and generated tokens can be checked against the run. Reloading the page resumes progress using the request ID and clears the reference.

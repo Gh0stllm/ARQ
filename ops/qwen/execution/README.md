@@ -8,6 +8,12 @@ The on-chain form sends one new question after a separate confirmation. Prompt t
 
 For public mode the server tokenizes input and decodes text for display. The validator transition takes token IDs as input. Anyone checking the exact question should decode the opening IDs with the pinned tokenizer. The server and sponsor key are trusted to submit the intended input. No model download is required in the browser.
 
+## ARQ context
+
+[Project notes](../knowledge.py) supply a short system message based on the new question alone. For a recognized topic, the service tries shorter wording if the full prompt exceeds 80 token IDs. If the question, note and template still exceed that limit, it returns HTTP 422 before contacting the sponsor. Unrelated questions can use the original template without a note. The user text is never truncated. Included notes are public and count toward the input fee.
+
+For a direct question about hosting, the public prompt describes inference on four ARQ validators sharing one host. The published IDs include that instruction. The model weights, execution rules and output IDs are unchanged by the website. Check the generated answer against the source before acting on any wallet or bridge information.
+
 ## Execution and verification
 
 1. The execution-v2 build recognizes the ARQ_QWEN_STEP_2 tag from height 62,060. Blocks 62,128 through 62,161 carry 34 parts of the pinned Q4_K_M image alongside payment batches. [restore.py](restore.py) checks signed blocks against the local public key roster, validates the per-part SHA3-256 manifest, and reconstructs 1,107,409,472 bytes. The image SHA-256 is `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`.

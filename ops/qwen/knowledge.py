@@ -69,73 +69,193 @@ PROJECT = {
 }
 
 
+def chapter(name, section):
+    return (name, DOCS[1] + "#" + section)
+
+
+PROJECT.update({
+    "identity": (QWEN, IDENTITY),
+    "deployment": (chapter("Qwen on ARQ", "ai"),
+        "In regular chat, four replicas on one server run Qwen off-chain. ARQ can record a signed receipt commitment. "
+        "In public mode, four ARQ validators on one host compute inference on-chain. Input and output IDs are permanent."),
+    "origin": (QWEN, "Alibaba developed the Qwen model family. This Qwen3 1.7B deployment is hosted on ARQ in the GH0ST ecosystem."),
+    "model": (chapter("Model and inference", "ai"),
+        "Qwen3 1.7B Q4_K_M is archived in 34 ARQ mainnet blocks, 62128 through 62161. "
+        "Validators use a deterministic decoder. The website handles tokenization and display."),
+    "steps": (chapter("Qwen runs", "ai"),
+        "Public Qwen produces 120 token IDs in six steps of 20. The page stops showing text at the first end marker. "
+        "ARQ targets five-second blocks. Inference can be deferred so payments can continue."),
+    "privacy": (chapter("Public records", "ai"),
+        "Only a new opt-in public question and its answer are published as token IDs. Anyone can recover the text. "
+        "Regular chat sends recent messages to the server and can publish a receipt hash. Never enter secrets."),
+    "sponsor": (chapter("On-chain Qwen", "ai"),
+        "Public Qwen accepts one run at a time. A sponsor pays up to 0.0197 ARQ per run while funded. "
+        "At most 80 input tokens include the question, chat template and ARQ notes."),
+    "mining": (("ARQ mining trial", "https://mine.arq.fyi/"),
+        "ARQ blocks are finalized by validator votes. The mining trial pays no rewards and cannot make a miner a validator."),
+    "rotation": (chapter("Signing", "signing"),
+        "An ARQ address is 32 bytes. Registration binds a signing policy. Rotation changes that policy while keeping the same address. "
+        "The nonce prevents replay of earlier payments."),
+    "address": (chapter("EVM addresses", "evm"),
+        "Native ARQ addresses are 32 bytes. EVM addresses are 20 bytes. A watch alias is read-only. "
+        "Check the actual recipient in the wallet instead of truncating an address."),
+    "confirmation": (chapter("Bridge checks", "confirmations"),
+        "ARQ checks designated Robinhood RPC agreement on the block ten successors after a deposit. "
+        "This fast policy still has reorganization risk. A reserve advance can precede final settlement."),
+    "recovery": (chapter("GH0ST Wallet", "wallet"),
+        "Use the recovery guide in wallet.arq.fyi. Keep the encrypted backup and recovery code separate. "
+        "Review passkey approvals on signer.arq.fyi. Never send recovery data in chat."),
+    "timing": (chapter("Block production", "block-lifecycle"),
+        "ARQ targets five-second blocks even without payments. Block time and finalization latency can vary."),
+    "proof": (chapter("Verification", "verification"),
+        "The explorer displays block records. Check finality signatures with a trusted validator roster. "
+        "A signed answer receipt establishes agreement on the output, not the truth of its claims."),
+    "storage": (chapter("Archives", "storage"),
+        "ARQ stores signed block records. Model weights are archived across blocks. "
+        "Inspect public Qwen execution at explorer.arq.fyi/qwen/runs.html."),
+    "aliases": (chapter("Return address", "return-address"),
+        "A smart wallet can have a different address from its owner. Check the exact Robinhood receiving account before a return. "
+        "An ARQ watch alias is read-only."),
+    "consensus": (chapter("Finality", "finality"),
+        "ARQ targets a block every five seconds. Three distinct validator votes out of four form a quorum. "
+        "The four mainnet validators run on one server, a common point of failure."),
+    "architecture": (ARQ, "ARQ is a standalone Layer 1. The native ledger and ARQ EVM share validators and blocks. "
+        "The EVM interface supports Ethereum-format transactions. Robinhood Chain is separate."),
+    "links": (DOCS, "ARQ home is arq.fyi. Official documentation is docs.arq.fyi. "
+        "Source is github.com/Gh0stllm/ARQ on the release/arq-evm branch."),
+    "unknown": (DOCS, "No verified current figure is available here. Do not guess a price, measured TPS, balance or market value."),
+})
+
+
 def normalize(text):
-    return re.sub(r"\b(w?)gh0st\b", r"\1ghost", text.casefold())
+    q = re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
+    q = re.sub(r"\b(w?)gh0st\b", r"\1ghost", q)
+    q = re.sub(r"\b(on|off) ?chain\b", r"\1 chain", q)
+    return re.sub(r"\b(?:u|ur)\b", lambda m: "you" if m[0] == "u" else "your", q)
 
 
-def reference(turns, block=None):
-    if introduction(turns[-1]):
-        return [IDENTITY], [QWEN]
+def topics_for(turns):
+    """Order facts by intent. Only user turns can supply a conversational topic."""
     q = normalize(turns[-1])
     prior = normalize(" ".join(turns[:-1:2]))
-    topics = []
-    def add(key):
-        if key not in topics:
-            topics.append(key)
     def has(pattern):
         return re.search(r"\b(?:" + pattern + r")\b", q)
-    if has("qwen|ai validators?|ai replicas?|this chat|your answers?|inference|who are you|who are u|your name|are you on chain"):
-        add("ai")
-    if has("gpt[ -]?2"):
+    topics = []
+    def add(topic):
+        if topic not in topics:
+            topics.append(topic)
+
+    if introduction(turns[-1]):
+        return ["identity"]
+    ai = has("qwen[0-9]*|inference|this (?:chat|reply|answer|mode)|your (?:answers?|replies|model|inference)|ai replicas?|ai validators?|public mode|on chain mode")
+    personal = has("you|your|yourself|this chat|this reply|this answer")
+    if has("gpt ?2"):
         add("gpt")
     if has("whispers|icp|s0ul|soul"):
         add("icp")
     if has("gl3"):
         add("gl3")
-    if has("forge|synapse|projects|tools"):
-        if has("ghost|arq|synapse|forge") or "ghost" in prior:
-            add("projects")
-    if (has("bridge|bridging|bridged|lockbox|escrow|wrap|unwrap")
-            or (has("move|transfer|convert|deposit|withdraw|send|return|burn|redeem") and
-                has("wghost|ghost|robinhood"))):
+    if has("forge|synapse|projects|tools") and (has("ghost|arq|synapse|forge") or "ghost" in prior):
+        add("projects")
+    if has("who (?:are|r) you|your name|where (?:are|r) you hosted|which (?:chain|network) hosts you|what model are you") or re.fullmatch("what (?:are|r) you", q):
+        add("identity")
+    if (personal or ai) and has("who (?:made|created|trained|built|developed)|alibaba|creator|developer|your origin"):
+        add("origin")
+    if (ai or has("my prompt|my messages|my question|this conversation|this prompt")) and has("privacy|private|publicly|permanent|stored|published|visible|read my|see my"):
+        add("privacy")
+    if ai and has("sponsor|cost|fee|free|who pays|gas"):
+        add("sponsor")
+    if (ai or has("you generate|you produce")) and has("tokens?|speed|per block|how fast|how long|cut off|truncate"):
+        add("steps")
+    if (ai and has("weights|parameters?|model size|quantization|quantized|how (?:big|large)|archive")) or has(
+            "your (?:model size|weights|parameters|quantization)|how (?:big|large) are you|how many parameters do you have"):
+        add("model")
+    deployment = has("on chain|off chain|blockchain|where .*run|where .*hosted|decentralized|your hosting|"
+                     "run on|your inference|are you on arq|chain are you on|chain do you run|network are you on|"
+                     "hosted on arq|on the chain|on the blockchain|by validators")
+    self_query = has("are you|r you|you are|do you run|do you live|your hosting|your inference|your computation|"
+                     "where do you|you run on|you running|you hosted|you work on|you on chain|you off chain")
+    if ((ai or self_query) and deployment) or has("how do you work|how does this chat work") or re.fullmatch(
+            r"(?:is (?:this|it) )?(?:(?:fully|really|actually|running|completely) )*(?:on|off) chain", q):
+        add("deployment")
+    if has("alias|smart wallet|return address|smart account"):
+        add("aliases")
+    if has("docs|documentation|official website|github|source code"):
+        add("links")
+    if has("architecture|same chain|new chain|separate chain|layer 2|is arq an l2|evm compatible"):
+        add("architecture")
+    if has("bridge|bridging|bridged|lockbox|escrow|wrap|unwrap|relayer") or (
+            has("move|transfer|convert|deposit|withdraw|send|return|burn|redeem") and has("wghost|ghost|robinhood")):
+        if has("confirmation[s]?|finality|10 blocks?|ten blocks?|reorg|how long"):
+            add("confirmation")
         add("bridge")
-    if has("wallet|wallets") and "bridge" not in topics:
-        add("wallet")
+    if has("mining|miners?|mine|proof of work|pow|staking|become a validator|validator enrollment"):
+        add("mining")
+    if has("recovery|backup|back up|passkey|passkeys|recover|signer"):
+        add("recovery")
+    if has("alias|addresses?|address length|20 bytes|32 bytes|smart account"):
+        add("address")
+    if has("rotation|rotate|nonce|register|registration|signing policy"):
+        add("rotation")
     if has("rabby|metamask|protected account|watch alias"):
         add("rabby")
-    if has("gas|fees?|evm|rpc|chain ?id"):
+    if has("wallet|wallets") and "bridge" not in topics:
+        add("wallet")
+    if has("gas|fees?|evm|rpc|chain ?id") and "sponsor" not in topics:
         if has("robinhood|rh") and not has("arq|evm"):
             add("rh")
             add("native")
         else:
-            add("gas")
-            if not has("evm|rpc|chain ?id"):
+            if has("native") or not has("evm|rpc|chain ?id"):
                 add("native")
+            add("gas")
     if has("wghost|wrapped|wrapping") and "bridge" not in topics:
         add("wrapped")
-    if has("genesis|allocation|supply|tokenomics") and (has("arq") or ("arq" in prior and not has("ghost"))):
+    if has("genesis|allocation|supply|tokenomics|treasury") and (has("arq") or not has("ghost")):
         add("supply")
-    if has("validators?|quorum|consensus|quantum|signatures?|cat ?5|category ?5|cryptography|secure|security") and not topics:
+    if has("block time|block interval|how often|seconds per block|empty blocks|block cadence"):
+        add("timing")
+    if has("validators?|quorum|consensus|decentralized|finality") and not has("quantum|signatures?|security|cat ?5|category ?5|cryptography"):
+        add("consensus")
+    if has("validators?|quorum|consensus|quantum|signatures?|cat ?5|category ?5|cryptography|secure|security|decentralized|finality|ml dsa|slh dsa"):
         add("votes")
-    if has("explorer|height|blocks?|tps|transactions?") and not topics:
+    if has("receipt|verify|verification|proof") and "mining" not in topics:
+        add("proof")
+    if has("storage|archive|compression"):
+        add("storage")
+    if has("market cap|current tps|transactions per second|my balance|tps") or (has("price") and not has("gas")):
+        add("unknown")
+    if has("explorer|height|blocks?|transactions?|block number") and not topics:
         add("explorer")
     if has("robinhood|rh") and "bridge" not in topics:
         add("rh")
-    if has("arq") and (not topics or has("stand for|meaning|ecosystem|related|relation|difference|what is arq")):
+    if has("qwen[0-9]*|ai validators?|ai replicas?|this chat|your answers?|inference|public mode|regular chat"):
+        add("ai")
+    if has("arq") and (not topics or has("stand for|meaning|ecosystem|related|relation|difference|what is arq|explain arq")):
         add("arq")
     if has("ghost") and (not topics or has("protocol|ecosystem|related|relation|what is ghost|difference|token")):
         add("ghost")
-    if not topics and re.search(r"\b(it|its|that|they|about|this|their)\b", q):
+    if not topics and has("your network|your chain|your blockchain"):
+        add("arq")
+    if not topics and has("it|its|that|they|about|this|their"):
         if "arq" in prior:
             add("arq")
         elif "ghost" in prior:
             add("ghost")
-    # Avoid injecting network details into unrelated general knowledge questions.
-    if not re.search(r"\b(arq|w?ghost|qwen|robinhood|rabby|cat ?5|category 5|gl3|s0ul|whispers|icp|gpt[ -]?2|synapse)\b",q+" "+prior):
-        if not has("this chat|your answers?|ai replica|ai validators?|inference|block height"):
-            return [], []
+    project = r"\b(arq|w?ghost|qwen[0-9]*|robinhood|rabby|cat ?5|category 5|gl3|s0ul|whispers|icp|gpt ?2|synapse)\b"
+    if not re.search(project, q+" "+prior) and not (
+        set(topics) & {"identity","deployment","origin","sponsor","steps","privacy","model"}
+        or has("this chat|your answers?|ai replicas?|ai validators?|inference|block height|your validators|public mode|regular chat|block time|chain id|your network|your blockchain|gas token|your consensus|current block|latest block|how many validators|your gas|your fees")):
+        return []
+    return topics
+
+
+
+def reference(turns, block=None):
     notes, sources = [], []
-    if block and has("height|latest block|current block|last block|block number"):
+    q = normalize(turns[-1])
+    topics = topics_for(turns)
+    if block and topics and re.search(r"\b(height|latest block|current block|last block|block number)\b", q):
         notes.append(f"Latest verified ARQ block when this answer started: #{block['height']}. "
                      f"Transactions in this block: {block['count']}.")
         sources.append(("Block "+str(block["height"]), LIVE[1]+"#block/"+str(block["height"])))
@@ -145,3 +265,89 @@ def reference(turns, block=None):
         if source not in sources:
             sources.append(source)
     return notes, sources
+
+
+# Compact facts for the 80-ID public input, including the exact user question.
+# Keep regular chat's richer text and links in PROJECT. Never use chat history here.
+PUBLIC = {
+    "identity": "You are Qwen3 1.7B hosted on ARQ. Four ARQ mainnet validators compute this reply on-chain.",
+    "deployment": "My inference runs fully on-chain on ARQ mainnet. Four ARQ validators on one host compute my answer. The website handles text formatting.",
+    "origin": "Alibaba developed Qwen3. This Qwen3 1.7B deployment runs on ARQ mainnet validators.",
+    "arq": "ARQ means Authorization, Rotation, and Quorums. It is a standalone post-quantum Layer 1 in the GH0ST ecosystem with four validators and five-second blocks.",
+    "ghost": "GH0ST is an ecosystem and an ERC-20 token on Robinhood Chain. ARQ is its separate post-quantum Layer 1.",
+    "gas": "ARQ EVM uses wGH0ST for gas. Chain ID 1095913729. RPC https://rpc.arq.fyi",
+    "native": "Native ARQ transfers pay ARQ. Wrapped transfers and ARQ EVM pay wGH0ST. Robinhood Chain gas is ETH.",
+    "wrapped": "wGH0ST is wrapped GH0ST on ARQ. Original GH0ST is held in escrow on Robinhood Chain.",
+    "bridge": "Use bridge.arq.fyi to lock GH0ST on Robinhood Chain and receive wGH0ST on the ARQ blockchain.",
+    "votes": "Category 5 requires both ML-DSA-87 and SLH-DSA-SHAKE-256s post-quantum signatures.",
+    "supply": "ARQ genesis allocated 100,000,000 ARQ: 99,600,000 treasury plus 100,000 for each of four validator wallets.",
+    "wallet": "GH0ST Wallet for ARQ is at wallet.arq.fyi with passkey approval. Android and Chrome downloads are at wallet.arq.fyi/download/.",
+    "rabby": "Rabby supports ARQ EVM. RPC https://rpc.arq.fyi, chain ID 1095913729, gas wGH0ST. Standard accounts use secp256k1.",
+    "rh": "GH0ST is native to Robinhood Chain (ID 4663, gas ETH). ARQ is a separate Layer 1.",
+    "ai": "This public Qwen3 1.7B inference runs on ARQ mainnet. Regular chat runs off-chain and can anchor a receipt hash.",
+    "icp": "GH0ST Whispers runs Qwen on ICP after Robinhood buys. This public chat instead runs Qwen on ARQ.",
+    "gl3": "GL3 was a GH0ST layer above Robinhood Chain. ARQ has its own genesis and validators.",
+    "projects": "GH0ST includes ARQ, GH0ST Wallet, Whispers on ICP, Forge and Synapse.",
+    "gpt": "GPT-2 completes text on the separate gpt2.arq.fyi staging ledger. Mainnet GPT-2 replays are in the explorer.",
+    "explorer": "explorer.arq.fyi shows ARQ blocks, transactions, certificates and public Qwen runs.",
+    "model": "Qwen3 1.7B Q4_K_M weights are archived across 34 ARQ mainnet blocks, heights 62128 through 62161.",
+    "steps": "ARQ public Qwen generates 20 tokens per eligible block, six steps per run. Blocks target five seconds. Payments take priority.",
+    "privacy": "This question and answer are permanently public on ARQ as decodable token IDs. Regular chat publishes a receipt commitment only.",
+    "sponsor": "An ARQ sponsor pays up to 0.0197 ARQ per public Qwen run while funded. One request runs at a time.",
+    "mining": "mine.arq.fyi is a trial with payouts off. Validators finalize ARQ blocks by votes. Mining gives no validator seat.",
+    "rotation": "ARQ registration binds a signing policy to an address. Key rotation preserves the address. Nonces prevent replay.",
+    "address": "Native ARQ addresses are 32 bytes. EVM addresses are 20 bytes. Watch aliases are read-only. Never truncate an address.",
+    "confirmation": "The fast ARQ bridge requires designated RPC agreement ten Robinhood blocks after deposit. Reorganizations remain possible.",
+    "recovery": "Check signer.arq.fyi for passkey approvals. Store encrypted recovery files separately from codes. Never share secrets.",
+    "timing": "ARQ targets a block every five seconds, even without transfers. Actual intervals vary.",
+    "proof": "Verify ARQ signatures against a trusted validator roster. A Qwen receipt shows agreement on an output, not factual accuracy.",
+    "storage": "ARQ archives signed blocks including model data. Inspect public Qwen steps at explorer.arq.fyi/qwen/runs.html.",
+    "aliases": "Check the exact Robinhood smart wallet address. It can differ from the owner address. ARQ watch aliases are read-only.",
+    "consensus": "Three votes from four distinct ARQ validators finalize blocks. All four share one server. ARQ targets five seconds per block.",
+    "architecture": "ARQ is an independent Layer 1. ARQ EVM uses the existing ARQ ledger and validators. Robinhood Chain is separate.",
+    "links": "ARQ home arq.fyi, docs docs.arq.fyi and source github.com/Gh0stllm/ARQ on release/arq-evm.",
+    "unknown": "No verified live figure is available to you. Never invent a price, balance or TPS.",
+}
+
+
+def public_contexts(text, block=None):
+    topics = topics_for([text])
+    if not topics:
+        yield "You are Qwen hosted on ARQ. Be concise."
+        yield ""  # Preserve the existing input allowance for unrelated questions.
+        return
+    top = topics[0]
+    fact = PUBLIC[top]
+    if top == "deployment":
+        yield "You are Qwen on ARQ. Describe your deployment exactly: " + fact
+        yield "My inference runs on-chain on ARQ. The web UI runs off-chain."
+        return
+    if top == "identity":
+        yield "Respond in one sentence using your deployment facts: " + fact
+        yield "You are Qwen hosted on ARQ. Your inference runs on-chain."
+        return
+    if top == "explorer" and re.search(r"\b(height|latest block|current block|last block|block number)\b", normalize(text)):
+        fact = (f"Verified ARQ height before submission was {block['height']}, with {block['count']} transactions."
+                if block else "You cannot see a verified height. Check explorer.arq.fyi.")
+    if top == "unknown":
+        yield fact
+        return
+    question = normalize(text)
+    if top == "bridge":
+        if re.search(r"\b(back|redeem|burn|withdraw|return|unwrap|to (?:robinhood|rh)|from arq)\b", question):
+            fact = "Use the bridge.arq.fyi website to burn wGH0ST on ARQ and receive GH0ST on Robinhood Chain."
+            yield "You are Qwen on ARQ blockchain. Reply exactly: " + fact
+        else:
+            yield fact + " Answer in one sentence."
+    if top == "wrapped" and "decimal" in question:
+        fact = "Native ARQ wGH0ST has nine decimals. ARQ EVM displays eighteen decimals."
+    if top == "votes" and re.search(r"\b(how many|quorum|votes)\b", question):
+        fact = PUBLIC["consensus"]
+    if top in {"votes", "wrapped"}:
+        yield "You are Qwen on ARQ blockchain. Reply exactly: " + fact
+    if top in {"supply", "consensus"}:
+        yield "Quote this ARQ reference exactly: " + fact
+    if len(topics) > 1 and top != "bridge":
+        yield "Use only these facts. " + fact + " " + PUBLIC[topics[1]]
+    yield "Answer briefly from these ARQ facts only. " + fact
+    yield fact
