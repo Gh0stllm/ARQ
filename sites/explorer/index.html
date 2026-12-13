@@ -9,15 +9,68 @@
 <link rel="preload" href="./assets/ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./motion.css">
+<link rel="stylesheet" href="./ai/studio.css">
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
   <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="32" height="32" alt=""><b>ARQ</b><span>Explorer</span></a>
-  <nav class="mast-tools" aria-label="Explorer tools"><a class="mast-link docs-link" href="https://docs.arq.fyi/">Docs <span aria-hidden="true">↗</span></a>
+  <nav class="mast-tools" aria-label="Explorer tools"><a class="mast-link ai-link" href="#ai"><i aria-hidden="true"></i>AI</a><a class="mast-link docs-link" href="https://docs.arq.fyi/">Docs <span aria-hidden="true">↗</span></a>
   <a class="mast-link docs-link" href="https://wallet.arq.fyi/">Wallet ↗</a><form id="search-form" role="search"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.3"/><path d="m15 15 5 5"/></svg><input id="search-input" aria-label="Search by block height, transaction ID, native address or EVM address" placeholder="Height, ARQ ID or EVM 0x…" spellcheck="false" autocomplete="off" required><button type="submit" aria-label="Submit search">↵</button><p id="search-message" role="status" hidden></p></form></nav>
 </div></header>
 <main class="wrap">
 <section id="detail" hidden></section>
+<section id="ai" hidden aria-label="AI">
+  <div class="ai-heading">
+    <div><a href="#" class="ai-kicker">← Explorer</a><span class="ai-kicker"> / &nbsp; AI</span>
+    <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
+    <div class="ai-nav" aria-label="AI views"><a href="#ai" id="studio-link">Live studio</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
+  </div>
+  <div class="ai-stage">
+    <div class="ai-visual">
+      <canvas id="neural" aria-hidden="true"></canvas>
+      <div class="read-top"><span><i></i> ARQ / GPT-2</span><button id="still" aria-label="Pause animation" type="button">Ⅱ</button></div>
+      <div class="read-bottom"><span id="scene-label">12 layers</span><span id="scene-value">124,439,808 parameters</span></div>
+    </div>
+    <div class="studio" id="studio">
+      <div class="ai-line"><span class="ai-kicker" id="phase" role="status">Browser inference</span><span class="ai-small" id="counter">Free · Private</span></div>
+      <div id="paper" tabindex="0" aria-label="Generated text">
+        <div id="invitation">Start a sentence<span>.</span><p>GPT-2 will write the next words, one token at a time.</p></div>
+        <span id="seed"></span><span id="completion"></span><i id="caret" hidden></i>
+      </div>
+      <div id="tracker" hidden><div><span></span></div><small></small></div>
+      <div id="token-row" hidden aria-label="Recent tokens"></div>
+      <div class="ai-tools" id="suggestions"><button>Once upon a time</button><button>Beyond the stars</button><button>The future of AI</button></div>
+      <div class="ai-tools" id="actions" hidden><button id="more">Continue →</button><button id="again">Regenerate</button><button id="copy-text">Copy</button><button id="clear-text">Clear</button></div>
+      <form id="composer">
+        <textarea rows="2" id="prompt" aria-label="Start a sentence" placeholder="Type a sentence starter…" maxlength="640" spellcheck="false" required></textarea>
+        <button id="send" type="submit" aria-label="Generate" title="Generate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M4 12l8-8 8 8"/></svg></button>
+        <button type="button" id="stop" aria-label="Stop" hidden>■</button>
+      </form>
+      <p id="cost" class="ai-note">127.7 MB on first use. Prompts stay in this browser.</p>
+      <p class="ai-note" id="ai-error" role="alert" hidden></p>
+    </div>
+    <div class="studio" id="runs" hidden>
+      <div class="ai-line"><span class="ai-kicker">Mainnet inference</span><select id="run-choose" aria-label="Confirmed block"></select></div>
+      <div id="run-copy"><div id="run-prompt"></div><span id="run-answer"></span></div>
+      <div class="ai-tools" id="run-tokens"></div>
+      <div id="evidence"></div>
+      <div class="ai-tools"><button id="replay" disabled>↻ Replay tokens</button><a id="run-block">Block ↗</a><a id="run-tx">Transaction ↗</a></div>
+      <p class="ai-note" id="run-note" role="status">Checking mainnet record…</p>
+    </div>
+  </div>
+  <section class="ai-archive">
+    <div class="ai-line"><h2>On-chain model</h2><a id="contract" href="#address/1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35">1af239e8…63ae1a35 ↗</a></div>
+    <div class="archive-stats"><span>27 blocks</span><span>2,323 weight uploads</span><span>127,716,426 bytes</span><span id="integrity">SHA3-256 · 2265cc7a…1478d4e1</span></div>
+    <div id="archive" aria-label="Model blocks"></div>
+    <div class="ai-line archive-caption"><span id="block-info">Select a block to inspect its transactions.</span><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm/contracts/gpt2-archive">Recover model ↗</a></div>
+    <details><summary>How does it work?</summary>
+    <p>ARQ stores the weights in signed transactions. The first run downloads a copy rebuilt from those blocks. Your browser checks the entire model against its SHA3-256 fingerprint before generating text.</p>
+    <code>2265cc7a0f4566ea9eed2abe419fbb594c757515a73c88eab582b7081478d4e1</code>
+    <p>Live studio uses the ARQ integer model in your browser and samples likely words. It stops at punctuation or 96 new tokens. Continue extends the same text up to 256 total tokens. GPT-2 predicts text and can repeat itself or invent facts.</p>
+    <p>Confirmed runs show public calls signed by the publisher. Each validator checks up to four output tokens and selects the highest score at each step. The replay shows those recorded IDs. Browser prompts never create transactions.</p>
+    <a href="./ai/LICENSE.txt">GPT-2 license ↗</a></details>
+  </section>
+</section>
 <div id="dashboard">
 <div class="section-head"><div><p class="eyebrow"><i class="matrix-mark" aria-hidden="true"></i> ARQ NETWORK</p><h1>Block monitor</h1></div><span id="connection" role="status" data-state="connecting">Connecting</span></div>
 <section class="instrument" aria-label="Confirmed block stream">
@@ -46,4 +99,5 @@
 </main>
 <svg class="resources" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="idle-grid" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".85" fill="#493b2a"/></pattern><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.12" fill="currentColor"/></pattern></defs></svg>
 <script type="module" src="./app.js"></script><script type="module" src="./details.js"></script>
+<script type="module" src="./ai/studio.js"></script>
 </body></html>

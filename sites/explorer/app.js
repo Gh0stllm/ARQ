@@ -102,6 +102,7 @@ async function poll(epoch) {
       $('target').textContent=status.idle_block_target_seconds+' s';setTarget(status.idle_block_target_seconds);
     }
     if(tip && old!==tip.height) {
+      window.dispatchEvent(new CustomEvent('arq-blocks',{detail:blocks}));
       $('tip').textContent=String(tip.height);$('tip').href='#block/'+tip.height;
       showBlock(tip,old!=null);renderStrip(old!=null);if(!paused)renderRows();pauseControl();updateClock();
     }

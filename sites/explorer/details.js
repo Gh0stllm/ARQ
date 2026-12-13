@@ -160,6 +160,10 @@ function transaction(view,b,standalone) {
   field(list,'Transaction ID',identifier(b.tx,'transaction ID',standalone?null:'tx'));
   if (standalone) atBlock(list,'Included in block',b.height);
   field(list,'Action',b.action);
+  if (b.action==='gpt2-inference' && b.success && Number.isSafeInteger(b.height)) {
+    field(list,'GPT-2 Small',link('Replay confirmed tokens →','#ai/runs/'+b.height));
+    if (b.result_commitment) field(list,'Output commitment',identifier(b.result_commitment,'output commitment'));
+  }
   field(list,'Execution',b.success===true?'Succeeded':b.success===false?'Failed':null);
   if (b.sender) field(list,'Sender',evmLink(b.sender)||identifier(b.sender,'sender','address'));
   if (b.recipient) field(list,'Recipient',evmLink(b.recipient)||identifier(b.recipient,'recipient','address'));
