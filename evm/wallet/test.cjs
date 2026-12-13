@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const who=getAddress(process.env.TEST_EOA)
 const box='0xda369b5a2109441e9d74d9e909c65d0a661ee609'
 const rh='https://rpc.mainnet.chain.robinhood.com'
-const arq='https://arq.fyi/rpc'
+const arq='https://rpc.arq.fyi'
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{

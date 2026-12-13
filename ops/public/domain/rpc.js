@@ -9,7 +9,7 @@ copy.onclick=async()=>{
 }
 async function refresh(){
   try{
-    const result=await fetch('/rpc',{method:'POST',headers:{'Content-Type':'application/json'},
+    const result=await fetch(location.hostname==='rpc.arq.fyi'?'/':'/rpc',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(['eth_chainId','eth_blockNumber'].map((method,id)=>({jsonrpc:'2.0',method,id,params:[]}))),
       signal:AbortSignal.timeout(6500)})
     const data=await result.json()

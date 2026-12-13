@@ -5,7 +5,9 @@ const url='https://arq.fyi/rpc'
 
 test('landing page and CORS preflight never reach the node',async()=>{
  const page=await handle(new Request(url))
- assert.match(await page.text(),/1095913729/)
+ const html=await page.text()
+ assert.match(html,/1095913729/)
+ assert.ok(html.includes('<code id="url">https://rpc.arq.fyi</code>'))
  const preflight=await handle(new Request(url,{method:'OPTIONS'}))
  assert.equal(preflight.status,204)
  assert.equal(preflight.headers.get('access-control-allow-origin'),'*')

@@ -20,7 +20,7 @@ const page = `<!doctype html>
 <header><a href="/"><img src="/assets/arq-icon.png" alt="">ARQ</a><span id="head" role="status">Checking mainnet…</span></header>
 <section><p class="label">MAINNET &nbsp; / &nbsp; EVM</p><h1>Network <em>RPC</em></h1>
 <p>Use this URL as the RPC endpoint when adding ARQ EVM to your wallet.</p>
-<div class="copy"><code id="url">https://arq.fyi/rpc</code><button type="button">Copy URL</button></div>
+<div class="copy"><code id="url">https://rpc.arq.fyi</code><button type="button">Copy URL</button></div>
 <dl><div><dt>Network</dt><dd>ARQ EVM</dd></div><div><dt>Chain ID</dt><dd>1095913729</dd></div><div><dt>Gas token</dt><dd>wGH0ST</dd></div><div><dt>Decimals</dt><dd>18</dd></div></dl>
 </section>
 <footer><a href="https://wallet.arq.fyi/evm/">GH0ST Wallet ↗</a><a href="https://explorer.arq.fyi/">Explorer ↗</a><a href="https://docs.arq.fyi/">Docs ↗</a></footer>
