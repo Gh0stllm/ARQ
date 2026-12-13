@@ -7,7 +7,9 @@ import {strict as assert} from 'node:assert'
 import {createHash} from 'node:crypto'
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url))
-const dir = 'ops/qwen/tune/'
+const revision=process.argv[2]??'v2'
+assert(['v2','v3','v4'].includes(revision))
+const dir = 'ops/qwen/tune/'+(revision==='v2'?'':revision+'/')
 const data = file => read(dir+'evidence/'+file)
 const rows = name => data(name+'.jsonl').toString().trim().split('\n').map(s=>JSON.parse(s))
 const sha = (...parts) => parts.reduce((h,x)=>h.update(x),createHash('sha3-256')).digest()
@@ -23,10 +25,16 @@ const model=JSON.parse(read(dir+'candidate/manifest.json')).model
 const portable=name=>read('crates/state/src/portable/'+name+'.rs')
 const code=sha(data('chunks.txt'),portable('kernel'),portable('layout'))
 const uploads=rows('upload'), events=rows('slots')
-const cases=['mode','privacy','security','deposit','return']
-const answers=rows('second')
+const cases=revision!=='v2'?['guard_eth','alias','inbound','destroy','g_planet']:['mode','privacy','security','deposit','return']
+const answers=rows(revision==='v2'?'second':'probes')
 const mac=rows('mac-full')
-assert.equal(chainId,'d9f1933072fb3c80adfd7727b9ef2f778085e951756392fdf6bca86923b1a5b1')
+const pinned={v2:'d9f1933072fb3c80adfd7727b9ef2f778085e951756392fdf6bca86923b1a5b1',
+              v3:'6ef65305875ea8970794b82407fadf7fa2be875ee3517edbbacc3c9ac91ea191',
+              v4:'de8f5365343e006e5e19b5245551f4b0b70eb374ac09fbc8a88140c0510e5989'}
+assert.equal(chainId,pinned[revision])
+assert.equal(uploads[0].chain,chainId)
+assert(uploads[0].chain!=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f')
+assert.equal(JSON.parse(read(dir+'candidate/manifest.json')).bytes,1107409472)
 assert.equal(rosterHash.toString('hex'),uploads[0].roster)
 assert.equal(uploads[0].model,model)
 assert.equal(events[0].model,model)
