@@ -75,6 +75,10 @@ log('start',chain=chain,quota=(cgroup/'cpu.max').read_text().strip(),validator=h
 (root/'activation').rename(root/'4/candidate.tx')
 tip=commit(4,seats)
 log('activated',height=4,root=tip)
+if Path('committee.py').is_file():
+    import committee
+    committee.benchmark(sys.modules[__name__])
+    sys.exit(0)
 candidates=[]
 for i in range(2):
     r=standby(i)

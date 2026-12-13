@@ -2,6 +2,8 @@
 //! block. Both the legacy certificate and the Category 5 certificate commit
 //! to it. No changes to the transaction ledger or to mainnet admission.
 use super::*;
+#[cfg(feature = "random-committee")]
+mod draw;
 mod enrollment;
 use arq_cat5::{SEAT_PK_LEN, Statement, VOTE_SIZE};
 use arq_types::Scheme;
@@ -93,6 +95,9 @@ fn possession(chain: Id, h: u64, parent: Id, id: Id, proof: Id) -> Statement {
 }
 
 struct State {
+    #[cfg(feature = "random-committee")]
+    draw: draw::Draw,
+    #[cfg(not(feature = "random-committee"))]
     operators: enrollment::Operators,
     peers: Vec<Policy>,
     votes: Vec<Policy>,
@@ -133,9 +138,16 @@ impl State {
                 "duplicate Category 5 key"
             )
         }
+        #[cfg(not(feature = "random-committee"))]
         let operators = enrollment::Operators::bootstrap(chain)?;
+        #[cfg(feature = "random-committee")]
+        let history = hash(&[b"ARQ_DRAW_HISTORY_V1", &history]);
+        #[cfg(not(feature = "random-committee"))]
         let history = hash(&[b"ARQ_ENROLL_V1", &history, &operators.commitment()]);
         Ok(Self {
+            #[cfg(feature = "random-committee")]
+            draw: draw::Draw::default(),
+            #[cfg(not(feature = "random-committee"))]
             operators,
             peers,
             votes,
@@ -153,6 +165,7 @@ impl State {
         let id = hash(&[
             b"ARQ_HYBRID_ROSTER_V1",
             &self.history,
+            #[cfg(not(feature = "random-committee"))]
             &self.operators.commitment(),
             &members(&self.peers, &self.votes, &self.keys),
             &h.to_le_bytes(),
@@ -169,7 +182,17 @@ impl State {
             ensure!(ticket.is_empty(), "premature ticket");
             return Ok(());
         }
+        #[cfg(feature = "random-committee")]
+        if self
+            .draw
+            .advance(chain, h, parent, ticket, &self.used, &self.votes)?
+        {
+            self.ready = None;
+            self.pending = None;
+            return Ok(());
+        }
         if ticket.is_empty() {
+            #[cfg(not(feature = "random-committee"))]
             self.operators.clear();
             self.ready = None;
             self.pending = None;
@@ -186,6 +209,7 @@ impl State {
             let statement = self.ready.as_ref().context("missing third challenge")?;
             arq_cat5::trial_verify(statement, i as u8, &c.cat, r.take(VOTE_SIZE)?)?;
             r.finish()?;
+            #[cfg(not(feature = "random-committee"))]
             self.operators.activate(i)?;
             self.used.extend(c.ids());
             self.peers[i] = c.peer.clone();
@@ -210,6 +234,8 @@ impl State {
                 "work gap or different applicant"
             )
         }
+        #[cfg(feature = "random-committee")]
+        self.draw.require(h, c.id())?;
         let nonce = r.u64()?;
         let seed = challenge(chain, h, parent, c.id());
         ensure!(work(seed, c.wallet.address(), nonce), "invalid work");
@@ -217,6 +243,7 @@ impl State {
         for p in [&c.wallet, &c.peer, &c.vote] {
             arq_crypto::verify(p, &proof, WORK, &Signatures::read(&mut r)?)?;
         }
+        #[cfg(not(feature = "random-committee"))]
         if h % 4 == 1 {
             self.operators
                 .start(chain, h, c.id(), r.take(40 + VOTE_SIZE)?)?;
@@ -469,6 +496,10 @@ pub fn cli(args: &[String]) -> Result<bool> {
     if enrollment::command(args, &state, &dir, chain, h, out)? {
         return Ok(true);
     }
+    #[cfg(feature = "random-committee")]
+    if draw::command(mode, &state, &dir, chain, h, parent, i, out)? {
+        return Ok(true);
+    }
     match mode.as_str() {
         "hybrid-check" => {
             state.advance(chain, h, parent, &read(out)?)?;
@@ -550,6 +581,7 @@ pub fn cli(args: &[String]) -> Result<bool> {
             for k in &keys {
                 k.sign(&proof, WORK)?.encode(&mut ticket)
             }
+            #[cfg(not(feature = "random-committee"))]
             if h % 4 == 1 {
                 let permit = read(&dir.join("operator.credential"))?;
                 ensure!(permit.len() == 40 + VOTE_SIZE, "invalid credential length");

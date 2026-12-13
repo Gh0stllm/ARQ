@@ -3,15 +3,19 @@
 //! common control. An ID is meaningful only within this chain and issuer.
 use super::*;
 const APPLY: &[u8] = b"ARQ_ENROLL_APPLICATION_V1";
+#[cfg(not(feature = "random-committee"))]
 const ISSUE: &[u8] = b"ARQ_OPERATOR_LICENSE_V1";
+#[cfg(not(feature = "random-committee"))]
 const VALIDITY: u64 = 64;
 
+#[cfg(not(feature = "random-committee"))]
 pub(super) struct Operators {
     issuer: Vec<u8>,
     active: [Id; N],
     nominated: Option<Id>,
 }
 
+#[cfg(not(feature = "random-committee"))]
 impl Operators {
     pub fn bootstrap(chain: Id) -> Result<Self> {
         let issuer =
@@ -83,7 +87,18 @@ impl Operators {
     }
 }
 
-fn read_application(chain: Id, raw: &[u8]) -> Result<Candidate> {
+fn seed(chain: Id, id: Id, _h: u64) -> Id {
+    #[cfg(feature = "random-committee")]
+    return hash(&[
+        b"ARQ_DRAW_APPLY_V1",
+        &chain,
+        &draw::epoch(_h).to_le_bytes(),
+        &id,
+    ]);
+    #[cfg(not(feature = "random-committee"))]
+    hash(&[APPLY, &chain, &id])
+}
+pub(super) fn read_application(chain: Id, h: u64, raw: &[u8]) -> Result<Candidate> {
     let mut r = Reader(raw);
     ensure!(
         r.take(APPLY.len())? == APPLY && r.array::<32>()? == chain,
@@ -95,7 +110,7 @@ fn read_application(chain: Id, raw: &[u8]) -> Result<Candidate> {
         "duplicate key"
     );
     let nonce = r.u64()?;
-    let seed = hash(&[APPLY, &chain, &c.id()]);
+    let seed = seed(chain, c.id(), h);
     ensure!(
         work(seed, c.wallet.address(), nonce),
         "invalid application work"
@@ -119,7 +134,7 @@ pub(super) fn command(
     let mode = args[0].as_str();
     if mode == "hybrid-apply" {
         let (c, keys) = applicant(dir)?;
-        let seed = hash(&[APPLY, &chain, &c.id()]);
+        let seed = seed(chain, c.id(), h);
         let nonce = (0..1_000_000)
             .find(|n| work(seed, c.wallet.address(), *n))
             .context("no work found")?;
@@ -131,7 +146,7 @@ pub(super) fn command(
         for k in keys {
             k.sign(&message, APPLY)?.encode(&mut body)
         }
-        read_application(chain, &body)?;
+        read_application(chain, h, &body)?;
         write_new(path, &body)?;
         println!("candidate={}", hex::encode(c.id()));
         return Ok(true);
@@ -142,46 +157,57 @@ pub(super) fn command(
     ) {
         return Ok(false);
     }
-    let c = read_application(chain, &read(path)?)?;
+    let c = read_application(chain, h, &read(path)?)?;
     ensure!(
         c.ids().iter().all(|id| !state.used.contains(id)),
         "key reuse"
     );
     let id = c.id();
-    let operators = &state.operators;
-    let mut extra = String::new();
-    if mode == "hybrid-attest" {
-        let op: Id = hex::decode(args.get(4).context("expected opaque operator ID")?)?
-            .try_into()
-            .map_err(|_| anyhow::anyhow!("ID length"))?;
-        let first = h.max(5);
-        let statement = operators.statement(chain, first, id, op)?;
-        let mut sk = Zeroizing::new(vec![]);
-        let authority =
-            std::env::var_os("ARQ_MOCK_ISSUER_DIR").context("offline mock issuer only")?;
-        File::open(Path::new(&authority).join("key.sec"))?
-            .take(5025)
-            .read_to_end(&mut sk)?;
-        let mut permit = op.to_vec();
-        permit.extend(first.to_le_bytes());
-        permit.extend(arq_cat5::trial_sign(&statement, 0, &sk)?);
-        drop(sk);
-        operators.verify(chain, first, id, &permit)?;
-        write_new(
-            Path::new(args.get(5).context("output credential")?),
-            &permit,
-        )?;
-    } else if mode == "hybrid-credential" {
-        let raw = read(Path::new(args.get(4).context("credential file")?))?;
-        let op = operators.verify(chain, h.max(5), id, &raw)?;
-        ensure!(!operators.active.contains(&op), "operator already seated");
-        extra = format!(" operator={}", hex::encode(op));
+    #[cfg(feature = "random-committee")]
+    {
+        ensure!(
+            mode == "hybrid-review",
+            "no credential issuer in randomized trial"
+        );
+        println!("candidate={}", hex::encode(id));
     }
-    println!("candidate={}{}", hex::encode(id), extra);
+    #[cfg(not(feature = "random-committee"))]
+    {
+        let operators = &state.operators;
+        let mut extra = String::new();
+        if mode == "hybrid-attest" {
+            let op: Id = hex::decode(args.get(4).context("expected opaque operator ID")?)?
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("ID length"))?;
+            let first = h.max(5);
+            let statement = operators.statement(chain, first, id, op)?;
+            let mut sk = Zeroizing::new(vec![]);
+            let authority =
+                std::env::var_os("ARQ_MOCK_ISSUER_DIR").context("offline mock issuer only")?;
+            File::open(Path::new(&authority).join("key.sec"))?
+                .take(5025)
+                .read_to_end(&mut sk)?;
+            let mut permit = op.to_vec();
+            permit.extend(first.to_le_bytes());
+            permit.extend(arq_cat5::trial_sign(&statement, 0, &sk)?);
+            drop(sk);
+            operators.verify(chain, first, id, &permit)?;
+            write_new(
+                Path::new(args.get(5).context("output credential")?),
+                &permit,
+            )?;
+        } else if mode == "hybrid-credential" {
+            let raw = read(Path::new(args.get(4).context("credential file")?))?;
+            let op = operators.verify(chain, h.max(5), id, &raw)?;
+            ensure!(!operators.active.contains(&op), "operator already seated");
+            extra = format!(" operator={}", hex::encode(op));
+        }
+        println!("candidate={}{}", hex::encode(id), extra);
+    }
     Ok(true)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "random-committee")))]
 mod tests {
     use super::*;
     #[test]
