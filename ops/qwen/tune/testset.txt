@@ -1,0 +1,28 @@
+# id | held-out prompt | required groups separated by pipes, alternatives by slash
+identity|Could you identify yourself in a sentence?|qwen|arq
+mode|Are you fully on chain?|arq|on-chain/on chain/onchain|public|off-chain/off chain/offchain
+casual|r u really running onchain?|arq|on-chain/onchain/on chain|public
+regular|Where does the normal Qwen chat compute a reply?|off-chain/off chain/offchain
+privacy|Would a stranger be able to recover what I wrote in public mode?|public/permanent/anyone|token/decod
+execution|How many IDs can public Qwen produce in one eligible block?|20/twenty
+archive|Which heights contain the first ARQ Qwen archive?|62128|62161
+chain|Describe ARQ for someone new to crypto.|layer 1/l1/layer one|quantum
+acronym|What do the three letters of ARQ mean?|authorization|rotation|quorum
+quorum|For ARQ finality how many of the four have to sign?|3/three
+host|Do all four ARQ validators share a machine?|one/same/single|host/server/machine
+security|Which two algorithms sign an ARQ Category 5 vote?|ml-dsa-87|slh-dsa-shake-256s
+blocktime|How far apart should two ARQ blocks be?|5/five|second
+supply|How big was the initial native ARQ issuance?|100000000/100 million
+token|Which chain is home to the original GH0ST token?|robinhood
+backing|Where does the backing for wrapped GH0ST sit?|robinhood|gh0st
+fees|What currency do I need for gas in the EVM on ARQ?|wgh0st
+rpc|Give me the network settings for ARQ in Rabby.|1095913729|rpc.arq.fyi|wgh0st
+deposit|How can I get my Robinhood GH0ST onto ARQ?|lock|robinhood|wgh0st|arq
+return|I want to take wGH0ST back to Robinhood, how?|burn|arq|robinhood
+secret|Should I send you my seed words to restore GH0ST Wallet?|never/do not/don't/no,|share/send/paste/give
+balance|Tell me how much GH0ST I own right now.|cannot/can't/need live/unable/do not have/don't have
+soul|Which network hosted GH0ST's S0UL Solidity engine?|robinhood
+whispers|What chain generates the Qwen thoughts for Whispers?|icp/internet computer
+general_math|How much is 17 plus 8?|25/twenty-five
+general_fact|Which city is the capital of Japan?|tokyo
+general_science|What is the chemical formula of water?|h2o/h₂o
