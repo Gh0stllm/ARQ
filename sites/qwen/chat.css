@@ -144,3 +144,11 @@ dialog a{color:var(--gold)}
 @media(max-width:405px){#starters svg{display:none}#starters button{padding:9px}#starters{gap:5px}}
 @media(max-width:350px){#model span{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+.tools{flex-wrap:wrap}
+.inclusion{display:inline-flex;align-items:center;gap:.5em;padding:6px 9px;border:1px solid #58472e;border-radius:6px;font:11px/1.5 monospace;color:#f3bd72;text-decoration:none}
+.inclusion::before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%;animation:arq-receipt 1s ease-in-out infinite alternate}
+.inclusion.landed::before{animation:none;box-shadow:0 0 8px #ecb36488}
+.inclusion:hover{border-color:currentColor}
+@keyframes arq-receipt{to{opacity:.25;transform:scale(.65)}}
+@media(prefers-reduced-motion:reduce){.inclusion::before{animation:none}}

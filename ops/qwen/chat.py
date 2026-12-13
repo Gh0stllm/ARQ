@@ -152,8 +152,16 @@ class Chat:
             return {"state": "paused"}
         c.parent = root
         c.index += 1
+        queued = False
+        if os.environ.get("ARQ_QWEN_ATTACH") == "1":
+            try:
+                import qwen_live
+                qwen_live.enqueue(root)
+                queued = True
+            except (OSError, ValueError, ImportError):
+                print("Receipt publication unavailable",flush=True)
         keys = [encode((c.public / f"{i}.pub").read_bytes()) for i in layer.SEATS]
-        return dict(state="complete", result=result, root=root, request=req,
+        return dict(state="complete", result=result, root=root, request=req, queued=queued,
                     history=(len(turns)-1)//2, certificate=encode(cert), keys=keys,
                     elapsed=round(time.monotonic() - started, 2), **trace)
 

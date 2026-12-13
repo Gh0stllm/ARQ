@@ -14,6 +14,23 @@ const seats=Array.from({length:4},(_,i)=>{
 let off=reduced.matches, target=5000, frame=0, payloadTimer=0, visible=true;
 let formation=null, arrival=null, latest=null, displayed=null, readingUntil=0, ready=null;
 const minReadingTime=4000;
+let pendingAI=null;
+function workload(b){return b?.qwen?'qwen':b?.action==='gpt2-inference'?'gpt2':null}
+function labelAI(kind,height,final){
+  const el=$('ai-signal');
+  if(!el)return;
+  el.hidden=!kind;
+  el.dataset.kind=kind||'';
+  const text=kind?(kind==='qwen'?'Qwen proof':'GPT-2 inference')+' · #'+height+(final?' · Confirmed':' · Voting'):'';
+  if(el.textContent!==text)el.textContent=text;
+}
+export function aiSignal(event,tip){
+  const next=tip && event?.height===tip.height+1 && ['qwen','gpt2'].includes(event?.kind)?event:null;
+  if(next?.height!==pendingAI?.height || next?.kind!==pendingAI?.kind){
+    pendingAI=next;
+    refresh();
+  }
+}
 
 function element(tag,text,cls){
   const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;
@@ -29,6 +46,10 @@ function updatePayload(){
   const blockLink=element('a',`Block #${block.height}`);blockLink.href=`#block/${block.height}`;
   const meta=element('p',null,'payload-meta');
   meta.append(blockLink,` · ${count===null?'Transaction count not reported':`${count} transaction${count===1?'':'s'}`} · Fee: ${diskAmount(block.fee,block.fee_asset||'wGH0ST')}`);
+  if(workload(block)){
+    const a=element('a',block.qwen?'Qwen · '+block.qwen.count+' receipt'+(block.qwen.count===1?'':'s')+' ↗':'GPT-2 · Inspect run ↗');
+    a.href=block.qwen?'#block/'+block.height:'#ai/runs/'+block.height;meta.append(' · ',a);
+  }
   payload.replaceChildren(meta);hold.disabled=false;
   if(records.length){
     const list=element('ul',null,'payload-list');
@@ -79,15 +100,19 @@ function tick(now){
     const open=ease(clamp((elapsed-arrival.openAt)/360));
     if(lit!==arrival.lit){lightSeats(arrival,lit);arrival.lit=lit;}
     state.textContent=land<1?'Confirmed · landing':open>0?'Opening payload':count<1&&arrival.seats.length?'Showing recorded seats':'Block landed';
-    if(visible)draw({progress,land,open,time:now});
+    const kind=workload(arrival.block);
+    labelAI(kind,arrival.block.height,true);
+    if(visible)draw({progress,land,open,time:now,kind});
   }else{
     const live=document.body.dataset.link==='live';
     const progress=formation===null?0:clamp((now-formation)/target);
     const label=!live?'Waiting for RPC':formation===null?'Waiting for a confirmed block':progress>=1?'Formed · awaiting RPC':'Forming the next cube';
     if(state.textContent!==label)state.textContent=label;
-    if(visible)draw({progress:off&&formation!==null?1:progress,time:off?0:Math.min(now,(formation??now)+target)});
+    const kind=live?pendingAI?.kind:null;
+    labelAI(kind,pendingAI?.height,false);
+    if(visible)draw({progress:off&&formation!==null?1:progress,time:off?0:kind?now:Math.min(now,(formation??now)+target),kind});
   }
-  if(!off&&visible&&!document.hidden&&(arrival || (formation!==null && document.body.dataset.link==='live' && now-formation<target)))frame=requestAnimationFrame(tick);
+  if(!off&&visible&&!document.hidden&&(arrival || (formation!==null && document.body.dataset.link==='live' && (pendingAI||now-formation<target))))frame=requestAnimationFrame(tick);
 }
 function refresh(){cancelAnimationFrame(frame);tick(performance.now());}
 function mode(){

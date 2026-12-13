@@ -77,6 +77,7 @@ export function trace(r,openProof){
   if(r.inputTokens)box.append(line('Tokens',create('span','',r.inputTokens+' in'+(done?' · '+r.tokens+' out':''))));
   if(done){
     box.append(line('Receipt',hashLink(r.root)));
+    if(r.queued)box.append(line('Inclusion',link(explorer+'qwen/#receipt/'+r.root,'Check on ARQ ↗')));
     if(r.elapsed)box.append(line('Execution',create('span','',r.elapsed.toFixed(1)+' s')));
     const btn=create('button','viewAll','View signed receipt ↗');btn.onclick=()=>openProof(r);box.append(btn);
   }

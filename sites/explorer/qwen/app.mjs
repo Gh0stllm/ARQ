@@ -19,6 +19,8 @@ function field(name,text){
 }
 async function check(file){
   const id=++action
+  steps[0].textContent='AI signatures'
+  if(location.hash)history.replaceState(null,'',location.pathname)
   receipt=null
   $('facts').replaceChildren()
   $('facts').hidden=$('lookup').hidden=true
@@ -61,16 +63,19 @@ async function bytes(url,limit){
 $('find').onclick=async()=>{
   if(!LOOKUP_ENABLED||!receipt)return
   const id=++action
+  const received=receipt
+  const base=received.roster?1:0
   $('lookup').hidden=true
-  state('Checking mainnet…','Reading the receipt path and validator certificate.',1)
+  state('Checking mainnet…','Reading the receipt path and validator certificate.',base)
   try{
     const proof=JSON.parse(new TextDecoder().decode(await bytes('/v1/qwen/'+receipt.root,4096)))
     if(id!==action)return
-    if(!Number.isSafeInteger(proof.height)||proof.height<4)throw Error('Invalid height')
+    if(proof.receipt!==received.root||!Number.isSafeInteger(proof.height)||proof.height<61160)throw Error('Invalid height')
     const archive=await bytes('/v1/blocks/'+proof.height+'/finality/certificate.bin',240000)
     if(id!==action)return
     const result=verifyAnchor(receipt,proof,archive,Uint8Array.from(atob(PINNED_KEYS),c=>c.charCodeAt(0)))
     state('Included in block #'+result.height,result.votes+' validators signed this block. The receipt belongs to its batch of '+proof.count+'.',3)
+    if(!base){steps[0].textContent='AI signatures · open the original receipt to check';steps[0].dataset.state=''}
     field('Batch root',result.commitment)
     field('Signed body',result.digest)
     const link=document.createElement('a')
@@ -79,11 +84,25 @@ $('find').onclick=async()=>{
     $('facts').append(link)
   }catch{
     if(id===action){
-      state('Inclusion unconfirmed','No matching signed block could be verified. The local receipt check still holds.',1)
+      state('Inclusion unconfirmed','No matching signed block could be verified. Try again after the next payment block.',base)
       $('lookup').hidden=false
     }
   }
 }
+
+async function showReceipt(){
+  if(!LOOKUP_ENABLED)return
+  const root=/^#receipt\/([a-f0-9]{64})$/.exec(location.hash)?.[1]
+  if(!root)return
+  $('facts').replaceChildren()
+  $('stage').textContent='ARQ MAINNET · QWEN'
+  steps[0].textContent='AI signatures · original file required'
+  receipt={root}
+  field('Receipt hash',root)
+  await $('find').onclick()
+}
+window.addEventListener('hashchange',showReceipt)
+queueMicrotask(showReceipt)
 
 // Four pairs of dotted strands converge on a receipt and its block.
 const canvas=$('c'),ctx=canvas.getContext('2d')

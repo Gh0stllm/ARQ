@@ -217,6 +217,18 @@ function renderBlock(view,b,signal) {
       if (!records.length || (count!==null && records.length<count)) field(items,'Availability','Individual transaction records missing from the RPC response.');
     }
   }
+  if(b.qwen && isId(b.qwen.root)){
+    const q=group(view,'Qwen · Receipt batch');
+    field(q,'Receipts',String(b.qwen.count));
+    field(q,'Merkle root',identifier(b.qwen.root,'Qwen Merkle root'));
+    for(const [i,id] of (b.qwen.receipts||[]).entries()){
+      if(isId(id))field(q,'Receipt '+(i+1),link('Verify '+id.slice(0,12)+'… ↗','/qwen/#receipt/'+id));
+    }
+    field(q,'Verification',link('Open a signed Qwen answer ↗','/qwen/'));
+  }
+  if(b.action==='gpt2-inference'){
+    field(list,'GPT-2',link('Inspect the confirmed run ↗','#ai/runs/'+b.height));
+  }
   evidence(view,b);
 }
 function startDetails() {

@@ -1,4 +1,4 @@
-# Qwen receipt verifier · Explorer preview
+# Qwen receipt verifier · ARQ mainnet
 
 This page runs locally. Choose **Download signed receipt** on a Qwen answer and open that JSON in the viewer. The default build does not request a network lookup. No conversation or certificate leaves the page.
 
@@ -20,4 +20,4 @@ node --test evm/qwen-receipt.test.mjs
 
 For the additional mainnet certificate test, save [the public certificate at height 60896](https://explorer.arq.fyi/v1/blocks/60896/finality/certificate.bin) and set ARQ_PUBLIC_CERT to that path when running the tests. It checks the roster and signatures, then rejects a changed body, altered votes, incorrect height, incorrect keys and an unrelated receipt path.
 
-The optional web build flag `--lookup` depends on an index at `/v1/qwen/<receipt hash>` returning height, count, zero-based index and siblings as ordered 32-byte hex hashes. Only a separate click sends the receipt hash to that index. The candidate path is untrusted until verified against the signed certificate from `/v1/blocks/<height>/finality/certificate.bin`. Keep the flag off until confirmed mainnet attachments and their paths are available.
+The optional web build flag `--lookup` depends on an index at `/v1/qwen/<receipt hash>` returning height, count, zero-based index and siblings as ordered 32-byte hex hashes. The hosted build uses this flag. Opening a receipt link looks up its hash automatically. Importing the signed file also checks the private answer locally. The candidate path is untrusted until verified against the signed certificate from `/v1/blocks/<height>/finality/certificate.bin`. See the [live proof and measurements](../../../ops/qwen/anchor/mainnet/).

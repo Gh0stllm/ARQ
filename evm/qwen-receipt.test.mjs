@@ -47,3 +47,13 @@ test('reject an unrelated genuine block, modified votes, body and roster',
   changed[5]^=1
   assert.throws(()=>verifyBlock(cert,h,changed))
 })
+test('mainnet block 61228 binds the Qwen receipt and native payment',
+  {skip:!process.env.ARQ_QWEN_CERT},()=>{
+  const cert=fs.readFileSync(process.env.ARQ_QWEN_CERT)
+  const keys=fs.readFileSync(new URL('../bin/arq-local-validator/src/mainnet/category5-roster.bin',import.meta.url))
+  const sample=JSON.parse(fs.readFileSync(new URL('../ops/qwen/anchor/mainnet/receipt.json',import.meta.url)))
+  assert.deepEqual(verifyAnchor({root:sample.receipt},sample.proof,cert,keys),{
+    height:61228,votes:4,digest:sample.digest,commitment:sample.commitment
+  })
+  assert.throws(()=>verifyAnchor({root:'00'.repeat(32)},sample.proof,cert,keys))
+})

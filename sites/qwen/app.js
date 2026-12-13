@@ -92,7 +92,8 @@ $('model').onclick=$('about').onclick=()=>{
   dialog('How it works',[
     'Four copies of Qwen3 1.7B answer independently on one server. The service checks that the replies match and verifies two Category 5 signatures per validator before showing an answer.',
     'The starting block is the latest verified ARQ block when generation begins. The AI validators include its reference in your signed receipt. Your message stays off-chain.',
-    'The signatures confirm agreement. Qwen can still be wrong. Chat runs separately from ARQ mainnet and uses no wallet or gas.',
+    'After the answer is signed, its receipt hash joins a batch in an ARQ payment block. Follow the block link to check the proof. Your chat needs no wallet or gas.',
+    'The signatures confirm agreement. Qwen can still be wrong.',
     'A monitor checks the four mainnet validators and their five-second block target. If it loses a signature or blocks fall behind, chat pauses.',
     profile?.ready?'Last checked block #'+profile.height+' · '+profile.occupied+' of '+profile.capacity+' request slots in use.':'Chat is reconnecting.'
   ]);
@@ -100,7 +101,7 @@ $('model').onclick=$('about').onclick=()=>{
 };
 $('privacy').onclick=()=>dialog('Your conversation',[
   'Chats stay in this browser tab. Reloading the tab restores recent conversations. Delete a chat from the sidebar to remove its local copy.',
-  'Each question goes to ARQ’s Qwen server with up to four recent exchanges. You can reconnect to a completed request for up to five minutes. Chat text is not posted to the blockchain.',
+  'Each question goes to ARQ’s Qwen server with up to four recent exchanges. You can reconnect to a completed request for up to five minutes. Your receipt hash is public. Your chat text stays off-chain.',
   'Avoid private keys, passwords and personal data. Downloaded receipts include the question, answer and any conversation used as context.'
 ]);
 function receipt(row){
@@ -110,6 +111,7 @@ function receipt(row){
     'Certificate commitment'
   ]);
   $('body').append(dom('div','root',row.root));
+  if(row.queued)$('body').append(inclusionLink(row));
   if(!row.proof){$('body').append(dom('p','','Full downloads are available for the ten most recent answers.'));return}
   $('body').append(dom('p','','This file includes your prompt and conversation context. Keep it private.'));
   const dl=dom('button','download','Download signed receipt');
@@ -159,6 +161,30 @@ function assistant(){
   head.append(canvas,'Qwen');row.append(head);
   return {row,canvas};
 }
+function inclusionLink(r){
+  const a=dom('a','inclusion','Awaiting block');
+  if(!/^[a-f0-9]{64}$/.test(r.root))return a;
+  a.href='https://explorer.arq.fyi/qwen/#receipt/'+r.root;
+  a.target='_blank';a.rel='noopener noreferrer';
+  let tries=0;
+  async function check(){
+    if(!a.isConnected)return;
+    if(document.hidden){setTimeout(check,4000);return;}
+    try{
+      const response=await fetch('/v1/qwen/'+r.root,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6000)});
+      if(response.ok){
+        const proof=await response.json();
+        if(proof.receipt===r.root && Number.isSafeInteger(proof.height) && proof.height>=61160){
+          a.textContent='Block #'+proof.height+' · Verify ↗';a.classList.add('landed');return;
+        }
+      }
+    }catch{}
+    if(++tries<24)setTimeout(check,tries<7?2000:6000);
+    else a.textContent='Check inclusion ↗';
+  }
+  queueMicrotask(check);
+  return a;
+}
 function drawReply(r){
   const {row,canvas}=assistant();
   row.append(rich(r.text),sources(r.sources||r.proof?.request?.sources));
@@ -170,6 +196,7 @@ function drawReply(r){
     setTimeout(()=>copy.replaceChildren(icon('copy'),'Copy'),1800);
   });
   tools.append(button('check','4/4 signed',()=>receipt(r),'receipt'),copy);
+  if(r.queued)tools.append(inclusionLink(r));
   row.append(tools);$('messages').append(row);stopAnimations.push(animate(canvas,null,true));
 }
 function showProgress(d){
@@ -209,7 +236,7 @@ function finish(data,message){
     if(chat.id===current){input.value=chat.draft;notice(message)}
   }else{
     chat.rows.push({at:Date.now(),text:data.result.text,history:data.history,tokens:data.result.tokens,
-      clipped:data.result.stop==='limit',proof:data,root:data.root,anchor:data.request.anchor,
+      clipped:data.result.stop==='limit',proof:data,root:data.root,queued:data.queued===true,anchor:data.request.anchor,
       sources:data.request.sources,requestHash:data.requestHash,inputTokens:data.inputTokens,elapsed:data.elapsed});
     if(chat.rows.length>80)chat.rows.splice(0,2);
   }

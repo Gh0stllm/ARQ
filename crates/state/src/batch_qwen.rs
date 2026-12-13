@@ -1,7 +1,9 @@
-//! Staging only. The same Category 5 statement binds both the exact signed
+//! The same Category 5 statement binds both the exact signed
 //! payment bytes and the receipt commitment. No AI execution in consensus.
 use super::*;
 
+// Only the small native format is eligible on mainnet from this height.
+pub const FIRST: u64 = 61_160;
 pub const SMALL: &[u8] = b"ARQ_QWEN_PAY_1";
 pub const LARGE: &[u8] = b"ARQ_QWEN_PAY_2";
 #[cfg(feature = "evm-trial")]

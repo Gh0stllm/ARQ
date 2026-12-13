@@ -25,6 +25,7 @@
     <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
     <div class="ai-nav" aria-label="AI views"><a href="#ai" id="studio-link">Live studio</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
   </div>
+  <div class="proof-shelf"><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
@@ -80,10 +81,11 @@
   </div>
   <section class="chamber" aria-label="Block formation visualization">
     <div class="chamber-visual"><canvas id="lattice" aria-hidden="true"></canvas></div>
-    <div class="chamber-info"><p class="label">Block formation</p><strong id="formation-state">Waiting for RPC</strong>
+    <div class="chamber-info"><p class="label">Block formation</p><span id="ai-signal" role="status" hidden></span><strong id="formation-state">Waiting for RPC</strong>
     <div class="chamber-record"><p class="label">Validator signatures</p><p id="proof-line" role="status">No block received yet.</p><div id="seat-lights" class="seat-lights" aria-label="Reported validator seats"></div></div></div>
     <div class="chamber-foot"><span>GH0ST / LIVE RPC</span><button id="motion-toggle" type="button">Pause motion</button></div>
   </section>
+  <div class="proof-shelf"><a href="/qwen/">Qwen · Receipt verifier ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
   <section class="payload" aria-labelledby="payload-title">
     <div class="payload-head"><div><p class="label">Latest block</p><h2 id="payload-title">Transactions</h2></div><label class="payload-hold"><input id="payload-hold" type="checkbox" disabled> Hold this payload</label></div>
     <div id="payload-content"><p class="payload-note">Waiting for a confirmed block.</p></div>

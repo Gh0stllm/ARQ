@@ -1,0 +1,21 @@
+{
+  "height": 61228,
+  "digest": "7f4fc284da54136f32fe1719e1b7d44f2ac832086a2ad3e6ea5854aa4d654a47",
+  "receipt": "9dbdbd86562f3a23338fc27ff73abd1cfd3bed7d3b29293a926713ffad77ddfd",
+  "blockRoot": "878d63cea8d13a343f76776bb9bb7f911a9eb449f8391750806e9ed9b11a2413",
+  "commitment": "eac7b4d5b03630bee4248c0f0b6f7b84b84f705ccfe82899369ebe05c56f33b7",
+  "proof": {
+    "index": 0,
+    "siblings": [],
+    "height": 61228,
+    "receipt": "9dbdbd86562f3a23338fc27ff73abd1cfd3bed7d3b29293a926713ffad77ddfd",
+    "count": 1,
+    "root": "eac7b4d5b03630bee4248c0f0b6f7b84b84f705ccfe82899369ebe05c56f33b7",
+    "body_id": "7f4fc284da54136f32fe1719e1b7d44f2ac832086a2ad3e6ea5854aa4d654a47"
+  },
+  "signers": 4,
+  "transactions": [
+    "14aec7b3515ac8d2f33c2960f6516b80fbbfa1cf6951215482ac06d2ff6a66fd"
+  ],
+  "fee": "5773"
+}

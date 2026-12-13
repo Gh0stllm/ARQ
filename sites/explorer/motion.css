@@ -22,3 +22,9 @@
 @media(max-width:510px){.payload-row{grid-template-columns:1fr}.chamber-foot button,.demo-controls button{min-height:44px}}
 body.motion-off .scanner,body.motion-off .arrival *{animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation-duration:.001ms!important;animation-iteration-count:1!important}}
+.proof-shelf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 22px;font:12px/1.5 var(--mono);border-block:1px solid var(--border);background:#191915}
+.proof-shelf a{color:#94ebd9}
+.proof-shelf a:hover{text-decoration:underline}
+#ai-signal{display:block;font:12px/1.5 var(--mono);margin:8px 0;color:#8cf4d5}
+#ai-signal[data-kind=gpt2]{color:#cfb2ff}
+#ai-signal[hidden],.proof-shelf [hidden]{display:none}

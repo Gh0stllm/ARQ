@@ -254,7 +254,7 @@ pub(super) fn inspect(root: &Path, height: u64) -> Result<()> {
             &source,
             apply_body,
         )?;
-        #[cfg(feature = "qwen-trial")]
+        #[cfg(any(feature = "qwen-trial", feature = "qwen-mainnet"))]
         let envelope = if arq_state::batch::qwen::is_shared(&envelope) {
             let (header, payments) = arq_state::batch::qwen::split(&envelope)?;
             eprintln!("qwen height={} commitment={} body={}", h,

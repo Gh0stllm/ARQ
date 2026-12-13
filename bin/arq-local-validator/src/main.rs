@@ -166,6 +166,8 @@ fn large(bytes: &[u8]) -> bool {
     cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
 }
 fn batch_body(bytes: &[u8]) -> bool {
+    #[cfg(feature = "qwen-mainnet")]
+    if bytes.starts_with(arq_state::batch::qwen::SMALL) { return true; }
     #[cfg(feature = "qwen-trial")]
     if arq_state::batch::qwen::is_shared(bytes) { return true; }
     #[cfg(feature="evm-mainnet")]

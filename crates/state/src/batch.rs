@@ -1,6 +1,6 @@
 use super::*;
 
-#[cfg(feature = "qwen-trial")]
+#[cfg(any(feature = "qwen-trial", feature = "qwen-mainnet"))]
 #[path = "batch_qwen.rs"]
 pub mod qwen;
 
@@ -111,9 +111,14 @@ impl Ledger {
     }
 
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
-        #[cfg(feature = "qwen-trial")]
+        #[cfg(any(feature = "qwen-trial", feature = "qwen-mainnet"))]
         if qwen::is_shared(body) {
-            ensure!(hex::encode(self.chain) != deposit::MAINNET, "Qwen staging only");
+            if hex::encode(self.chain) == deposit::MAINNET {
+                ensure!(cfg!(feature = "qwen-mainnet") && self.height >= qwen::FIRST - 1
+                        && body.starts_with(qwen::SMALL), "inactive mainnet Qwen format");
+            } else {
+                ensure!(cfg!(feature = "qwen-trial"), "Qwen trial disabled");
+            }
             let (_, payments) = qwen::split(body)?;
             // split accepts only unwrapped payment formats, so depth is one.
             let mut r = self.apply_transfer_batch(payments)?;

@@ -13,7 +13,7 @@ lattice.sort((a,b)=>a.order-b.order);
 
 export function createLattice(canvas) {
   const ctx=canvas.getContext('2d');
-  return ({progress=0, land=0, open=0, time=0}={})=>{
+  return ({progress=0, land=0, open=0, time=0, kind=null}={})=>{
     if(!ctx)return;
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
@@ -32,6 +32,36 @@ export function createLattice(canvas) {
       ctx.strokeStyle=`rgba(255,202,117,${(1-land)*.55+.12})`;
       ctx.beginPath();ctx.ellipse(cx,floor,s*(2-land*.65),s*(.56-land*.21),0,0,Math.PI*2);ctx.stroke();
     }
+    if(kind==='qwen'){
+      // Four paths converge on one commitment. Two strands per AI signer.
+      for(let seat=0;seat<4;seat++){
+        const a=seat*Math.PI/2+.55+t*.22;
+        for(const sign of [-1,1])for(let j=0;j<50;j++){
+          const u=(j/50+t*.43)%1;
+          const phi=a+u*.9+sign*.055*Math.sin(u*24-t*4);
+          const radius=(2.8-2.65*u)*s;
+          const x=cx+Math.cos(phi)*radius;
+          const y=cy+Math.sin(phi)*radius*.61+sign*Math.cos(18*u-t*2)*s*.055;
+          ctx.fillStyle=sign>0?'#b4fff1':'#62dfc9';
+          ctx.globalAlpha=(.28+.65*Math.pow((Math.sin(24*u-t*7)+1)/2,3))*(1-open*.45);
+          ctx.fillRect(x-1.2,y-1.2,2.4,2.4);
+        }
+      }
+    }else if(kind==='gpt2'){
+      // Sweep a pulse through the twelve transformer layers.
+      for(let i=0;i<12;i++){
+        const x=cx+(i-5.5)*s*.44;
+        const wave=(t*4.8)%15;
+        const hot=Math.exp(-Math.pow(wave-i,2)/2);
+        for(let r=-10;r<=10;r++){
+          const y=cy+r*s*(.065+.045*hot)+Math.sin(t*4+i*.7)*s*.14;
+          ctx.fillStyle=hot>.5?'#fff0ff':'#c5a4ff';
+          ctx.globalAlpha=(.22+.74*hot)*(1-open*.4);
+          ctx.fillRect(x-1.5,y-1.5,3,3);
+        }
+      }
+    }
+    ctx.globalAlpha=1;
     const pts=[];
     lattice.forEach(({x,y,z,r,a,g},i)=>{
       const gate=i/lattice.length*.87, u=smooth(clamp((progress-gate)/.13));

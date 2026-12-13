@@ -108,7 +108,7 @@ def submit(path):
         propose(data, tx)
 
 
-def propose(data=None, tx=None):
+def propose(data=None, tx=None, qwen=None):
     index = STATE / "receipts" / tx if tx else None
     if index and index.is_file():
         cached = json.loads(index.read_text())
@@ -136,7 +136,7 @@ def propose(data=None, tx=None):
         receipt = fields(run("arq-local-validator", "preview-empty", db(0)))
         data = bytes.fromhex(receipt.pop("body"))
         tx = hashlib.sha3_256(data).hexdigest()
-    elif data.startswith((b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1",b"ARQ_GPT2_BATCH_V1")):
+    elif data.startswith((b"ARQ_QWEN_PAY_1",b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1",b"ARQ_GPT2_BATCH_V1")):
         with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
             candidate.write(data)
             candidate.flush()
@@ -167,6 +167,9 @@ def propose(data=None, tx=None):
                         ("receipt.json", json.dumps(receipt).encode())]:
         (tmp / name).write_bytes(value)
         sync(tmp / name)
+    if qwen:
+        (tmp/"qwen.json").write_text(json.dumps(qwen))
+        sync(tmp/"qwen.json")
     sync(tmp)
     rd = ROUNDS / str(recent + 1)
     tmp.rename(rd)
@@ -199,6 +202,27 @@ def complete(rd, receipt):
     raise RuntimeError("Transaction remains pending; inspect the four services before retrying")
 
 
+def propose_payments(body, height):
+    """Call under submit.lock with a signed V1 payment batch and the next height."""
+    if not body.startswith(b"ARQ_TRANSFER_BATCH_V1") or height != int(status(0)["height"]) + 1:
+        raise ValueError("expected a V1 payment batch for the next block")
+    qwen = []
+    if (STATE/"qwen-enabled").exists():
+        try:
+            import qwen_live
+            body, qwen = qwen_live.select(STATE, height, bytes(body))
+        except (ImportError, OSError, ValueError):
+            print("Skipping unavailable AI queue", flush=True)
+    digest = hashlib.sha3_256(body).hexdigest()
+    propose(body, digest, qwen)
+    if qwen:
+        try:
+            qwen_live.acknowledge(STATE, ROUNDS / str(height))
+        except (OSError, ValueError):
+            print("AI queue acknowledgement deferred", flush=True)
+    return digest
+
+
 def produce_return():
     # Read the quorum-committed authorization under submit.lock, including after restart.
     view = json.loads(run("arq-local-validator", "live-view", db(0)))
@@ -214,6 +238,20 @@ def produce_return():
 
 def produce_idle():
     # One in-flight round. Skip missed ticks after downtime rather than making a backlog.
+    if (STATE/"qwen-enabled").exists():
+        # A committed round survives an idle service restart.
+        try:
+            import qwen_live
+            with lock(STATE/"submit.lock",wait=True):
+                last = int(status(0)["height"])
+                for h in range(max(1,last-16),last+1):
+                    folder = ROUNDS/str(h)
+                    if (folder/"qwen.json").exists():
+                        tx = json.loads((folder/"receipt.json").read_bytes())["tx"]
+                        if (STATE/"receipts"/tx).is_file():
+                            qwen_live.acknowledge(STATE,folder)
+        except (OSError,ImportError,ValueError,RuntimeError):
+            print("Deferred AI queue recovery",flush=True)
     units = [f"arq-validator@{i}.service" for i in range(4)]
     while True:
         start = time.monotonic()

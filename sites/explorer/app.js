@@ -1,6 +1,6 @@
 import {amount, readWindow, transactionCount} from './monitor.mjs';
 
-import {setTarget, showBlock} from './motion.js';
+import {setTarget, showBlock, aiSignal} from './motion.js';
 
 const $ = id => document.getElementById(id);
 const scope = document.querySelector('.scope');
@@ -75,7 +75,8 @@ function renderRows() {
     const stamp=node('time',at===null?'—':time.format(at*1000));
     if(at!==null){stamp.dateTime=new Date(at*1000).toISOString();stamp.title=new Date(at*1000).toLocaleString();}
     const delta=at!==null&&before!==null ? (at-before).toFixed(1)+' s':'—';
-    const action=b.tx && /^[a-f0-9]{64}$/.test(b.tx) ? link('tx/'+b.tx,b.action || 'Transaction') : (b.action==='empty'?'Empty block':b.action || '—');
+    const action=b.qwen ? link('block/'+b.height,'Qwen proof · '+n+' tx') :
+      b.action==='gpt2-inference' ? link('block/'+b.height,'GPT-2 inference') : b.tx && /^[a-f0-9]{64}$/.test(b.tx) ? link('tx/'+b.tx,b.action || 'Transaction') : (b.action==='empty'?'Empty block':b.action || '—');
     const a=link('block/'+b.height,'#'+b.height); a.setAttribute('aria-label','Block '+b.height);
     tr.append(cell(a),cell(stamp),cell(delta),cell(node('span',String(n??'—'),'count'+(n?' active':''))),cell(action),cell(amount(b.fee,b.fee_asset || (b.action==='transfer-batch'?'ARQ':'wGH0ST'))));
     rows.prepend(tr);
@@ -83,6 +84,16 @@ function renderRows() {
   tableHeight=blocks.at(-1)?.height ?? null;
   $('empty-feed').hidden=shown.length>0;
 }
+let proofHeight=0;
+function latestProof(height,hash){
+  if(!Number.isSafeInteger(height)||height<=proofHeight||!/^[a-f0-9]{64}$/.test(hash))return;
+  proofHeight=height;
+  for(const a of document.querySelectorAll('.last-qwen')){
+    a.hidden=false;a.href='/qwen/#receipt/'+hash;a.textContent='Latest proof · #'+height+' ↗';
+  }
+}
+fetch('/v1/qwen/latest',{cache:'no-store'}).then(r=>r.ok?r.json():null)
+  .then(r=>{if(r)latestProof(r.height,r.receipt)}).catch(()=>{});
 function pauseControl() {
   const diff=(blocks.at(-1)?.height ?? 0)-(tableHeight ?? 0);
   $('pause').disabled=!blocks.length;$('pause').setAttribute('aria-pressed',String(paused));
@@ -98,6 +109,8 @@ async function poll(epoch) {
     if(epoch!==generation || document.hidden)return;
     const old=blocks.at(-1)?.height;blocks=next;
     const tip=blocks.at(-1);
+    aiSignal(status.pending_ai,tip);
+    if(tip?.qwen?.receipts?.length)latestProof(tip.height,tip.qwen.receipts[0]);
     if(Number.isFinite(status.idle_block_target_seconds) && status.idle_block_target_seconds>0){
       $('target').textContent=status.idle_block_target_seconds+' s';setTarget(status.idle_block_target_seconds);
     }
@@ -110,7 +123,7 @@ async function poll(epoch) {
     setConnection('live');failures=0;
   } catch {
     if(epoch!==generation)return;
-    failures++;setConnection('reconnecting');
+    aiSignal(null,null);failures++;setConnection('reconnecting');
   } finally {
     if(epoch===generation&&!document.hidden)timer=setTimeout(()=>poll(epoch),Math.min(30000,1000*2**Math.min(failures,5)));
     if(pending===controller)pending=null;

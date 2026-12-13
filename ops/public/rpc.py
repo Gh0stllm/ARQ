@@ -107,9 +107,34 @@ def application(environ, start_response):
         if path=="/evm/rpc" and method=="POST":
             import evm_rpc
             return _json(start_response,200,evm_rpc.respond(environ,VIEW,_submit_tx))
+        m=re.fullmatch(r"/v1/qwen/([0-9a-f]{64}|latest)",path)
+        if m and method=="GET":
+            key=m.group(1)
+            try:
+                proof=_read_view(f"qwen/{key}.json")
+                if key=="latest":
+                    key=proof["receipt"]
+                height=proof["height"]
+                if height>_head()["height"]:
+                    raise FileNotFoundError
+                b=_read_view(f"blocks/{height}.json")
+                if (b["body_id"]!=proof["body_id"] or b["qwen"]["root"]!=proof["root"]
+                        or b["qwen"]["receipts"][proof["index"]]!=key or proof["receipt"]!=key):
+                    return _err(start_response,503,"Inconsistent receipt index")
+                return _json(start_response,200,proof)
+            except FileNotFoundError:
+                return _err(start_response,404,"No published inclusion path")
         # GET /v1/status
         if path == "/v1/status" and method == "GET":
-            return _json(start_response, 200, _head())
+            import time
+            current=_head()
+            try:
+                event=_read_view("pending-ai.json")
+                if event["height"]==current["height"]+1 and event["expires"]>time.time():
+                    current["pending_ai"]=event
+            except (OSError,KeyError,ValueError):
+                pass
+            return _json(start_response, 200, current)
 
         # GET /v1/blocks
         if path == "/v1/blocks" and method == "GET":

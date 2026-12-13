@@ -47,7 +47,12 @@ def put_archive(path, cert):
 def record(h):
     rd = STATE / "rounds" / str(h)
     data = (rd/"candidate.tx").read_bytes()
-    tid = hashlib.sha3_256(data).hexdigest()
+    signed = data
+    attachment = None
+    if data.startswith(b"ARQ_QWEN_PAY_1"):
+        import qwen_live
+        data,attachment=qwen_live.unpack(signed,h)
+    tid = hashlib.sha3_256(signed).hexdigest()
     receipt = json.loads((STATE/"receipts"/tid).read_bytes())
     cert = read_cert(STATE/"val-0/blocks"/str(h))
     height, rnd, size = struct.unpack_from("<QQI", cert, len(MAGIC))
@@ -63,7 +68,7 @@ def record(h):
     deposit_tag = b"ARQ_GH0ST_DEPOSIT_V1"
     fast_deposit = data.startswith(deposit_tag+b"\x02") and len(data)==len(deposit_tag)+81
     deposit = h >= 5 and data.startswith(deposit_tag) and (len(data)==len(deposit_tag)+32 or fast_deposit)
-    if (not cert.startswith(MAGIC if h < 4 else b"ARQ_LOCAL_COMMIT_V2") or height != h or cert[start:start+size] != data
+    if (not cert.startswith(MAGIC if h < 4 else b"ARQ_LOCAL_COMMIT_V2") or height != h or cert[start:start+size] != signed
             or receipt["tx"] != tid or int(receipt["height"]) != h or receipt["chain"] != CHAIN
             or (not empty and not deposit and not batch and not evm and data[2:34].hex() != CHAIN)):
         raise ValueError("Committed archive and receipt disagree")
@@ -106,7 +111,7 @@ def record(h):
             row.update(robinhood_recipient="0x"+data[135:155].hex(),amount=str(int.from_bytes(data[155:171],"little")))
     if h >= 4:
         envelope, proofs = unpack(cert, h)
-        if envelope != data:
+        if envelope != signed:
             raise ValueError("Envelope differs from archived body")
         domain = b"ARQ_CAT5_BLOCK_V1"
         roster = "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a"
@@ -157,6 +162,21 @@ def record(h):
         put_archive(VIEW/"archives"/f"{h}.commit", cert)
         row.update(profile=domain.decode(), seats=sorted(proofs),
                    archive_sha256=hashlib.sha256(cert).hexdigest())
+    if attachment:
+        import qwen_live
+        row["qwen"]=attachment
+        try:
+            proof_paths=qwen_live.paths(rd,attachment)
+        except (OSError,ValueError):
+            # Missing auxiliary data must never stall publication of valid blocks.
+            print("Qwen sidecar unavailable at height",h,flush=True)
+        else:
+            row["qwen"]["receipts"]=list(proof_paths)
+            for key,branch in proof_paths.items():
+                proof=dict(branch,height=h,receipt=key,count=attachment["count"],
+                           root=attachment["root"],body_id=tid)
+                put(VIEW/"qwen"/(key+".json"),json.dumps(proof).encode())
+            put(VIEW/"qwen"/"latest.json",json.dumps(proof).encode())
     return row
 
 
@@ -172,10 +192,37 @@ def index_large(view, entries):
         db.close()
 
 
+def announce():
+    try:
+        top=json.loads((VIEW/"head.json").read_bytes())["height"]
+        file=STATE/"rounds"/str(top+1)/"candidate.tx"
+        if not file.is_file() or time.time()-file.stat().st_mtime > 7:
+            return
+        with file.open("rb") as f:
+            data=f.read(200)
+        kind=None
+        if data.startswith(b"ARQ_QWEN_PAY_1ARQQ1"):
+            kind="qwen"
+        elif (data[114:115]==b"\x03" and data[115:147].hex()=="1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35"
+              and data[167:].startswith(b"ARQ_GPT2_RUN_V1")):
+            kind="gpt2"
+        if kind and announce.last!=top+1:
+            put(VIEW/"pending-ai.json",json.dumps(dict(height=top+1,kind=kind,expires=file.stat().st_mtime+7)).encode())
+            announce.last=top+1
+    except (OSError,KeyError,ValueError):
+        pass
+
+
+announce.last=None
+
+
 def refresh():
     source = STATE/"val-0/db/snapshot"
     stamp = source.stat()
     token = (stamp.st_ino,stamp.st_mtime_ns,stamp.st_size)
+    if refresh.last is not None:
+        # Publish only height and workload class, never a pending transaction or prompt.
+        announce()
     if token == refresh.last:
         return
     with tempfile.TemporaryDirectory() as tmp:
@@ -217,7 +264,7 @@ def refresh():
 
 refresh.last=None
 if __name__=="__main__":
-    for subdir in ("blocks","tx","archives","evm"): (VIEW/subdir).mkdir(parents=True,exist_ok=True)
+    for subdir in ("blocks","tx","archives","evm","qwen"): (VIEW/subdir).mkdir(parents=True,exist_ok=True)
     while True:
         try: refresh()
         except FileNotFoundError: pass  # Commit may precede publication of the receipt.

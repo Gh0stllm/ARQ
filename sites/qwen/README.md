@@ -2,7 +2,7 @@
 
 [Open Qwen](https://qwen.arq.fyi/) · [Chat service](../../ops/qwen/chat.py) · [Contabo benchmarks](../../ops/qwen/README.md)
 
-The studio runs Qwen3 1.7B Q4_K_M without a browser model download or a wallet. Four model processes on the same Contabo server produce a reply. The server compares the answers and verifies ML-DSA-87 and SLH-DSA-SHAKE-256s signatures from each seat. A certified answer is displayed only after all checks pass. The service operates independently of mainnet transactions. A signature attests agreement under the included session keys. The single host and its operator are trusted, and answers may be wrong.
+The studio runs Qwen3 1.7B Q4_K_M without a browser model download or a wallet. Four model processes on the same Contabo server produce a reply. The server compares the answers and verifies ML-DSA-87 and SLH-DSA-SHAKE-256s signatures from each seat. A certified answer is displayed only after all checks pass. After certification, the service queues a hash for the next eligible native payment batch. Follow the block link beneath the answer to check [mainnet inclusion](../../ops/qwen/anchor/mainnet/). A signature attests agreement under the included session keys. The single host and its operator are trusted, and answers may be wrong.
 
 ## Chat and receipts
 
