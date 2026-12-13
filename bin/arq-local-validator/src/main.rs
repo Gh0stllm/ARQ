@@ -149,9 +149,14 @@ fn roster(root: &Path) -> Result<(Vec<Policy>, Vec<Policy>)> {
 const BODY_LIMIT: usize = if cfg!(feature = "large-batches") {
     arq_state::batch::MAX_BYTES
 } else {
-    60_000
+    #[cfg(feature="evm-mainnet")]
+    { arq_state::gpt2::LIMIT }
+    #[cfg(not(feature="evm-mainnet"))]
+    { 60_000 }
 };
 fn large(bytes: &[u8]) -> bool {
+    #[cfg(feature="evm-mainnet")]
+    if bytes.starts_with(arq_state::gpt2::TAG) {return true;}
     #[cfg(feature = "evm-trial")]
     if bytes.starts_with(arq_state::batch::EVM_TAG) { return true; }
     cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
@@ -271,7 +276,7 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
         mesh(bus, me, chain, &net, &identities, &online)?
     };
     let path = bus.join("candidate.tx");
-    let shared = cfg!(feature = "large-batches") && {
+    let shared = cfg!(any(feature = "large-batches",feature = "evm-mainnet")) && {
         let mut prefix = Vec::with_capacity(21);
         File::open(&path)?.take(21).read_to_end(&mut prefix)?;
         large(&prefix)

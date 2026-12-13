@@ -136,7 +136,7 @@ def propose(data=None, tx=None):
         receipt = fields(run("arq-local-validator", "preview-empty", db(0)))
         data = bytes.fromhex(receipt.pop("body"))
         tx = hashlib.sha3_256(data).hexdigest()
-    elif data.startswith((b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1")):
+    elif data.startswith((b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1",b"ARQ_GPT2_BATCH_V1")):
         with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
             candidate.write(data)
             candidate.flush()

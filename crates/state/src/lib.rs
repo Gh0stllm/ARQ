@@ -6,6 +6,8 @@ mod contracts;
 mod wrapped;
 #[cfg(feature="evm-mainnet")]
 mod live;
+#[cfg(feature="evm-mainnet")]
+pub mod gpt2;
 pub mod deposit;
 pub mod disk;
 pub mod batch;
@@ -342,8 +344,15 @@ impl Ledger {
                 }
             }
             Action::Deploy { .. } | Action::Call { .. } => {
-                (effects, contracts, deployed) =
-                    self.contract_action(t, &mut sender, t.gas_limit - gas);
+                let budget = t.gas_limit - gas;
+                #[cfg(feature="evm-mainnet")]
+                let native = self.inference(t, budget)?;
+                #[cfg(not(feature="evm-mainnet"))]
+                let native = None;
+                (effects, contracts, deployed) = match native {
+                    Some(result) => result,
+                    None => self.contract_action(t, &mut sender, budget),
+                };
                 gas += effects.gas;
                 success = effects.success;
             }

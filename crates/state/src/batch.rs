@@ -108,6 +108,8 @@ impl Ledger {
 
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
         #[cfg(feature="evm-mainnet")]
+        if body.starts_with(crate::gpt2::TAG) {return self.archive_batch(body);}
+        #[cfg(feature="evm-mainnet")]
         if body.starts_with(LIVE_TAG) {return self.apply_live(body);}
         #[cfg(feature = "evm-trial")]
         if body.starts_with(arq_evm::TAG) {

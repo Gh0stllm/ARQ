@@ -646,6 +646,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "arq-gpt2-archive"
+version = "0.1.0"
+dependencies = [
+ "arq-sdk",
+]
+
+[[package]]
 name = "arq-local-validator"
 version = "0.1.0"
 dependencies = [

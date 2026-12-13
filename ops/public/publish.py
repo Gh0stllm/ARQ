@@ -54,8 +54,11 @@ def record(h):
     start = len(MAGIC)+20
     empty = h >= 5 and data.startswith(b"ARQ_EMPTY_BLOCK_V1")
     evm = h>53994 and data.startswith(b"ARQ_EVM_LIVE_V1")
-    large = data.startswith(b"ARQ_TRANSFER_BATCH_V2")
+    model = data.startswith(b"ARQ_GPT2_BATCH_V1")
+    large = model or data.startswith(b"ARQ_TRANSFER_BATCH_V2")
     batch_tag = b"ARQ_TRANSFER_BATCH_V2" if large else b"ARQ_TRANSFER_BATCH_V1"
+    if model:
+        batch_tag = b"ARQ_GPT2_BATCH_V1"
     batch = h >= 5 and data.startswith(batch_tag)
     deposit_tag = b"ARQ_GH0ST_DEPOSIT_V1"
     fast_deposit = data.startswith(deposit_tag+b"\x02") and len(data)==len(deposit_tag)+81
@@ -74,6 +77,12 @@ def record(h):
                 amount=amount, action="evm" if evm else "transfer-batch" if batch else "empty" if empty else "wgh0st-deposit" if deposit else ACTIONS[tag], root=receipt["root"], fee=receipt["gas"],
                 success=receipt["success"]=="true", votes=votes)
 
+    if tag == 3 and recipient=="1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35" and data[167:].startswith(b"ARQ_GPT2_RUN_V1"):
+        args = data[167:167+int.from_bytes(data[163:167],"little")]
+        result = bytes.fromhex(receipt["output"])
+        if row["success"] and result.startswith(b"ARQ_GPT2_OUTPUT_V1"):
+            row.update(action="gpt2-inference", request=args.hex(), output=result.hex(),
+                       result_commitment=hashlib.sha3_256(b"ARQ_GPT2_RESULT_V1"+args+result).hexdigest())
     if deposit:
         row.update(asset="wGH0ST",amount="1000000000000000",
                    recipient="609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
@@ -113,7 +122,7 @@ def record(h):
             width = 2 if large else 1
             count = int.from_bytes(data[offset:offset+width], "little")
             offset += width
-            if not (4 <= count <= 10000 if large else 1 <= count <= 3):
+            if not (1 <= count <= 96 if model else 4 <= count <= 10000 if large else 1 <= count <= 3):
                 raise ValueError("invalid batch count")
             entries = []
             for index in range(count):
@@ -123,16 +132,19 @@ def record(h):
                     raise ValueError("invalid transfer length")
                 raw = data[offset:offset + size]
                 offset += size
-                if len(raw) != size or size < 163 or raw[114] != 1 or raw[2:34].hex() != CHAIN:
+                if len(raw) != size or size < 163 or raw[114] != (3 if model else 1) or raw[2:34].hex() != CHAIN:
                     raise ValueError("invalid certified batch transfer")
                 sender = raw[34:66].hex()
                 entries.append(dict(tx=hashlib.sha3_256(raw).hexdigest(), sender=sender, fee_asset=row["fee_asset"],
                                     recipient=raw[115:147].hex(), amount=str(int.from_bytes(raw[147:163], "little")),
                                     automated=sender=="5e345c8f282ddfd766aa7196db0dd6b79b8e8be3c329f42be2e88665ac54e10b",
-                                    index=index, action="transfer", height=h, batch_id=tid, success=True))
+                                    index=index, action="call" if model else "transfer", height=h, batch_id=tid, success=True))
             if offset != len(data):
                 raise ValueError("trailing batch data")
             row.update(transactions=entries, transaction_count=count, body_id=tid, tx=None)
+            if model:
+                start_index = len(batch_tag) + 2 + 4 + 167
+                row.update(action="gpt2-archive", first_chunk=int.from_bytes(data[start_index:start_index+4],"little"))
             if large:
                 row["batch_version"] = 2
         row["proposed_at_unix"] = (rd/"receipt.json").stat().st_mtime

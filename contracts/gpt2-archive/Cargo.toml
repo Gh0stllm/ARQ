@@ -1,0 +1,11 @@
+[package]
+name = "arq-gpt2-archive"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+arq-sdk = { path = "../../sdk" }
