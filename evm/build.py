@@ -3,7 +3,7 @@ from pathlib import Path
 import os, sys, hashlib, runpy, subprocess, tarfile
 
 base=Path(__file__).resolve().parent
-def build(d):
+def build(d, *, package_fn=None):
     target='x86_64-unknown-linux-musl'
     env={**os.environ,'CARGO_TARGET_DIR':str(d/'target'),
          'ARQ_EVM_TRIAL_SHA3':hashlib.sha3_256((d/'funding.json').read_bytes()).hexdigest(),
@@ -15,7 +15,7 @@ def build(d):
     subprocess.run(['cargo','build','--offline','--locked','--release','--target',target,
                     '-p','arq-local-validator','-p','arq-node','--features','arq-local-validator/evm-trial','--bins'],
                     check=True,cwd=d,env=env)
-    package(d)
+    (package_fn or package)(d)
 
 def package(d):
     release=d/'target/x86_64-unknown-linux-musl/release'
