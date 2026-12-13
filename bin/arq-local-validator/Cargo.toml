@@ -19,6 +19,7 @@ arq-cat5 = { path = "../arq-cat5" }
 qwen-mainnet = ["evm-mainnet","arq-state/qwen-mainnet"]
 qwen-trial = ["large-batches","arq-state/qwen-trial"]
 ai-fast-trial = ["ai-trial", "arq-state/ai-fast-trial"]
+qwen-execution-v2 = ["qwen-mainnet", "qwen-portable-trial", "arq-state/qwen-execution-v2"]
 qwen-portable-trial = ["qwen-execution-trial", "arq-state/qwen-portable-trial"]
 qwen-execution-trial = ["ai-trial","arq-state/qwen-execution-trial"]
 ai-trial = ["large-batches", "arq-state/ai-trial"]

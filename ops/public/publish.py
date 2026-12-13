@@ -54,6 +54,10 @@ def record(h):
         data,attachment=qwen_live.unpack(signed,h)
     tid = hashlib.sha3_256(signed).hexdigest()
     receipt = json.loads((STATE/"receipts"/tid).read_bytes())
+    execution = None
+    if signed.startswith(b"ARQ_QWEN_STEP_2"):
+        import qwen_execution
+        data,execution=qwen_execution.split(signed,CHAIN,h,receipt)
     cert = read_cert(STATE/"val-0/blocks"/str(h))
     height, rnd, size = struct.unpack_from("<QQI", cert, len(MAGIC))
     start = len(MAGIC)+20
@@ -162,6 +166,10 @@ def record(h):
         put_archive(VIEW/"archives"/f"{h}.commit", cert)
         row.update(profile=domain.decode(), seats=sorted(proofs),
                    archive_sha256=hashlib.sha256(cert).hexdigest())
+    if execution:
+        if execution['parent']!=previous['root']:
+            raise ValueError('Qwen parent mismatch')
+        row['qwen_execution']=execution
     if attachment:
         import qwen_live
         row["qwen"]=attachment
@@ -210,7 +218,7 @@ def announce():
         with file.open("rb") as f:
             data=f.read(200)
         kind=None
-        if data.startswith(b"ARQ_QWEN_PAY_1ARQQ1"):
+        if data.startswith((b"ARQ_QWEN_PAY_1ARQQ1",b"ARQ_QWEN_STEP_2")):
             kind="qwen"
         elif (data[114:115]==b"\x03" and data[115:147].hex()=="1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35"
               and data[167:].startswith(b"ARQ_GPT2_RUN_V1")):
@@ -257,6 +265,16 @@ def refresh():
             else:
                 for entry in row.get("transactions", []):
                     put(VIEW/"tx"/(entry["tx"]+".json"), json.dumps(entry).encode())
+            if row.get("qwen_execution"):
+                info_q=row["qwen_execution"]
+                out=VIEW/"inference"
+                out.mkdir(exist_ok=True)
+                step=dict(info_q,height=height,body_id=row["body_id"],root=row["root"])
+                if info_q["kind"]=="archive":
+                    put(out/f"part-{info_q['part']}.json",json.dumps(step).encode())
+                else:
+                    put(out/(info_q["request"]+'-'+str(info_q['cursor'])+'.json'),json.dumps(step).encode())
+                put(out/"latest.json",json.dumps(step).encode())
             if row.get("evm"):
                 tid=row["evm"]["transactionHash"].removeprefix("0x")
                 if len(tid)!=64 or bytes.fromhex(tid).hex()!=tid: raise ValueError("invalid transaction hash")

@@ -530,7 +530,9 @@ fn main() -> Result<()> {
         ensure!(batch_body(&body), "expected batch");
         #[cfg(feature="qwen-portable-trial")]
         if body.starts_with(arq_state::ai::TAG) {
-            arq_state::ai::set_seat(std::env::var("ARQ_PREVIEW_SEAT")?.parse()?)?;
+            if let Ok(seat) = std::env::var("ARQ_PREVIEW_SEAT") {
+                arq_state::ai::set_seat(seat.parse()?)?;
+            }
         }
         let r = apply_body(&mut ledger, &body, None)?;
         println!(
@@ -590,11 +592,15 @@ fn main() -> Result<()> {
     if let [cmd, root, seat, source] = args.as_slice()
         && cmd == "replay"
     {
+        #[cfg(feature="qwen-execution-trial")]
+        arq_state::ai::set_seat(seat.parse()?)?;
         return archive::replay(Path::new(root), seat.parse()?, Path::new(source), None);
     }
     if let [cmd, root, seat, source, bus] = args.as_slice()
         && cmd == "replay-round"
     {
+        #[cfg(feature="qwen-execution-trial")]
+        arq_state::ai::set_seat(seat.parse()?)?;
         return archive::replay(
             Path::new(root),
             seat.parse()?,

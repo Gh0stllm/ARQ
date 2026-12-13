@@ -1,4 +1,4 @@
-//! Disposable Qwen3 ledger. The certified archive is the source of the model.
+//! Resumable Qwen3 ledger. The certified archive is the source of the model.
 //! Prompt and output IDs are canonical. KV caches can be discarded at any point.
 use super::*;
 #[cfg(not(feature = "qwen-portable-trial"))]
@@ -39,6 +39,16 @@ static SEAT: OnceLock<usize> = OnceLock::new();
 pub fn set_seat(me: usize) -> Result<()> {
     ensure!(me < 4 && SEAT.set(me).is_ok(), "bad Qwen seat");
     Ok(())
+}
+
+// The optional mixed-profile binary can validate historical ARQ snapshots.
+// Selection still requires the producer's separate, explicit enablement.
+pub(crate) fn enabled(chain: Id, height: u64) -> bool {
+    if hex::encode(chain) == deposit::MAINNET {
+        cfg!(feature = "qwen-execution-v2") && height >= 62060
+    } else {
+        height >= 5
+    }
 }
 
 fn check_part(index: usize, bytes: &[u8]) -> Result<()> {
@@ -167,7 +177,9 @@ impl Job {
                 time::Duration,
             };
             let path = std::path::PathBuf::from(
-                std::env::var_os("ARQ_KERNEL_DIR").context("missing Qwen runtime")?,
+                std::env::var_os("ARQ_KERNEL_DIR")
+                    .or_else(|| cfg!(feature = "qwen-execution-v2").then(|| "/run/arq-q20".into()))
+                    .context("missing Qwen runtime")?,
             );
             let mut stream = UnixStream::connect(path.join(format!("seat-{seat}")))?;
             stream.set_read_timeout(Some(Duration::from_secs(90)))?;
@@ -225,9 +237,25 @@ impl Ledger {
             t.chain == self.chain && t.expiry >= height && hex::encode(contract) == MODEL,
             "wrong domain"
         );
+        if hex::encode(self.chain) == deposit::MAINNET {
+            ensure!(
+                !uses_wrapped_gas(self.chain, height),
+                "unsupported sponsor policy"
+            );
+            #[cfg(feature = "evm-mainnet")]
+            ensure!(
+                !t.sender.starts_with(arq_evm::live::PREFIX),
+                "reserved EVM prefix"
+            );
+        }
         let mut r = Reader(args.strip_prefix(BEGIN).context("bad command")?);
         let limit = r.byte()?;
-        ensure!((1..=OUTPUT).contains(&limit), "invalid token budget");
+        let max = if hex::encode(self.chain) == deposit::MAINNET {
+            120
+        } else {
+            OUTPUT
+        };
+        ensure!((1..=max).contains(&limit), "invalid token budget");
         let prompt = read_ids(&mut r, 80)?;
         r.finish()?;
         let a = self.accounts.get_mut(&t.sender).context("unknown sender")?;
@@ -261,10 +289,11 @@ impl Ledger {
     }
     pub(super) fn apply_ai(&mut self, body: &[u8]) -> Result<Receipt> {
         ensure!(
-            hex::encode(self.chain) != deposit::MAINNET
-                && self.height >= 4
-                && body.len() <= batch::MAX_BYTES,
-            "staging only"
+            enabled(
+                self.chain,
+                self.height.checked_add(1).context("height overflow")?
+            ) && body.len() <= batch::MAX_BYTES,
+            "staging only or execution disabled"
         );
         let height = self.height.checked_add(1).context("height overflow")?;
         let mut r = Reader(body.strip_prefix(TAG).context("bad tag")?);

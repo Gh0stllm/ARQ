@@ -108,7 +108,7 @@ def submit(path):
         propose(data, tx)
 
 
-def propose(data=None, tx=None, qwen=None):
+def propose(data=None, tx=None, qwen=None, prepared=None):
     # New rounds are private directories. The validator account must own them.
     if os.geteuid() != ROUNDS.stat().st_uid:
         raise PermissionError("Proposals must run as the validator service account")
@@ -139,6 +139,11 @@ def propose(data=None, tx=None, qwen=None):
         receipt = fields(run("arq-local-validator", "preview-empty", db(0)))
         data = bytes.fromhex(receipt.pop("body"))
         tx = hashlib.sha3_256(data).hexdigest()
+    elif prepared is not None:
+        if (not data.startswith(b"ARQ_QWEN_STEP_2") or data[55:87].hex()!=tips[0]["root"]
+            or hashlib.sha3_256(data).hexdigest()!=tx):
+            raise RuntimeError("stale prepared proposal")
+        receipt = dict(prepared)
     elif data.startswith((b"ARQ_QWEN_PAY_1",b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1",b"ARQ_GPT2_BATCH_V1")):
         with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
             candidate.write(data)
@@ -162,8 +167,9 @@ def propose(data=None, tx=None, qwen=None):
     # traffic before waiting, so a bad signature cannot consume a slot.
     if previous and data is not None:
         age = time.time() - (rd/"receipt.json").stat().st_mtime
-        if age < 4.95:
-            time.sleep(min(4.95, 4.95-age))
+        pace = 5.0 if (STATE/"q20-enabled").exists() else 4.95
+        if age < pace:
+            time.sleep(min(pace, pace-age))
     receipt["chain"] = tips[0]["chain"]
     tmp = Path(tempfile.mkdtemp(prefix=".prepare-", dir=ROUNDS))
     for name, value in [("candidate.tx", data), ("participants", b"0 1 2 3\n"),
@@ -209,6 +215,13 @@ def propose_payments(body, height):
     """Call under submit.lock with a signed V1 payment batch and the next height."""
     if not body.startswith(b"ARQ_TRANSFER_BATCH_V1") or height != int(status(0)["height"]) + 1:
         raise ValueError("expected a V1 payment batch for the next block")
+    if (STATE/"q20-enabled").exists():
+        import q20_producer
+        candidate = q20_producer.choose(bytes(body), status(0))
+        if candidate:
+            data, preview = candidate
+            propose(data, preview["tx"], prepared=preview)
+            return preview["tx"]
     qwen = []
     if (STATE/"qwen-enabled").exists():
         try:

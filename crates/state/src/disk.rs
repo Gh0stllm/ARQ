@@ -143,6 +143,9 @@ impl Store {
         };
         #[cfg(feature = "ai-trial")]
         let ai = if r.0.len() == 32 { None } else {
+            #[cfg(feature="qwen-execution-v2")]
+            ensure!(ai::enabled(chain,height), "execution disabled");
+            #[cfg(not(feature="qwen-execution-v2"))]
             ensure!(hex::encode(chain) != deposit::MAINNET, "trial only");
             #[cfg(all(any(feature="evm-trial",feature="evm-mainnet"),not(feature="qwen-execution-trial")))]
             ensure!(evm.is_empty(),"AI trial cannot coexist with EVM state");
@@ -253,6 +256,7 @@ mod return_test;
 #[test]
 fn qwen_snapshot_binds_evm_and_progress() -> Result<()> {
     let mut l = Ledger::genesis([41; 32], &[([2; 32], 1000)])?;
+    l.height = 39;
     let native = l.root();
     l.evm = vec![1, 2, 3];
     let previous = hash(&[b"ARQ_EVM_STATE_V1", &native, &l.evm]);
@@ -265,7 +269,7 @@ fn qwen_snapshot_binds_evm_and_progress() -> Result<()> {
     let dir = std::env::temp_dir().join(format!("arq-qwen-mixed-{}", std::process::id()));
     fs::create_dir(&dir)?;
     let store = Store::open(&dir)?;
-    store.init(&l)?;
+    store.write(&l)?;
     let mut r = store.load()?;
     assert_eq!(r.root(), root);
     if let Some(ai::Job::Run { generated, .. }) = &mut r.ai {
