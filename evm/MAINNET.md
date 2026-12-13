@@ -6,10 +6,12 @@
 | --- | --- |
 | Network | ARQ EVM |
 | Chain ID | 1095913729 (0x41525101) |
-| RPC | https://vmi3773799.contaboserver.net/evm/rpc |
+| RPC | https://arq.fyi/rpc |
 | Currency | wGH0ST |
 | EVM decimals | 18 |
 | Native explorer | https://explorer.arq.fyi/ |
+
+Open [the RPC page](https://arq.fyi/rpc) to copy the URL and check the latest height. Wallets can POST JSON-RPC to the same URL. To update an existing ARQ EVM entry in Rabby, edit its RPC URL and keep its chain ID.
 
 ARQ Watch (0x415251) is a separate read-only projection. Never send money to a Watch alias. The staging network (0x41525105) has a different signing domain.
 

@@ -3,7 +3,7 @@ import {box,token,abi,verifyRH,chain} from '../../bridge/web/route.js'
 const $=id=>document.getElementById(id)
 const say=msg=>$('status').textContent=msg
 const EVM='0x41525101', RH='0x1237', fee=1000000000n
-const rpcUrl='https://vmi3773799.contaboserver.net/evm/rpc'
+const rpcUrl='https://arq.fyi/rpc'
 const escrowHash='0x9059cd0bc8341c3a98f47d26c255e539ae0a85f077ce9940a6b5e99c0aa3f237'
 const prefix=hexlify(toUtf8Bytes('ARQ-EVM-0001'))
 const check=(ok,msg='Wallet or network changed. Reconnect before signing.')=>{if(!ok)throw Error(msg)}
