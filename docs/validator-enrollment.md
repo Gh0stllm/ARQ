@@ -52,4 +52,4 @@ The worker calls `POST /v1/applications` using an octet stream. The returned rec
 
 The work target is deliberately small. Replay and queue checks test key ownership and enforcement of supplied identities. They cannot detect dishonest issuance, collusion, ownership changes or the same person using unrelated credentials. The trial coordinator maps selected candidates to local standby directories. Real remote transport, automated failover and retention of queue history, issuer revocation, sustained uptime, operator review, privacy protections, independent networks and compatible wallet and bridge verifiers remain open work. The signed history scan currently grows with chain length.
 
-[First full-load measurements](contabo-enrollment-serial-2026-12-13.jsonl) include all missed deadlines. The validator logs contain synthetic identifiers only.
+[Final results and timing comparison](contabo-enrollment-2026-12-13.md) · [First full-load measurements](contabo-enrollment-serial-2026-12-13.jsonl) include all missed deadlines. The validator logs contain synthetic identifiers only.

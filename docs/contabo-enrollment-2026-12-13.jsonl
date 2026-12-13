@@ -1,0 +1,58 @@
+{"event": "start", "chain": "3bb12d574cac6c2c9537b011d080a25b9101a34e9cddffd11a465f6d8cbc3a9a", "quota": "800000 100000", "validator": "6e1d9a7669d7977f633932f6f44693db067861d144e789c77ff298d122cfe560", "size": 10000, "peak": 10000, "overlap": true}
+{"event": "activated", "height": 4, "root": "dbfb1629ba495aa8b18ba1c07e36285080417643b31a59dc58e060a0d7c5682e"}
+{"event": "standby", "seat": 0, "candidate": "512279dc4903bc1c21869935b84602f63b68992421c3455f94ac3d7942b852c1", "wallet": "250ceb8b7d4cb6b62c6083f4014c817a6219dde47e42a6997ce666985a8a7ec9", "vote": "cfaac65ef3bb909d46a6b50ed6694f6c74d5fedea8fbc7e4bb35e68f131d9ab7"}
+{"event": "standby", "seat": 1, "candidate": "4ee96ca156566ca759e946c0f847361bf42018b4c21a96ef83c6e15c4035f1fb", "wallet": "858aa86fca49c87768f2110cf745cc2461db860fe759399e3d7c50183f3f883e", "vote": "14bd6e5a52248001d22fdb6ac34704af6d6a2de0b1af6162303021e7d8a54c80"}
+{"event": "public_applications", "accepted": 2}
+{"event": "intake_rejections", "cases": ["altered signature", "oversize", "HTTP approval", "truncated", "trailing", "wrong chain"]}
+{"event": "intake_stress", "requests": 1000, "unique": 32, "malformed": 193, "retries": 775, "elapsed": 5.478983896959107}
+{"event": "rejected", "test": "second application under reserved operator ID"}
+{"event": "queue_restored", "windows": [5, 9], "unverified_waiting": 32}
+{"event": "rejected", "test": "premature vote"}
+{"event": "block", "height": 5, "n": 10000, "signing_s": 0.8723693839856423, "active": [0, 1, 2, 3], "miners": [], "root": "113c101ac56267a020a9af3568485fbb8a9ff113afb0f3eca42fc08302eacca8", "prep_s": 0.8727923800470307, "commit_s": 3.5815555839799345, "landed_s": 4.454420874011703, "synced_s": 5.451860997010954, "offset_s": 7.290998473763466e-05, "deadline": true, "work": {"height": "5", "seat": "0", "nonce": "5721", "seed": "853e7c5eb2ad1b6ffad73f104da613d7070757671ef054518cc90a2d68e81d2c", "address": "250ceb8b7d4cb6b62c6083f4014c817a6219dde47e42a6997ce666985a8a7ec9"}}
+{"event": "block", "height": 6, "n": 10000, "signing_s": 1.0957281070295721, "active": [0, 1, 2, 3], "miners": [], "root": "30257859dd7006aab638e738e26f5687567d6373fbb7c2de4b88ae1d5279beb7", "prep_s": 0.0990977119654417, "commit_s": 3.5199046000489034, "landed_s": 4.071086493029725, "synced_s": 5.172371778986417, "offset_s": 5.45208418101538, "deadline": true, "work": {"height": "6", "seat": "0", "nonce": "5084", "seed": "e9f6b3501ccb82d04862c5bad1577897fc14db4208efcde48d29a1c1968f3cf8", "address": "250ceb8b7d4cb6b62c6083f4014c817a6219dde47e42a6997ce666985a8a7ec9"}}
+{"event": "block", "height": 7, "n": 10000, "signing_s": 1.102548735041637, "active": [0, 1, 2, 3], "miners": [], "root": "61de85a0126c4e1baae735c7247482d9647341646325b6cea811366eb9aeb0a8", "prep_s": 0.001874586974736303, "commit_s": 3.7034348369925283, "landed_s": 3.8778402319876477, "synced_s": 4.891796351002995, "offset_s": 10.172530808020383, "deadline": true, "work": {"height": "7", "seat": "0", "nonce": "27872", "seed": "d4c511381b291a7746d2707a53743bece402dfa601c862684a554fe5b6eed23b", "address": "250ceb8b7d4cb6b62c6083f4014c817a6219dde47e42a6997ce666985a8a7ec9"}}
+{"event": "block", "height": 8, "n": 10000, "signing_s": 1.1738662860007025, "active": [0, 1, 2, 3], "miners": [], "root": "0be7ac4a18f093d231746e51797a7fea09849629336e9a2c6ceeaa22a1fa23d5", "prep_s": 0.052883710945025086, "commit_s": 3.577578350028489, "landed_s": 3.6305606240057386, "synced_s": 4.866475061979145, "offset_s": 15.000098563032225, "deadline": true, "work": {"handoff": "0", "next_height": "9"}}
+{"event": "block", "height": 9, "n": 10000, "signing_s": 1.2685811419505626, "active": [0, 1, 2, 3], "miners": [0], "root": "de208b86e9195e913f9cdb3348a858195bac0c2cc852e7358c94a2cbd127aeac", "prep_s": 0.0007698769913986325, "commit_s": 3.6361450609983876, "landed_s": 3.637054699996952, "synced_s": 4.623250156990252, "offset_s": 20.000139762007166, "deadline": true, "work": {"height": "9", "seat": "1", "nonce": "19157", "seed": "2e9fd8e42612c4e3168f19f9337c7b2a2b4eade697ddd420017d329b836563e5", "address": "858aa86fca49c87768f2110cf745cc2461db860fe759399e3d7c50183f3f883e"}}
+{"event": "block", "height": 10, "n": 10000, "signing_s": 0.8963363979710266, "active": [0, 1, 2, 3], "miners": [0], "root": "8875213e9f00568c7e228e1e5c580ccc4c9c3f14d566e90672161b2e59373240", "prep_s": 0.000819832959678024, "commit_s": 3.59990051103523, "landed_s": 3.600875176023692, "synced_s": 4.694934296014253, "offset_s": 25.000154832028784, "deadline": true, "work": {"height": "10", "seat": "1", "nonce": "7583", "seed": "978cc87e6611b92679c737c69a48facbd0c92d903cb6baa062350150e575f245", "address": "858aa86fca49c87768f2110cf745cc2461db860fe759399e3d7c50183f3f883e"}}
+{"event": "block", "height": 11, "n": 10000, "signing_s": 0.9298157130251639, "active": [0, 1, 2, 3], "miners": [0], "root": "d768153b3312a65bc88083d2a401fde5a4044d452d667f8321cfe32553b4c5af", "prep_s": 0.0007677130051888525, "commit_s": 3.978687546972651, "landed_s": 3.97955579997506, "synced_s": 5.13934288098244, "offset_s": 30.00010053999722, "deadline": true, "work": {"height": "11", "seat": "1", "nonce": "25970", "seed": "eb4b8d84ac7eaf708b214309d934dff8f617d9bdc73fb03fd0f6f9b5d72422bf", "address": "858aa86fca49c87768f2110cf745cc2461db860fe759399e3d7c50183f3f883e"}}
+{"event": "block", "height": 12, "n": 10000, "signing_s": 1.0504021139931865, "active": [0, 1, 2, 3], "miners": [0], "root": "91842f2e644108e441d44a826e99d98620a1eeac35f34e1fa8df3ecb9871c4fb", "prep_s": 0.0006061620078980923, "commit_s": 4.484265792998485, "landed_s": 4.624397018982563, "synced_s": 5.772739483974874, "offset_s": 35.13952506397618, "deadline": true, "work": {"handoff": "1", "next_height": "13"}}
+{"event": "block", "height": 13, "n": 10000, "signing_s": 0.9725731589714997, "active": [0, 1, 2, 3], "miners": [0, 1], "root": "24ce7fd43adc68fb715e5e9a1fd7a2b52f06c2c54a40dd0b386956d03757d741", "prep_s": 0.0008299860055558383, "commit_s": 3.481835772981867, "landed_s": 4.255611995002255, "synced_s": 4.255919136980083, "offset_s": 40.77294623601483, "deadline": true, "work": {}}
+{"event": "block", "height": 14, "n": 10000, "signing_s": 0.9251180259743705, "active": [0, 1, 2, 3], "miners": [0, 1], "root": "5ddcbbeb47223bdd948f9fa63b7a90fb7abeaca505c34e472aee55b5b70aad1b", "prep_s": 0.1806814160081558, "commit_s": 3.7358474739594385, "landed_s": 3.9175184079795144, "synced_s": 3.917688885005191, "offset_s": 45.00098951801192, "deadline": true, "work": {}}
+{"event": "block", "height": 15, "n": 10000, "signing_s": 0.9709627800039016, "active": [0, 1, 2, 3], "miners": [0, 1], "root": "3f7ab947aacc370f55bab918a8e13687a2cb4d6a1eedfeca410d1549ce1f7948", "prep_s": 0.000535854953341186, "commit_s": 3.8618672890006565, "landed_s": 3.8625516099855304, "synced_s": 3.8627478249836713, "offset_s": 50.00014846603153, "deadline": true, "work": {}}
+{"event": "block", "height": 16, "n": 10000, "signing_s": 0.9543641399941407, "active": [0, 1, 2, 3], "miners": [0, 1], "root": "74d0eefa86ccef564ee344d1d7efbfe1beb96926f8bffd3d5ace1d3c96ddc6c1", "prep_s": 0.000633561983704567, "commit_s": 3.733930725022219, "landed_s": 3.73470890102908, "synced_s": 3.734878336021211, "offset_s": 55.00014461402316, "deadline": true, "work": {}}
+{"event": "block", "height": 17, "n": 10000, "signing_s": 0.9289420509594493, "active": [0, 1, 2], "miners": [0, 1], "root": "4cc4a2f61ebae344c226bed8ff0ebaa97a948526324cd0258f52ae42c3b7d1e8", "prep_s": 0.0005884540150873363, "commit_s": 3.4584894560393877, "landed_s": 3.45925062103197, "synced_s": 4.4825816479860805, "offset_s": 60.000172710977495, "deadline": true, "work": {}}
+{"event": "block", "height": 18, "n": 10000, "signing_s": 0.8745975659694523, "active": [0, 1, 2, 3], "miners": [0, 1], "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2", "prep_s": 0.0005426650168374181, "commit_s": 4.098893570015207, "landed_s": 4.099594268016517, "synced_s": 4.099706917011645, "offset_s": 65.00015803298447, "deadline": true, "work": {}}
+{"event": "cadence", "tx": 140000, "elapsed": 70.00014674302656, "slowest_with_sync": 5.772739483974874}
+{"event": "active_miner", "seat": 0, "height": "18", "peer": "91d50b57f7d7510b18127dd18cc22a5a860229f9302b4de29aeb583dfe79ee4c", "vote": "cfaac65ef3bb909d46a6b50ed6694f6c74d5fedea8fbc7e4bb35e68f131d9ab7", "category5": "1d9188327587cd9e80f945263d7a7c9cdf89a7a70434db712ba74bc710cf06a9"}
+{"event": "active_miner", "seat": 1, "height": "18", "peer": "427b660e6024288ff4b927ca67868045031b639dd516bc18a02547dab001e96d", "vote": "14bd6e5a52248001d22fdb6ac34704af6d6a2de0b1af6162303021e7d8a54c80", "category5": "a575d6f840780a44fa733d388651e430404fd9bf7b050fb6cff7879ca50595ba"}
+{"event": "audit", "seat": 2, "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2"}
+{"event": "audit", "seat": 1, "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2"}
+{"event": "audit", "seat": 0, "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2"}
+{"event": "audit", "seat": 3, "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2"}
+{"event": "rejected", "test": "premature handoff"}
+{"event": "rejected", "test": "forged work"}
+{"event": "rejected", "test": "wrong voting signature"}
+{"event": "rejected", "test": "operator proof omitted"}
+{"event": "rejected", "test": "operator proof altered"}
+{"event": "rejected", "test": "substituted applicant"}
+{"event": "rejected", "test": "duplicate identity"}
+{"event": "rejected", "test": "replayed share"}
+{"event": "rejected", "test": "invalid SLH possession"}
+{"event": "rejected", "test": "invalid ML possession"}
+{"event": "rejected", "test": "absent proof"}
+{"event": "rejected", "test": "other nominee proof"}
+{"event": "rejected", "test": "wrong successor"}
+{"event": "rejected", "test": "stripped handoff"}
+{"event": "rejected", "test": "altered certificate at 8"}
+{"event": "rejected", "test": "second seat under active operator ID"}
+{"event": "rejected", "test": "retired candidate resubmission"}
+{"event": "rejected", "test": "retired voter"}
+{"event": "rejected", "test": "altered certificate at 9"}
+{"event": "rejected", "test": "stale miner keys"}
+{"event": "rejected", "test": "altered certificate at 13"}
+{"event": "rejected", "test": "missing work window"}
+{"event": "rejected", "test": "duplicate Category 5 vote"}
+{"event": "rejected", "test": "altered ML vote"}
+{"event": "rejected", "test": "two Category 5 votes"}
+{"event": "replayed", "height": 18, "root": "0999cb79b301cf6bfe579f28fe9c1f17840d73ac2cdbe1d993402d02c4e484a2"}
+{"event": "done", "peak_bytes": 3745787904}
