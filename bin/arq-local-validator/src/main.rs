@@ -528,6 +528,10 @@ fn main() -> Result<()> {
         let body = candidate_file(Path::new(candidate))?;
         let mut ledger = Store::read_snapshot(Path::new(db))?;
         ensure!(batch_body(&body), "expected batch");
+        #[cfg(feature="qwen-portable-trial")]
+        if body.starts_with(arq_state::ai::TAG) {
+            arq_state::ai::set_seat(std::env::var("ARQ_PREVIEW_SEAT")?.parse()?)?;
+        }
         let r = apply_body(&mut ledger, &body, None)?;
         println!(
             "height={} success=true gas={} tx={} root={} output={} events=0 deployed=",

@@ -1,21 +1,39 @@
 //! Disposable Qwen3 ledger. The certified archive is the source of the model.
 //! Prompt and output IDs are canonical. KV caches can be discarded at any point.
 use super::*;
-use std::{process::Command, sync::OnceLock};
+#[cfg(not(feature = "qwen-portable-trial"))]
+use std::process::Command;
+use std::sync::OnceLock;
 
+#[cfg(feature = "qwen-portable-trial")]
+pub const TAG: &[u8] = b"ARQ_QWEN_STEP_2";
+#[cfg(not(feature = "qwen-portable-trial"))]
 pub const TAG: &[u8] = b"ARQ_QWEN_STEP_1";
 pub(crate) const STATE: &[u8] = b"ARQ_QWEN_STATE_1";
 const BEGIN: &[u8] = b"ARQ_QWEN_OPEN_1";
 const MODEL: &str = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897";
+#[cfg(feature = "qwen-portable-trial")]
+const RUNTIME: &str = "ARQ_PORTABLE_20_V1";
+#[cfg(not(feature = "qwen-portable-trial"))]
 const RUNTIME: &str = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b";
 const MANIFEST: &str = include_str!("qwen_chunks.txt");
+#[cfg(feature = "qwen-portable-trial")]
+const KERNEL: &str = concat!(
+    include_str!("portable/kernel.rs"),
+    include_str!("portable/layout.rs")
+);
+#[cfg(not(feature = "qwen-portable-trial"))]
 const KERNEL: &str = include_str!("qwen_decode.py");
 const WIDTH: usize = 32 * 1024 * 1024;
 const SIZE: usize = 1_107_409_472;
 const PARTS: usize = SIZE.div_ceil(WIDTH);
 const VOCAB: u32 = 151936;
 const OUTPUT: u8 = 240;
-const STEP: usize = 64;
+const STEP: usize = if cfg!(feature = "qwen-portable-trial") {
+    20
+} else {
+    64
+};
 static SEAT: OnceLock<usize> = OnceLock::new();
 
 pub fn set_seat(me: usize) -> Result<()> {
@@ -141,22 +159,50 @@ impl Job {
             "invalid slice"
         );
         let seat = SEAT.get().context("missing Qwen seat")?;
-        let result = Command::new("/usr/bin/python3")
-            .args(["-I", "-B", "-c", KERNEL])
-            .arg(seat.to_string())
-            .arg(n.to_string())
-            .args(prompt.iter().chain(generated.iter()).map(u32::to_string))
-            .output()?;
-        ensure!(
-            result.status.success() && result.stdout.len() == n * 4,
-            "kernel failed"
-        );
-        for buf in result.stdout.chunks_exact(4) {
+        #[cfg(feature = "qwen-portable-trial")]
+        let output = {
+            use std::{
+                io::{Read, Write},
+                os::unix::net::UnixStream,
+                time::Duration,
+            };
+            let path = std::path::PathBuf::from(
+                std::env::var_os("ARQ_KERNEL_DIR").context("missing Qwen runtime")?,
+            );
+            let mut stream = UnixStream::connect(path.join(format!("seat-{seat}")))?;
+            stream.set_read_timeout(Some(Duration::from_secs(90)))?;
+            stream.set_write_timeout(Some(Duration::from_secs(1)))?;
+            let mut frame = vec![n as u8];
+            for token in prompt.iter().chain(generated.iter()) {
+                frame.extend(token.to_le_bytes());
+            }
+            stream.write_all(&frame)?;
+            stream.shutdown(std::net::Shutdown::Write)?;
+            let mut bytes = Vec::new();
+            stream.take((n * 4 + 1) as u64).read_to_end(&mut bytes)?;
+            ensure!(bytes.len() == n * 4, "kernel unavailable");
+            bytes
+        };
+        #[cfg(not(feature = "qwen-portable-trial"))]
+        let output = {
+            let result = Command::new("/usr/bin/python3")
+                .args(["-I", "-B", "-c", KERNEL])
+                .arg(seat.to_string())
+                .arg(n.to_string())
+                .args(prompt.iter().chain(generated.iter()).map(u32::to_string))
+                .output()?;
+            ensure!(
+                result.status.success() && result.stdout.len() == n * 4,
+                "kernel failed"
+            );
+            result.stdout
+        };
+        for buf in output.chunks_exact(4) {
             let id = u32::from_le_bytes(buf.try_into()?);
             ensure!(id < VOCAB, "invalid prediction");
             generated.push(id);
         }
-        Ok(result.stdout)
+        Ok(output)
     }
 }
 impl Ledger {
@@ -331,12 +377,11 @@ mod tests {
         assert!(check_part(PARTS - 1, &vec![0; SIZE % WIDTH]).is_err());
         assert!(check_part(PARTS, &[]).is_err());
         l.chain = hex::decode(deposit::MAINNET).unwrap().try_into().unwrap();
-        assert!(
-            l.apply_ai(&body(&l, &[1]))
-                .unwrap_err()
-                .to_string()
-                .contains("staging only")
-        );
+        assert!(l
+            .apply_ai(&body(&l, &[1]))
+            .unwrap_err()
+            .to_string()
+            .contains("staging only"));
     }
     #[test]
     fn checkpoint_and_bounds() {
@@ -354,6 +399,8 @@ mod tests {
         assert_eq!(k.root([0; 32]), j.root([0; 32]));
         assert!(!k.ready());
         assert!(j.advance(0).is_err());
+        #[cfg(feature = "qwen-portable-trial")]
+        assert_eq!(STEP, 20);
         assert!(j.advance(5).is_err());
         assert!(Job::read(&mut Reader(&bytes[..bytes.len() - 1])).is_err());
         let n = bytes.len();

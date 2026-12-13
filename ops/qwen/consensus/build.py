@@ -6,7 +6,7 @@ if not __debug__:
 here=Path(__file__).resolve().parent
 repo=here.parents[2]
 os.umask(0o077)
-def build(d):
+def build(d,portable=False):
     if not (d/'net/fixture.json').exists():
         d.mkdir(mode=0o700,exist_ok=True)
         runpy.run_path(str(repo/'scripts/stress-category5.py'))['bench'](d,0,export=True)
@@ -16,7 +16,7 @@ def build(d):
              CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='-C target-cpu=x86-64-v3')
     subprocess.run(['cargo','build','--release','--locked','--offline','--target',target,
                     '-p','arq-local-validator','-p','arq-wallet','-p','arq-node',
-                    '--features','arq-local-validator/qwen-execution-trial'],env=env,cwd=d,check=True)
+                    '--features','arq-local-validator/qwen-portable-trial' if portable else 'arq-local-validator/qwen-execution-trial'],env=env,cwd=d,check=True)
     return target
 
 def pack(d,target):
