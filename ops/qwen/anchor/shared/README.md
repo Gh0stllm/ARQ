@@ -2,6 +2,8 @@
 
 **Contabo staging · 13 December 2026.** This experiment gives payments priority. A proposer can include one ready receipt commitment alongside a nonempty batch. The commitment uses zero payment slots and has no account, nonce or gas charge. It adds 55 bytes to the proposal and each archived copy. A missing, malformed or oversized attachment leaves the original payments alone. A production publisher would need to retain deferred receipts for the next eligible block.
 
+See the [ten-minute endurance run](endurance/) for 60 paired workloads and simultaneous mainnet observations.
+
 ## What validators sign
 
 [Attachment selection](attach.py) wraps the unmodified payment bytes with a 14-byte format tag and the existing [41-byte Merkle commitment](../merkle.py). The three formats cover small native batches, large experimental native batches and the isolated EVM trial. [Framing checks](../../../../crates/state/src/batch_qwen.rs) reject nested attachments and preserve the original block byte limits. [Ledger execution](../../../../crates/state/src/batch.rs) validates the original signatures, nonce, gas and balances. The block digest hashes the entire proposal, including the commitment. The existing precommit quorum and Category 5 attestation both bind that digest. The state root alone cannot authenticate the attachment.

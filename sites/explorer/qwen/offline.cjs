@@ -13,6 +13,7 @@ const css=read('../style.css').replaceAll('./assets/ibm-plex-mono.woff2',data('.
 const html=read('index.html')
   .replace("script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'",
            "script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'")
+  .replace('</head>',()=> '<!--'+read('../assets/IBM-Plex-Mono-LICENSE.txt').replaceAll('--','- -')+'--></head>')
   .replaceAll('../assets/arq-icon.png',icon)
   .replace('href="../"','href="https://explorer.arq.fyi/"')
   .replace(/<link rel="stylesheet"[^>]+>\s*<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')

@@ -135,7 +135,8 @@ def report(folder):
     if not __debug__:
         raise RuntimeError('assertions required')
     trial=read(folder/'trial.jsonl')
-    blocks=observations(read(folder/'mainnet.jsonl'))
+    files=[folder/'mainnet.jsonl'] if (folder/'mainnet.jsonl').exists() else sorted(folder.glob('mainnet-*.jsonl'))
+    blocks=observations([row for file in files for row in read(file)])
     lo,hi=trial[0]['unix'],trial[-1]['unix']
     pre=[b for b in blocks if b['published']<=lo]
     during=[b for b in blocks if lo<=b['proposed'] and b['published']<=hi]
