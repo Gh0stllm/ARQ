@@ -1,0 +1,6 @@
+/v1/status https://vmi3773799.contaboserver.net/v1/status 200!
+/v1/blocks https://vmi3773799.contaboserver.net/v1/blocks 200!
+/v1/blocks/:height https://vmi3773799.contaboserver.net/v1/blocks/:height 200!
+/v1/blocks/:height/finality/:file https://vmi3773799.contaboserver.net/v1/blocks/:height/finality/:file 200!
+/v1/transactions/:id https://vmi3773799.contaboserver.net/v1/transactions/:id 200!
+/v1/accounts/:id https://vmi3773799.contaboserver.net/v1/accounts/:id 200!

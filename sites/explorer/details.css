@@ -1,0 +1,18 @@
+#detail { --dt-rule:#30312f; --dt-fg:#edeae2; --dt-quiet:#a6a49c; --dt-amber:#edb35f; max-width:100%; min-width:0; color:var(--dt-fg); scroll-margin-top:1rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#detail[hidden] { display:none !important; }
+#detail:not([hidden]) ~ #dashboard { display:none; }
+#detail .detail-bar { display:flex; align-items:center; justify-content:space-between; gap:1em; border-block:1px solid var(--dt-rule); padding:.8rem 0; color:var(--dt-quiet); text-transform:uppercase; font:500 .75rem/1.4 Plex,'IBM Plex Mono',monospace; letter-spacing:.09em; }
+#detail a { color:var(--dt-amber); text-decoration:underline; text-underline-offset:.2em; }
+#detail h2 { margin:1.25rem 0 1.5rem; color:var(--dt-fg); font:500 clamp(1.7rem,4vw,2.8rem)/1.2 Plex,'IBM Plex Mono',monospace; letter-spacing:-.045em; }
+#detail .detail-group { margin:0 0 1.7rem; padding:0; border:0; }
+#detail h3 { margin:0; padding:.4rem 0 .65rem; border-bottom:1px solid var(--dt-rule); color:var(--dt-amber); font:500 .75rem/1.4 Plex,'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.1em; }
+#detail dl { display:grid; grid-template-columns:minmax(9rem,19%) minmax(0,1fr); margin:0; font:400 .86rem/1.6 Plex,'IBM Plex Mono',monospace; }
+#detail dt, #detail dd { margin:0; padding:.55rem 0; border-bottom:1px solid var(--dt-rule); min-width:0; }
+#detail dt,#detail .detail-status,#detail .detail-note { color:var(--dt-quiet); }
+#detail .detail-id { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3em .8em; }
+#detail code { font:inherit; color:inherit; user-select:all; }
+#detail .detail-copy { min-height:30px; padding:.1em .65em; border:1px solid var(--dt-rule); border-radius:2px; background:transparent; color:var(--dt-quiet); font:inherit; font-size:.78rem; cursor:pointer; }
+#detail .detail-copy:hover,#detail .detail-copy:focus-visible { color:var(--dt-amber); border-color:currentColor; }
+#detail .detail-note { display:block; margin-top:.2rem; font-size:.76rem; }
+#detail .detail-files { display:flex; flex-wrap:wrap; gap:.4em 1.2em; }
+@media(max-width:640px) { #detail dl { grid-template-columns:minmax(0,1fr); } #detail dt { border:0; padding:.65rem 0 0; font-size:.76rem; } #detail dd { padding:.15rem 0 .6rem; } #detail .detail-copy,#detail .detail-files a { min-height:36px; } }

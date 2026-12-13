@@ -1,0 +1,16 @@
+@font-face{font-family:Space;src:url(space-grotesk.ttf);font-display:swap}
+@font-face{font-family:Bodoni;src:url(assets/editorial.woff2);font-style:italic;font-display:swap}
+:root{--bg:#080808;--amber:#ffaf54;--border:#ffffff23;--text:#f8f5ef;--surface:#12110f;font-family:Space,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 84% 26%,#4c240a47,transparent 45%),#080808;color:var(--text)}
+body .mast{background:#080808;border-color:var(--border)}.brand,.brand b,.docs h1,.docs h2,.demo-copy h3{color:var(--text)}
+.docs .docs-intro h1{font:500 clamp(46px,6.2vw,90px)/1.03 Space;letter-spacing:-.075em}
+.docs-intro em{display:inline-block;background:linear-gradient(110deg,#ffdc98,#ff912e);background-clip:text;color:transparent;padding:0 .12em .09em 0;font:italic 400 1.03em/1.17 Bodoni,serif;letter-spacing:-.068em}
+.mast-link,.docs-intro .eyebrow,.docs footer{color:var(--amber)}
+.docs .demo{border-radius:24px;border:1px solid var(--border);overflow:hidden;background:#12110f}
+.demo-top,.demo-bottom,.demo-visual{border-color:var(--border)}.demo-badge{border-radius:20px;padding:6px 13px}
+.demo-copy h3{font-weight:500;letter-spacing:-.05em}.demo-copy p:not(.eyebrow),.docs-intro>p:last-child{color:#c6c1bb}
+.demo-controls button{border:1px solid #ffffff30;border-radius:30px;color:var(--text);background:#171512;padding:10px 16px;transition:transform .25s,border-color .25s}
+.demo-controls button:hover:not(:disabled){transform:translateY(-2px);border-color:var(--amber)}
+.demo-controls #demo-play{color:#251403;background:linear-gradient(120deg,#ffce81,#ff9c34)}
+@media(max-width:550px){.mast-link{font-size:12px}.demo-controls button{font-size:13px;padding:9px 13px}.brand span{display:none}}
+.brand img{filter:none;mix-blend-mode:normal}

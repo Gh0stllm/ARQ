@@ -6,3 +6,7 @@ details{border-top:1px solid var(--line);margin-top:20px;padding:18px 0 0}summar
 .matrix{position:absolute;inset:-60px -80px auto auto;width:320px;height:250px;background:radial-gradient(var(--gold) 1px,transparent 1.6px) 0 0/10px 10px;transform:rotate(-20deg);mask-image:radial-gradient(ellipse,#000,transparent 70%);opacity:.45;z-index:-1}
 @media(prefers-reduced-motion:no-preference){.matrix{animation:drift 5s linear infinite}@keyframes drift{to{background-position:40px -20px}}}
 @media(max-width:720px){main{display:block;margin:32px 0}header a{font-size:16px}small{font-size:11px}}
+#max{width:auto;font-size:.85rem;margin-top:8px;padding:8px 12px;background:transparent;border:1px solid var(--line);color:var(--gold)}
+#steps{line-height:2;color:#96918c}#steps .active{color:var(--gold)}#steps .done{color:#a6e8c8}#steps .done:after{content:' ✓'}
+#quote,#payout{margin:14px 0;line-height:1.65}
+@media(prefers-reduced-motion:no-preference){#steps .active{animation:pulse 1.6s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.55}}}

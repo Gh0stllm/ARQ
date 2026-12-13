@@ -1,4 +1,7 @@
-import {getAddress,keccak256,parseEther,formatEther,toQuantity,hexlify,toUtf8Bytes} from 'ethers'
+import {makeReturn,gas,totalFee,gateway} from './return.mjs'
+import {sha3_256} from '@noble/hashes/sha3.js'
+import {units,fmt,burnFee,verifyARQ} from '../../bridge/web/route.js'
+import {getBytes,toUtf8String,getAddress,keccak256,parseEther,formatEther,toQuantity,hexlify,toUtf8Bytes} from 'ethers'
 import {box,token,abi,verifyRH,chain} from '../../bridge/web/route.js'
 const $=id=>document.getElementById(id)
 const say=msg=>$('status').textContent=msg
@@ -35,6 +38,8 @@ async function refresh(addr){
  $('balance').textContent=formatEther(v)
  $('policy').textContent=policy==='protected'?'Protected account · Dual approval required. Rabby alone cannot spend.':'Standard account · Rabby authorizes spending.'
  $('transfer').hidden=policy!=='standard'
+ $('return').hidden=policy!=='standard'
+ available=BigInt(v)/fee-totalFee
  return BigInt(v)
 }
 async function pin(id,addr){
@@ -92,8 +97,14 @@ action('connect',async()=>{
  const v=await refresh(addr)
  $('controls').hidden=false
  $('connect').hidden=true
- $('send').open=v>0n
- say('Check your address, then switch to ARQ EVM to verify the network.')
+ $('receiver').textContent=addr
+ $('gateway').textContent='Gateway · '+gateway
+ $('return').open=location.hash==='#return'
+ $('fund').open=location.hash==='#fund'
+ $('send').open=v>0n&&!$('return').open&&!$('fund').open
+ say('Check your address before signing.')
+ const saved=localStorage.getItem(returnKey(addr))
+ if(saved&&/^0x[0-9a-f]{64}$/i.test(saved))await follow(addr,saved)
 })
 action('switch',async addr=>{
  await network(EVM,addr)
@@ -101,10 +112,11 @@ action('switch',async addr=>{
  $('fund').open=!v
  say('Rabby and ARQ agree on the latest block. '+(v?'Ready to send.':'Fund your account from Robinhood.'))
 })
-async function submit(id,addr,tx,cap){
+async function submit(id,addr,tx,cap,expected){
  await pin(id,addr)
  check(BigInt(tx.gas)*BigInt(tx.gasPrice)<=cap,'Gas exceeds the limit.')
  const nonce=await call('eth_getTransactionCount',[addr,'pending'])
+ if(expected!==undefined)check(BigInt(nonce)===expected,'Nonce changed. Check recent activity.')
  check(BigInt(nonce)===BigInt(await call('eth_getTransactionCount',[addr,'latest'])),'Pending transaction found. Wait before retrying.')
  await pin(id,addr)
  const hash=await call('eth_sendTransaction',[{...tx,from:addr,chainId:id,nonce}])
@@ -112,7 +124,12 @@ async function submit(id,addr,tx,cap){
  $('tx').textContent=hash
  return hash
 }
-action('deposit',async addr=>{
+action('approve',addr=>fund(addr,true))
+action('deposit',addr=>fund(addr,false))
+async function fund(addr,approve){
+ const amount=units($('fundAmount').value.trim())
+ const value=amount*fee
+ check(value<2n**128n,'Amount exceeds the bridge limit.')
  await network(EVM,addr)
  check(await arq('eth_getCode',[addr,'latest'])==='0x','Use a directly controlled ARQ address.')
  check(await arq('arq_accountPolicy',[addr])==='standard','Use your protected wallet to fund this address.')
@@ -123,19 +140,29 @@ action('deposit',async addr=>{
  const readToken=async(method,args)=>BigInt(await call('eth_call',[{to:token,data:abi.encodeFunctionData(method,args)},'latest']))
  check(await call('eth_getCode',[addr,'latest'])==='0x','Smart wallet detected. Same-address funding is unavailable.')
  check(keccak256(await call('eth_getCode',[box,'latest']))===escrowHash,'Unexpected lockbox bytecode.')
- check(await readToken('allowance',[addr,box])>=10n**18n,'The lockbox needs an allowance of 1 GH0ST. No approval was sent.')
- check(await readToken('balanceOf',[addr])>=10n**18n,'Insufficient GH0ST on Robinhood.')
- const tx={to:box,value:'0x0',data:abi.encodeFunctionData('deposit',[10n**18n,destination(addr)])}
+ const allowance=await readToken('allowance',[addr,box])
+ check(await readToken('balanceOf',[addr])>=value,'Insufficient GH0ST on Robinhood.')
+ if(approve)check(allowance===0n,allowance>=value?'Already approved. Review the deposit.':'An existing partial allowance must be cleared in your wallet first.')
+ else check(allowance>=value,'Approve the exact amount before depositing.')
+ const tx={to:approve?token:box,value:'0x0',data:approve?abi.encodeFunctionData('approve',[box,value]):abi.encodeFunctionData('deposit',[value,destination(addr)])}
  const estimate=BigInt(await call('eth_estimateGas',[{from:addr,...tx}]))
  tx.gas=toQuantity((estimate*12n+9n)/10n)
  tx.gasPrice=toQuantity(BigInt(await call('eth_gasPrice'))*2n)
- say('Review 1 GH0ST and the full destination in Rabby. Maximum requested gas cost is '+formatEther(BigInt(tx.gas)*BigInt(tx.gasPrice))+' ETH.')
- const rh=await submit(RH,addr,tx,50000000000000n)
+ check(units($('fundAmount').value.trim())===amount,'Amount changed. Review again.')
+ say('Review '+fmt(amount)+' GH0ST '+(approve?'approval':'deposit')+' in Rabby. Maximum gas cost is '+formatEther(BigInt(tx.gas)*BigInt(tx.gasPrice))+' ETH.')
+ const rh=await submit(RH,addr,tx,approve?10000000000000n:40000000000000n)
+ if(approve){
+  say('Confirming the exact allowance on Robinhood…')
+  const r=await wait(async()=>{await pin(RH,addr);return call('eth_getTransactionReceipt',[rh])})
+  check(r.status==='0x1'&&r.transactionHash===rh&&getAddress(r.from)===addr&&getAddress(r.to)===token&&await readToken('allowance',[addr,box])===value,'Allowance mismatch. Check Robinhood activity.')
+  say(fmt(amount)+' GH0ST approved. Review the deposit separately.')
+  return
+ }
  $('deposit').hidden=true
  say('Waiting for Robinhood to include your deposit.')
  const receipt=async()=>{await pin(RH,addr);return call('eth_getTransactionReceipt',[rh])}
  const r=await wait(receipt)
- const id=verifyRH(r,{addr,arq:destination(addr).slice(2),n:'1000000000',rh})
+ const id=verifyRH(r,{addr,arq:destination(addr).slice(2),n:String(amount),rh})
  await wait(async()=>{
   await pin(RH,addr)
   const n=Number(await call('eth_blockNumber'))-Number(r.blockNumber)
@@ -145,13 +172,13 @@ action('deposit',async addr=>{
  check((await receipt()).blockHash===r.blockHash,'Robinhood block changed. Check the deposit.')
  say('Waiting for ARQ validators to credit your deposit.')
  const c=await wait(()=>read('/evm/credits/'+id+'.json'))
- check(c.source.toLowerCase()===rh.toLowerCase()&&c.deposit_id===id&&c.recipient===destination(addr).slice(2)&&BigInt(c.units)===1000000000n,'Deposit credit mismatch.')
+ check(c.source.toLowerCase()===rh.toLowerCase()&&c.deposit_id===id&&c.recipient===destination(addr).slice(2)&&BigInt(c.units)===amount,'Deposit credit mismatch.')
  const row=await wait(()=>read('/evm/blocks/'+Number(c.height)))
- check(row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===1000000000n&&row.success&&new Set(row.seats).size>=3,'ARQ receipt mismatch.')
- check(await refresh(addr)===before+10n**18n,'Check the updated balance before sending.')
+ check(row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===amount&&row.success&&new Set(row.seats).size>=3,'ARQ receipt mismatch.')
+ check(await refresh(addr)===before+value,'Check the updated balance before sending.')
  $('fund').open=false;$('send').open=true
- say('1 wGH0ST credited in ARQ block '+c.height+'. Review the recipient before sending.')
-})
+ say(fmt(amount)+' wGH0ST credited in ARQ block '+c.height+'. Review the recipient before sending.')
+}
 action('transfer',async addr=>{
  const to=getAddress($('to').value.trim())
  check(!/^0x0{38}/i.test(to)&&!/^0x41525101/i.test(to)&&to!==box&&to!==token,'Choose a regular EVM address.')
@@ -175,3 +202,95 @@ action('transfer',async addr=>{
 })
 head().then(()=>{$('connect').disabled=false}).catch(e=>say(e.message))
 setInterval(()=>{if(!busy)head().then(()=>{$('connect').disabled=false;if(account)return refresh(account)}).catch(()=>{$('block').textContent='Reconnecting…'})},10000)
+
+let available=0n
+const returnKey=addr=>'arq.return.v1.'+addr
+const rh=async(method,params=[])=>{
+ const r=await read('/evm/rh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
+ check(r&&!r.error,'Robinhood RPC unavailable.')
+ return r.result
+}
+function quote(){
+ try{
+  const n=units($('receive').value.trim())
+  check(n<=available,'Leave enough wGH0ST for both fees.')
+  $('quote').textContent='Rabby value · '+fmt(n+burnFee)+' wGH0ST · Total debit '+fmt(n+totalFee)+' wGH0ST'
+  return n
+ }catch(e){$('quote').textContent=e.message;return null}
+}
+$('receive').oninput=quote
+action('max',async addr=>{
+ await refresh(addr)
+ check(available>0n,'Balance must cover both fees.')
+ $('receive').value=fmt(available)
+ quote()
+})
+function step(n,msg){
+ $('track').hidden=false
+ Array.from($('steps').children).forEach((item,i)=>item.className=i<n?'done':i===n?'active':'')
+ say(msg)
+}
+async function follow(addr,hash,expected){
+ check(/^0x[0-9a-f]{64}$/i.test(hash))
+ $('tx').textContent=hash
+ $('record').href='https://explorer.arq.fyi/#evm/'+hash
+ step(0,'Waiting for the ARQ EVM receipt.')
+ const r=await wait(()=>arq('eth_getTransactionReceipt',[hash]))
+ const row=await wait(()=>read('/evm/blocks/'+Number(r.blockNumber)))
+ const tx=row.evm?.transaction
+ check(r.status==='0x1'&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&row.chain===chain&&
+  row.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(row.seats.filter(i=>[0,1,2,3].includes(i))).size>=3&&
+  tx?.hash===hash&&getAddress(tx.from)===addr&&getAddress(tx.to)===gateway&&
+  BigInt(r.gasUsed)===gas&&BigInt(r.effectiveGasPrice)===fee,'Check the EVM receipt before retrying.')
+ const data=toUtf8String(tx.input)
+ check(data.startsWith('ARQ1')&&data.length===7248)
+ const wire=Uint8Array.from(atob(data.slice(4)),c=>c.charCodeAt(0)).slice(1952)
+ const burn=hexlify(sha3_256(wire)).slice(2)
+ const n=BigInt(hexlify(wire.slice(155,171).reverse()))
+ check(wire.length===3481&&getAddress(hexlify(wire.slice(135,155)))===addr&&
+  BigInt(tx.value)===(n+burnFee)*fee&&(!expected||expected===burn),'Burn authorization mismatch.')
+ const job={out:true,addr,n:String(n),arq:destination(addr).slice(2),tx:burn}
+ step(1,'Authorization confirmed. Waiting for the native burn.')
+ const native=await wait(()=>read('/evm/transactions/'+burn))
+ verifyARQ(native,job)
+ check(BigInt(native.fee)===burnFee&&Number(native.height)>Number(row.height))
+ step(2,'Burn confirmed in ARQ block '+native.height+'. Waiting for the reserve payout.')
+ const paid=await wait(()=>read('/evm/payouts/'+burn+'.json'))
+ check(getAddress(paid.recipient)===addr&&String(paid.units)===job.n&&/^0x[0-9a-f]{64}$/i.test(paid.hash))
+ job.paid=paid.hash
+ check(await rh('eth_chainId')===RH)
+ const receipt=await wait(()=>rh('eth_getTransactionReceipt',[job.paid]))
+ verifyRH(receipt,job)
+ check((await rh('eth_getBlockByNumber',[receipt.blockNumber,false]))?.hash===receipt.blockHash,'Robinhood block changed. Recheck the payout.')
+ $('payout').textContent='Robinhood · '+job.paid
+ step(3,fmt(n)+' GH0ST delivered to '+addr+' in Robinhood block '+Number(receipt.blockNumber)+'.')
+ if(localStorage.getItem(returnKey(addr))===hash)localStorage.removeItem(returnKey(addr))
+ $('resume').hidden=true
+ await refresh(addr)
+}
+action('resume',addr=>follow(addr,$('tx').textContent))
+action('withdraw',async addr=>{
+ const n=quote()
+ if(!n)return
+ check(!localStorage.getItem(returnKey(addr)),'Check the previous return before signing again.')
+ say('Checking the EVM account, relayer and Robinhood reserve…')
+ await network(EVM,addr)
+ const [config,balance,code,id,rhCode,contract,capacity,relay,nonce,tip]=await Promise.all([
+  arq('arq_bridgeConfig'),refresh(addr),arq('eth_getCode',[addr,'latest']),
+  rh('eth_chainId'),rh('eth_getCode',[addr,'latest']),rh('eth_getCode',[box,'latest']),
+  rh('eth_call',[{to:box,data:abi.encodeFunctionData('available',[])},'latest']),
+  read('/evm/payouts/status.json'),arq('eth_getTransactionCount',[addr,'pending']),arq('eth_blockNumber')
+ ])
+ check(config?.returnV1&&!config.busy,'Return route busy. Try again after the next block.')
+ check(id===RH&&code==='0x'&&rhCode==='0x'&&!$('return').hidden,'Only standard same-address accounts can return through Rabby.')
+ check(keccak256(contract)===escrowHash&&BigInt(capacity)>=n*fee,'Check the Robinhood reserve.')
+ check(Math.abs(Date.now()-relay.at)<60000&&Math.abs(Number(tip)-relay.height)<10,'Reserve relayer is behind.')
+ check(balance>=(n+totalFee)*fee,'Insufficient balance.')
+ const intent=makeReturn(addr,BigInt(nonce),n)
+ check(BigInt(await arq('eth_estimateGas',[{...intent.tx,from:addr}]))===gas,'Gas estimate changed.')
+ check(quote()===n,'Amount changed. Review again.')
+ say('Review '+fmt(n+burnFee)+' wGH0ST to the return gateway in Rabby. You receive '+fmt(n)+' GH0ST at '+addr+'.')
+ const hash=await submit(EVM,addr,intent.tx,gas*fee,BigInt(nonce))
+ localStorage.setItem(returnKey(addr),hash)
+ await follow(addr,hash,intent.burn)
+})

@@ -14,4 +14,4 @@ const policy=fs.readFileSync(headers,'utf8')
 if(!policy.includes("script-src 'sha384-"))throw Error('Missing GH0ST dashboard CSP')
 fs.writeFileSync(headers,policy.replace('script-src ', "script-src '"+sri+"' "))
 const host='https://vmi3773799.contaboserver.net'
-fs.appendFileSync(path.join(root,'_redirects'),'\n/evm/rpc https://rpc.arq.fyi/ 200!\n/evm/blocks/:id '+host+'/v1/blocks/:id 200!\n/evm/credits/:file '+host+'/bridge/credits/:file 200!\n')
+fs.appendFileSync(path.join(root,'_redirects'),'\n/evm/rpc https://rpc.arq.fyi/ 200!\n/evm/blocks/:id '+host+'/v1/blocks/:id 200!\n/evm/rh https://rpc.mainnet.chain.robinhood.com/ 200!\n/evm/payouts/:file '+host+'/bridge/payouts/:file 200!\n/evm/transactions/:id '+host+'/v1/transactions/:id 200!\n/evm/credits/:file '+host+'/bridge/credits/:file 200!\n')

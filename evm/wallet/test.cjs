@@ -16,9 +16,12 @@ async function run(){
  page.on('response',r=>{if(r.status()>=400)console.log(r.url(),r.status())})
  page.setDefaultTimeout(24000)
  const requests=[]
+ let allowed=false
  await page.exposeFunction('testProvider',async (id,method,params)=>{
   if(method==='eth_requestAccounts'||method==='eth_accounts')return [who]
   if(method==='eth_sendTransaction'){requests.push(params[0]);return 'stop'}
+  if(method==='eth_call'&&params[0].data.startsWith('0xdd62ed3e'))return '0x'+(allowed?10n**18n:0n).toString(16).padStart(64,'0')
+  if(method==='eth_estimateGas'&&params[0].to.toLowerCase()===box)return '0x20000'
   assert.ok(['eth_chainId','eth_getCode','eth_getBlockByNumber','eth_call','eth_getTransactionCount','eth_estimateGas','eth_gasPrice'].includes(method))
   const r=await page.request.post(id==='0x1237'?rh:arq,{data:{method,params,id:1,jsonrpc:'2.0'}})
   const j=await r.json()
@@ -37,22 +40,32 @@ async function run(){
  try{
  await page.click('#connect',{timeout:9000})
  await page.click('#switch')
- await page.waitForSelector('#fund[open]')
+ await page.waitForFunction(()=>!document.querySelector('#switch').disabled)
+ if(!await page.locator('#fund').evaluate(e=>e.open))await page.click('#fund summary')
+ await page.click('#approve')
+ await page.waitForFunction(()=>!document.querySelector('#approve').disabled)
+ const approval=requests.pop()
+ assert.equal(approval.to.toLowerCase(),'0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559')
+ const [target,requested]=new Interface(['function approve(address,uint256)']).decodeFunctionData('approve',approval.data)
+ assert.equal(target.toLowerCase(),box)
+ assert.equal(requested,10n**18n)
+ assert.ok(BigInt(approval.gas)*BigInt(approval.gasPrice)<=10000000000000n)
+ allowed=true
  await page.click('#deposit')
- await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Check your wallet activity'))
+ await page.waitForFunction(()=>!document.querySelector('#deposit').disabled)
  assert.equal(requests.length,1)
  const tx=requests[0]
  assert.equal(tx.to.toLowerCase(),box)
  assert.equal(tx.from,who)
  assert.equal(tx.chainId,'0x1237')
- assert.ok(BigInt(tx.gas)*BigInt(tx.gasPrice)<=50000000000000n)
+ assert.ok(BigInt(tx.gas)*BigInt(tx.gasPrice)<=40000000000000n)
  const [v,d]=new Interface(['function deposit(uint256,bytes32)']).decodeFunctionData('deposit',tx.data)
  assert.equal(v,10n**18n)
  assert.equal(d,'0x4152512d45564d2d30303031'+who.slice(2).toLowerCase())
- console.log('Deposit request validated. No signature requested from a real wallet.')
+ console.log('Approval and deposit requests validated with simulated allowance and deposit gas. No signature requested from a real wallet.')
  await page.route('**/evm/rpc',async route=>{
   const q=route.request().postDataJSON()
-  // The live account is unfunded. The snapshot test covers the real
+  // The snapshot test covers the real
   // value transfer, while here we exercise the exact request and fee cap.
   if(q.method==='eth_estimateGas'){
    assert.equal(BigInt(q.params[0].value),10n**16n)
@@ -61,7 +74,7 @@ async function run(){
   if(q.method!=='eth_getBalance')return route.continue()
   return route.fulfill({json:{id:q.id,jsonrpc:'2.0',result:'0xde0b6b3a7640000'}})
  })
- await page.click('#send summary')
+ if(!await page.locator('#send').evaluate(e=>e.open))await page.click('#send summary')
  await page.click('#transfer')
  await page.waitForFunction(()=>!document.querySelector('#transfer').disabled)
  assert.equal(requests.length,2)

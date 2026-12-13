@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10100f">
+<title>ARQ Explorer · Live block monitor</title>
+<link rel="icon" href="./assets/arq-icon.png">
+<link rel="preload" href="./assets/ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./motion.css">
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner">
+  <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="32" height="32" alt=""><b>ARQ</b><span>Explorer</span></a>
+  <nav class="mast-tools" aria-label="Explorer tools"><a class="mast-link docs-link" href="https://docs.arq.fyi/">Docs <span aria-hidden="true">↗</span></a>
+  <a class="mast-link docs-link" href="https://wallet.arq.fyi/">Wallet ↗</a><form id="search-form" role="search"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.3"/><path d="m15 15 5 5"/></svg><input id="search-input" aria-label="Search by block height, transaction ID, native address or EVM address" placeholder="Height, ARQ ID or EVM 0x…" spellcheck="false" autocomplete="off" required><button type="submit" aria-label="Submit search">↵</button><p id="search-message" role="status" hidden></p></form></nav>
+</div></header>
+<main class="wrap">
+<section id="detail" hidden></section>
+<div id="dashboard">
+<div class="section-head"><div><p class="eyebrow"><i class="matrix-mark" aria-hidden="true"></i> ARQ NETWORK</p><h1>Block monitor</h1></div><span id="connection" role="status" data-state="connecting">Connecting</span></div>
+<section class="instrument" aria-label="Confirmed block stream">
+  <div class="readouts">
+    <div class="main-readout"><p class="label">Confirmed height</p><div class="height"><span aria-hidden="true">#</span><a id="tip">—</a></div></div>
+    <dl><div><dt>Since last block</dt><dd id="elapsed">—</dd></div><div><dt>Block target</dt><dd id="target">—</dd></div></dl>
+  </div>
+  <section class="chamber" aria-label="Block formation visualization">
+    <div class="chamber-visual"><canvas id="lattice" aria-hidden="true"></canvas></div>
+    <div class="chamber-info"><p class="label">Block formation</p><strong id="formation-state">Waiting for RPC</strong>
+    <div class="chamber-record"><p class="label">Validator signatures</p><p id="proof-line" role="status">No block received yet.</p><div id="seat-lights" class="seat-lights" aria-label="Reported validator seats"></div></div></div>
+    <div class="chamber-foot"><span>GH0ST / LIVE RPC</span><button id="motion-toggle" type="button">Pause motion</button></div>
+  </section>
+  <section class="payload" aria-labelledby="payload-title">
+    <div class="payload-head"><div><p class="label">Latest block</p><h2 id="payload-title">Transactions</h2></div><label class="payload-hold"><input id="payload-hold" type="checkbox" disabled> Hold this payload</label></div>
+    <div id="payload-content"><p class="payload-note">Waiting for a confirmed block.</p></div>
+  </section>
+  <div class="display"><div class="strip-head"><span>Confirmation stream</span><span>Oldest <i aria-hidden="true"></i> Newest</span></div>
+    <div class="scope"><div id="strip" aria-label="Recent confirmed blocks"></div><div id="slot" aria-label="Waiting for the next confirmed block"><svg viewBox="0 0 60 32" aria-hidden="true"><rect width="60" height="32" fill="url(#idle-grid)"/><path class="scanner" d="M4 3V29"/></svg><span>Next</span></div></div>
+    <div class="legend"><span><i class="key empty"></i>Empty</span><span><i class="key filled"></i>Contains transactions</span></div>
+  </div>
+</section>
+<section class="feed" aria-labelledby="feed-title"><div class="feed-head"><div><p class="eyebrow">BLOCK HISTORY</p><h2 id="feed-title">Recent blocks</h2></div><button id="pause" type="button" aria-pressed="false" disabled><span class="pause-icon" aria-hidden="true"></span><span id="pause-label">Pause feed</span></button></div>
+<div class="table-wrap" role="region" aria-label="Recent blocks, scroll horizontally for additional columns" tabindex="0"><table><thead><tr><th scope="col">Height</th><th scope="col">Local time</th><th scope="col">Interval</th><th scope="col">Tx count</th><th scope="col">Action</th><th scope="col">Fee</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty-feed" class="empty-feed">Waiting for confirmed blocks…</p></section>
+<footer>ARQ Explorer <span>GH0ST</span></footer></div>
+</main>
+<svg class="resources" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="idle-grid" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".85" fill="#493b2a"/></pattern><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.12" fill="currentColor"/></pattern></defs></svg>
+<script type="module" src="./app.js"></script><script type="module" src="./details.js"></script>
+</body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>How blocks work · ARQ Explorer</title>
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="./walkthrough.css">
+<link rel="stylesheet" href="../formation-wallet.css"></head>
+<body>
+<header class="mast"><div class="wrap mast-inner">
+  <a class="brand" href="https://explorer.arq.fyi/" aria-label="ARQ Explorer home"><img src="/assets/arq-icon.png" width="32" height="32" alt=""><b>ARQ</b><span>Explorer</span></a>
+  <a class="mast-link" href="/">← Protocol documentation</a>
+</div></header>
+<main class="wrap docs">
+  <div class="docs-intro"><p class="eyebrow"><i class="matrix-mark" aria-hidden="true"></i> GH0ST / FIELD GUIDE</p>
+  <h1>From particles <em>to payload.</em></h1><p>Follow an ARQ block from the target interval to the records you can inspect in the explorer.</p></div>
+  <section class="demo" aria-labelledby="demo-title">
+    <div class="demo-top"><h2 id="demo-title">Block walkthrough</h2><span class="demo-badge">INTERACTIVE DEMO</span></div>
+    <div class="demo-grid">
+      <div class="chamber-visual demo-visual" aria-hidden="true">
+        <div class="demo-scene" data-scene="0"><canvas class="demo-lattice"></canvas></div>
+        <div class="demo-scene" data-scene="1" hidden><div class="demo-quorum"><div class="demo-core">RECORD<br>DEMO</div><div class="seat-lights"><span class="seat-light">V0</span><span class="seat-light">V1</span><span class="seat-light">V2</span><span class="seat-light">V3</span></div></div></div>
+        <div class="demo-scene" data-scene="2" hidden><div class="demo-pair"><div>ML-DSA-87<div class="demo-dots square"></div>LATTICE</div><div>SLH-DSA<div class="demo-dots tree"></div>HASH TREE</div></div></div>
+        <div class="demo-scene" data-scene="3" hidden><div class="demo-records"><span>Sample A · 1 ARQ</span><span>Sample B · 2 ARQ</span></div></div>
+        <div class="demo-scene" data-scene="4" hidden><div class="demo-meter"><span>EXAMPLE BLOCK FEE</span><strong>0.000011546 ARQ</strong><div class="demo-meter-track"><i></i></div><span>DISPLAYED SEPARATELY FROM AMOUNT</span></div></div>
+        <div class="demo-scene" data-scene="5" hidden><div class="demo-records inspect"><span>Block record → Reported seats</span><span>Transaction ID → Individual record</span><span>Evidence links → RPC files</span></div></div>
+      </div>
+      <div class="demo-copy" id="demo-copy">
+        <article data-step="0"><p class="eyebrow">01 / FORMATION</p><h3>Dots settle into a cube</h3><p>ARQ targets one block every five seconds. Watch the dots fill the cube as validators check the proposal. The explorer advances the height once it receives the confirmed block.</p></article>
+        <article data-step="1"><p class="eyebrow">02 / RECORDED QUORUM</p><h3>See which seats signed</h3><p>A quorum is the set of validator votes needed to confirm a block. The live monitor lights only the signing seats listed in the RPC record after the cube lands. ARQ requires three of its four seats. This example lights V0, V2 and V3 in display order.</p></article>
+        <article data-step="2"><p class="eyebrow">03 / CATEGORY 5</p><h3>Two signature families</h3><p>ML-DSA-87 is a module-lattice-based signature parameter set in NIST security Category 5. ARQ pairs each ML-DSA-87 signature with SLH-DSA-SHAKE-256s, a stateless hash-based signature. Both must verify for the seat’s vote to count.</p><p><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204: ML-DSA</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205: SLH-DSA</a></p></article>
+        <article data-step="3"><p class="eyebrow">04 / PAYLOAD</p><h3>Open the block</h3><p>Select a transaction ID to read its amount, sender and recipient. Empty blocks have no transaction rows. Select “Hold this payload” to inspect a block while the feed advances.</p></article>
+        <article data-step="4"><p class="eyebrow">05 / FEES</p><h3>Amount and fee are different</h3><p>One base unit equals 0.000000001 ARQ. The sender pays the transfer fee. Read the unit next to each value. The block fee and any individual fee are shown as reported; a block-level fee is not assigned to each transaction.</p></article>
+        <article data-step="5"><p class="eyebrow">06 / INSPECTION</p><h3>Follow the record</h3><p>In the <a href="https://explorer.arq.fyi/">live monitor</a>, choose a block height or a transaction ID. Block details show state and reported validator evidence, with links to RPC files where available. The explorer does not independently verify signatures. Demo records are not queries or proof artifacts.</p></article>
+      </div>
+    </div>
+    <div class="demo-bottom" id="demo-bottom" hidden>
+      <progress id="demo-progress" max="1" value="0" aria-label="Current walkthrough step progress"></progress>
+      <div class="demo-controls"><button id="demo-play" type="button">Play walkthrough</button><button id="demo-replay" type="button">Replay from start</button><button id="demo-prev" type="button">Previous step</button><button id="demo-next" type="button">Next step</button><span id="demo-step" role="status">Step 1 of 6</span></div>
+    </div>
+  </section>
+  <footer><a href="https://arq.fyi/">ARQ home ↗</a><a href="https://explorer.arq.fyi/">Open explorer ↗</a></footer>
+</main>
+<script type="module" src="./walkthrough.js"></script>
+</body>
+</html>

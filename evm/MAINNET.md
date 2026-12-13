@@ -27,7 +27,17 @@ The fast reserve credits the 32-byte ARQ recipient formed by ASCII `ARQ-EVM-0001
 
 Funding is for directly controlled accounts only. Verify the full deposit destination and escrow in Rabby. The Robinhood side charges ETH. The credit service checks ten successor blocks and designated provider agreement. A deeper upstream reorganization remains a risk. Never assume that a deployed smart wallet has the same owner on another chain.
 
-A value transfer to 0x41525101000000000000000000000000000000ff with the full 32-byte registered native account ID as calldata credits that ARQ account. This is an internal balance move. A Robinhood withdrawal still requires a separate native burn and bridge settlement.
+A value transfer to 0x41525101000000000000000000000000000000ff with the full 32-byte registered native account ID as calldata credits that ARQ account. This is an internal balance move. For the same-address Robinhood route, use the [hosted wallet](https://wallet.arq.fyi/evm/#return) or [bridge](https://bridge.arq.fyi/evm/#return).
+
+## Returning to the same address
+
+The top-level gateway at `0x41525101000000000000000000000000000000fc` requires an exact 7,248-byte payload. The ASCII header `ARQ1` precedes canonical standard base64 of the ML-DSA-65 public key (1,952 bytes) and signed WrappedBurn envelope (3,481 bytes). The envelope names the fast reserve escrow. Its sender is the ARQ EVM mapping of the caller, recipient is the same 20 bytes as the caller, and nonce matches the signed EVM nonce. The one-use key alone has no spending authority. The owner signs the full payload under the existing standard or protected policy. Do not send a simple transfer to this address.
+
+EVM gas is exactly 136,968 units. The call value is the return amount plus 5,981 native gas units multiplied by 10^9. Validators persist the exact authorization in the state root. Only one return can await its burn. The producer submits the native envelope under the existing lock, including after restart. The burn consumes the pending authorization and escrowed value, accounts for fees and reduces supply. A second certificate authorizes the reserve payout process. The relayer can be delayed. An advance requires reserve liquidity and is distinct from later settlement.
+
+Run `NODE_PATH=$PWD/evm/node_modules ops/rabby/node_modules/.bin/esbuild evm/return-fixtures.mjs --bundle --platform=node --format=esm --outfile=/tmp/arq-return-test.mjs` in a development checkout. Use a fresh temporary folder for ARQ_TEST_VECTORS, then `node /tmp/arq-return-test.mjs "$ARQ_TEST_VECTORS"`. Set ARQ_TEST_SNAPSHOT to a copy of the public snapshot directory from height 54972 or later and run `cargo test --locked --release -p arq-state --features evm-mainnet --lib return_roundtrip -- --ignored`. This test uses disposable addresses and no mainnet broadcast.
+
+The hosted standard-account route checks code on both chains and rejects contracts. Its receiver is always the connected address. On the funding path, approval is a separate exact-amount request when allowance is zero. The approval and deposit must each be reviewed. The relay monitors committed native burns independently of the tab.
 
 ## Implementation bounds
 

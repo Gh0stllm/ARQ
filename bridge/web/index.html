@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0b">
+<title>GH0ST Bridge · Robinhood ↔ ARQ</title>
+<link rel="icon" href="/assets/gh0st-mark.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/" aria-label="GH0ST Bridge"><img src="/assets/gh0st-mark.svg" alt="">GH0ST<span>Bridge</span></a>
+  <div class="tabs" role="tablist" aria-label="Bridge views">
+    <button id="moveTab" role="tab" aria-controls="bridgeView" aria-selected="true"><svg viewBox="0 0 20 20"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>Bridge</button>
+    <button id="storyTab" role="tab" aria-controls="story" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20"><path d="M8 4Q8 11 1 11Q8 11 8 18Q8 11 15 11Q8 11 8 4ZM15 1v6m-3-3h6"/></svg>What’s happening?</button>
+  </div>
+  <nav><button id="history"><svg viewBox="0 0 20 20"><path d="M3 7a7.5 7.5 0 1 1 0 6M2 3v5h5m3-3v5l3 2"/></svg>Activity</button><button id="connect" class="border">Connect wallet</button></nav>
+</header>
+<main>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div id="bridgeView" role="tabpanel" aria-labelledby="moveTab">
+  <section class="card">
+    <div class="heading"><h1>Bridge</h1><div class="live" id="live" role="status">Checking route</div></div>
+    <div id="form">
+      <nav class="evm-routes" aria-label="Choose account type"><strong>Native ARQ</strong><a href="/evm/#fund">Fund Rabby ↗</a><a href="/evm/#return">EVM return ↗</a></nav>
+      <div class="panel">
+        <div class="row"><span>From</span><strong class="network" id="from"></strong></div>
+        <div class="row amount"><input id="amount" maxlength="40" placeholder="0.00" inputmode="decimal" autocomplete="off" aria-label="Amount to send"><strong class="token"><img src="/assets/gh0st-mark.svg" alt=""><span id="token">GH0ST</span></strong></div>
+        <div class="row small"><span id="balance">Balance —</span><button id="max" disabled>MAX</button></div>
+      </div>
+      <div class="swap"><button id="reverse" aria-label="Reverse bridge direction" title="Reverse direction"><svg viewBox="0 0 22 22"><path d="M7 18V4L3 8M15 4v14l4-4"/></svg></button></div>
+      <div class="panel">
+        <div class="row"><span>To</span><strong class="network" id="to"></strong></div>
+        <div class="row amount"><output id="output">0.00</output><strong class="token"><img src="/assets/gh0st-mark.svg" alt=""><span id="outToken">wGH0ST</span></strong></div>
+        <div class="small" id="rate">1 GH0ST = 1 wGH0ST</div>
+      </div>
+      <div class="address">
+        <div class="row"><label for="arq" id="addressLabel">ARQ recipient</label><button id="signer" type="button">Connect ARQ wallet</button></div>
+        <input id="arq" spellcheck="false" autocomplete="off" placeholder="64-character ARQ address" maxlength="66">
+        <div id="walletLine" hidden></div>
+      </div>
+      <div class="row terms"><span>Network fee</span><span id="fee">ETH on Robinhood</span></div>
+      <button id="submit" class="primary">Connect wallet</button>
+      <p id="notice" role="status"></p>
+    </div>
+    <section id="track" hidden>
+      <div id="summary"></div>
+      <div class="small" id="elapsed"></div>
+      <ol id="progress"></ol>
+      <p id="message" role="status"></p>
+      <div id="links"></div>
+      <button class="primary" id="next" hidden></button>
+      <button class="secondary" id="back">Back to bridge</button>
+    </section>
+  </section>
+  <div class="under"><button id="how"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-8v.3"/></svg>Route details</button><button id="proof"><svg viewBox="0 0 20 20"><path d="M10 2l7 3v5q0 5-7 8-7-3-7-8V5Z M7 10l2 2 4-4"/></svg>Category 5 signatures</button></div>
+  </div>
+  <section id="story" class="card" role="tabpanel" aria-labelledby="storyTab" hidden>
+    <div class="row storyhead"><h1>What’s happening?</h1><button id="storyClose" aria-label="Return to bridge">×</button></div>
+    <div class="routes" aria-label="Choose direction"><button id="inward" aria-pressed="true">Robinhood → ARQ</button><button id="outward" aria-pressed="false">ARQ → Robinhood</button></div>
+    <button id="follow" hidden></button>
+    <div class="theatre"><canvas id="diagram" aria-hidden="true"></canvas>
+      <div class="row frame"><span id="part"></span><button id="auto" aria-label="Pause walkthrough"></button></div>
+    </div>
+    <div id="chapters" aria-label="Walkthrough steps"></div>
+    <div class="words"><h2 id="topic"></h2><p id="narrative"></p></div>
+    <div id="quorum" hidden>
+      <div class="row"><span>Try the quorum rule</span><span id="quorumStatus" role="status"></span></div>
+      <div class="row" id="seats" role="group" aria-label="Toggle simulated validators"></div>
+    </div>
+    <details id="more"><summary>Under the hood</summary><p id="technical"></p></details>
+    <div class="row movieButtons"><button id="prev" class="secondary">← Back</button><button id="forward" class="primary">Next →</button></div>
+  </section>
+</main>
+<footer>
+ <div class="footLinks"><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener"><span id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="height">ARQ explorer</span> ↗</a></div>
+ <button id="motion" aria-label="Pause animations" title="Pause animations"></button>
+ <div class="footLinks"><a href="https://docs.arq.fyi/" target="_blank" rel="noopener">Docs ↗</a><a href="https://wallet.arq.fyi/" target="_blank" rel="noopener">Wallet ↗</a><a href="/gl3/">Legacy GL3 ↗</a></div>
+</footer>
+<dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="content"></div></dialog>
+
+</body></html>
