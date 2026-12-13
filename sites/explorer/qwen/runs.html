@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Qwen runs · ARQ Explorer</title>
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="runs.css">
+<script type="module" src="runs.js"></script>
+</head>
+<body>
+<header><a href="/"><img src="/assets/arq-icon.png" height="32" width="32" alt="">ARQ <span>Explorer</span></a><a href="/qwen/">Receipt checker ↗</a></header>
+<main>
+<nav><a href="/qwen/runs.html">Latest run</a><a href="#model">Model</a><a href="https://qwen.arq.fyi/public.html">Ask on-chain ↗</a></nav>
+<p class="label">QWEN3 &nbsp; / &nbsp; 1.7B &nbsp; / &nbsp; MAINNET</p>
+<h1>On-chain inference</h1>
+<p>Each block below records the next token IDs computed by the validators. Open a block to inspect its payments, state root and finality certificate.</p>
+<section>
+<div id="status" role="status">Reading mainnet…</div>
+<div id="strip" aria-hidden="true"></div>
+<a id="request"></a>
+<div id="steps"></div>
+<p id="caption">The chat displays text up to the first end marker. All generated IDs, including those after that marker, remain public.</p>
+</section>
+<section id="model">
+<div class="label">MODEL ARCHIVE &nbsp; / &nbsp; 1,107,409,472 BYTES</div>
+<h2>34 signed blocks</h2>
+<p>Each tile links to one part of the Qwen model in ARQ history. The full image has this SHA-256 digest.</p>
+<code id="digest"></code>
+<div id="parts"></div>
+</section>
+<footer>This page reads the explorer’s block index. To check the signatures independently, use the <a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm/ops/qwen/execution">verification tools ↗</a></footer>
+</main></body></html>

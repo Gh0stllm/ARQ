@@ -1,4 +1,4 @@
-// Replay two historical heights in the browser. No transactions are submitted.
+// Replay historical heights in the browser. No transactions are submitted.
 // Set ARQ_EXPLORER to a preview origin to test a draft.
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
@@ -6,7 +6,7 @@ const base=process.env.ARQ_EXPLORER || 'https://explorer.arq.fyi'
 async function main(){
   const browser=await chromium.launch({channel:'chrome',headless:true})
   try{
-    for(const [height,kind] of [[61486,'gpt2'],[61228,'qwen']]){
+    for(const [height,kind] of [[61486,'gpt2'],[61228,'qwen'],[62214,'qwen'],[62128,'qwen']]){
       const page=await browser.newPage({reducedMotion:'no-preference'})
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
@@ -45,6 +45,8 @@ async function main(){
       assert.ok(await canvas()!==frame)
       tip=height
       await phase('Confirmed')
+      if(height===62214)assert.match(await page.textContent('#ai-signal'),/Qwen inference/)
+      if(height===62128)assert.match(await page.textContent('#ai-signal'),/Qwen model/)
       await page.waitForSelector('#seat-lights .lit:nth-child(4)')
       assert.equal(await page.textContent('#tip'),String(height))
       console.log(kind,height,await page.textContent('#ai-signal'))

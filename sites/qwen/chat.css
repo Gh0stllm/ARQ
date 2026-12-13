@@ -152,3 +152,7 @@ dialog a{color:var(--gold)}
 .inclusion:hover{border-color:currentColor}
 @keyframes arq-receipt{to{opacity:.25;transform:scale(.65)}}
 @media(prefers-reduced-motion:reduce){.inclusion::before{animation:none}}
+.chainMode{border:1px solid #644e32;border-radius:30px;font:12px Plex,monospace;padding:7px 11px;color:#ffc065;text-decoration:none;white-space:nowrap}
+.chainMode:hover{background:#352613}
+@media(max-width:620px){header #network,#model span{display:none}.chainMode{font-size:11px;padding:6px 8px}}
+@media(max-width:390px){#health .lights{display:none}}

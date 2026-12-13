@@ -227,6 +227,20 @@ function renderBlock(view,b,signal) {
       if (!records.length || (count!==null && records.length<count)) field(items,'Availability','Individual transaction records missing from the RPC response.');
     }
   }
+  const execution=b.qwen_execution
+  if(execution && isId(execution.model)){
+    const q=group(view,execution.kind==='archive'?'Qwen · Model archive':'Qwen · On-chain inference')
+    field(q,'Model SHA-256',identifier(execution.model,'model digest'))
+    if(execution.kind==='archive'){
+      field(q,'Model part',link((execution.part+1)+' / '+execution.parts+' ↗','/qwen/runs.html#model'))
+      field(q,'Part SHA3-256',identifier(execution.sha3,'part digest'))
+    }else if(isId(execution.request)){
+      field(q,'Run',link('Tokens '+(execution.cursor+1)+'–'+(execution.cursor+execution.count)+' ↗','/qwen/runs.html#'+execution.request))
+      field(q,'Request',identifier(execution.request,'signed request'))
+      if(execution.prompt)field(q,'Prompt IDs',execution.prompt.join(' '))
+      field(q,'Output IDs',execution.tokens.join(' '))
+    }
+  }
   if(b.qwen && isId(b.qwen.root)){
     const q=group(view,'Qwen · Receipt batch');
     field(q,'Receipts',String(b.qwen.count));

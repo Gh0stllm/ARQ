@@ -2,9 +2,11 @@
 
 [Live explorer](https://explorer.arq.fyi/) · [GPT-2 run](https://explorer.arq.fyi/#ai/runs/61486) · [Qwen receipt](https://explorer.arq.fyi/qwen/#receipt/9dbdbd86562f3a23338fc27ff73abd1cfd3bed7d3b29293a926713ffad77ddfd)
 
-The dashboard reads the latest 25 records plus one parent for timing. It follows the public RPC while the tab is visible. An unchanged height for 2.5 target intervals switches the live indicator to Delayed. The block gallery lets you preview all 18 activity types without signing or submitting transactions. The motion switch and reduced motion setting stop the particle display.
+The dashboard reads the latest 25 records plus one parent for timing. It follows the public RPC while the tab is visible. An unchanged height for 2.5 target intervals switches the live indicator to Delayed. The block gallery lets you preview the block types without signing or submitting transactions. The motion switch and reduced motion setting stop the particle display.
 
 The current block controls the scene and validator lights. A pending AI signal is used only for the immediately following height. Validator lights reflect the recorded seats on a confirmed block. Download its certificate to check the signatures independently. The [Qwen verifier](qwen/) checks receipt inclusion in the browser.
+
+[Qwen runs](https://explorer.arq.fyi/qwen/runs.html) reads the public execution index. Search for a signed request ID to follow the six on-chain steps. A model block links to its archive part. For the default chat, use the separate receipt checker. The run page displays RPC records and links to the signed blocks. It does not run the model or cryptographically validate the records in the browser.
 
 ## Assets and checks
 

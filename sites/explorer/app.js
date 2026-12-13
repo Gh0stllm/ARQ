@@ -52,7 +52,7 @@ function tiles(){
       if(parseInt(id[5*Math.floor(i/5)+Math.min(col,4-col)],16)>6||i===12)dot.className='ink'
       icon.append(dot)
     }
-    a.append(icon,node('b','#'+b.height),node('small',kindOf(b)==='qwen'?'Qwen':kindOf(b)==='gpt2-inference'?'GPT-2':(n??'—')+' tx'))
+    a.append(icon,node('b','#'+b.height),node('small',kindOf(b).startsWith('qwen')?'Qwen':kindOf(b)==='gpt2-inference'?'GPT-2':(n??'—')+' tx'))
     strip.append(a)
   }
 }
@@ -61,7 +61,7 @@ function recent(){
   const old=new Map([...container.children].map(n=>[+n.dataset.height,n]))
   const items=snapshot.slice(-25).filter(b=>{
     const k=kindOf(b)
-    return filter==='all'||types[k][2]===filter||filter==='payment'&&k==='qwen'
+    return filter==='all'||types[k][2]===filter||filter==='payment'&&k.startsWith('qwen')
   })
   const keep=new Set(items.map(b=>b.height))
   for(const [height,n] of old)if(!keep.has(height))n.remove()
@@ -97,6 +97,8 @@ function payload(){
   if(!records.length)panel.append(node('p',transactionCount(tip)===0?'No transactions':'Open block for details'))
   if(transactionCount(tip)>3)panel.append(link('#block/'+tip.height,'All '+transactionCount(tip)+' transactions ↗','more'))
   if(tip.action==='gpt2-inference')panel.append(link('#ai/runs/'+tip.height,'Inspect GPT-2 run ↗','more'))
+  const step=tip.qwen_execution
+  if(step&&isTransactionId(step.request))panel.append(link('/qwen/runs.html#'+step.request,'Qwen · '+(step.cursor+step.count)+' tokens ↗','more'))
   const root=tip.qwen?.receipts?.[0]
   if(isTransactionId(root))panel.append(link('/qwen/#receipt/'+root,'View receipt ↗','more'))
 }
@@ -196,6 +198,8 @@ $('search-form').addEventListener('submit',async event=>{
   if(!/^[0-9a-f]{64}$/.test(query)){notice('Enter a block height, a native ID, or a 0x EVM address or hash.');return;}
   const controller=new AbortController();controller.startURL=location.href;lookup=controller;notice('Looking up identifier…');
   try{
+    const step=await rpc('/inference/'+query+'-0',controller.signal).catch(()=>null)
+    if(step?.request===query&&!controller.signal.aborted){location.href='/qwen/runs.html#'+query;return}
     const proof=await rpc('/qwen/'+query,controller.signal)
     if(proof.receipt===query&&!controller.signal.aborted){location.href='/qwen/#receipt/'+query;return}
   }catch{if(controller.signal.aborted)return}

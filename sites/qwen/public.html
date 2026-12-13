@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>On-chain Qwen · ARQ</title>
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="/public.css">
+<script type="module" src="/public.js"></script>
+</head>
+<body>
+<header><a href="/"><img alt="" width="32" height="32" src="/assets/arq-icon.png">Qwen <span>/ 1.7B</span></a><a href="/">← Regular chat</a></header>
+<main>
+<div class="eyebrow"><i></i> ARQ MAINNET &nbsp; / &nbsp; PUBLIC MODE</div>
+<h1>Ask <em>on-chain.</em></h1>
+<p>Four validators run Qwen in steps of 20 tokens. Your question starts a fresh run. Your other chats stay separate.</p>
+<form autocomplete="off">
+<label for="prompt">Public question</label>
+<textarea id="prompt" rows="3" maxlength="512" placeholder="What makes a number prime?" required></textarea>
+<div class="warning"><strong>Anyone can read this forever.</strong> ARQ permanently records the prompt and answer as token IDs. People can decode them. Leave out names, passwords and personal details.</div>
+<label class="agree"><input id="ok" type="checkbox" required>Publish this question and its answer permanently on ARQ.</label>
+<div class="submit"><span>Sponsored · up to 0.0197 ARQ</span><button disabled>Publish on ARQ ↗</button></div>
+</form>
+<section>
+<div class="submit"><span id="state" role="status">Ready for a public question</span><b id="count">0 / 120</b></div>
+<div id="slots" aria-hidden="true"></div>
+<div id="answer" dir="auto"></div>
+<p id="note">Six blocks per run. The answer stops displaying at the first end marker. The explorer shows all 120 token IDs.</p>
+<a id="run" href="https://explorer.arq.fyi/qwen/runs.html">Explore public runs ↗</a>
+</section>
+</main></body></html>

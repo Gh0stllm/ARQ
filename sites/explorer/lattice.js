@@ -77,6 +77,22 @@ export function createLattice(canvas){
           X=(n-5.5)*.224;Y*=.82+hot*.48;Z*=.78+hot*.36
           alpha=.47+hot*.72;break
         }
+        case 'qwen-step':{
+          const col=Math.round((x+1)*9.5),lane=Math.floor(u*4)
+          const a=lane*TAU/4+t*1.4+col*.28
+          hot=exp(-.7*pow(col-t*4%24+2,2))
+          X=(col-9.5)*.144
+          Y=(.73+.16*y+.3*hot)*cos(a)
+          Z=(.73+.16*z+.3*hot)*sin(a)
+          alpha=.47+hot*.68
+          break
+        }
+        case 'qwen-model':{
+          const slab=Math.round((z+1)*8)
+          hot=exp(-.9*pow(slab-t*3%20+2,2))
+          X*=.9+.27*hot;Y*=.9+.27*hot;Z=(slab-8)*.16
+          break
+        }
         case 'qwen':{
           const b=phase%TAU+t*1.3+y*3+(u>.5?Math.PI:0)
           const blend=.32+.19*sin(y*4+t*2)

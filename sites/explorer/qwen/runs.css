@@ -1,0 +1,36 @@
+@font-face{font-family:Space;src:url(/assets/space-grotesk.ttf);font-display:swap}
+@font-face{font-family:Mono;src:url(/assets/ibm-plex-mono.woff2);font-display:swap}
+:root{color-scheme:dark;background:#090a0b;color:#f7f6f0;--mint:#68f7c3;--edge:#29302f;font:17px/1.5 Space,system-ui,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 90% 0,#10362960,transparent 50%)}
+header,header a,nav,.line{display:flex;align-items:center;gap:12px}
+header,.line{justify-content:space-between}
+header{padding:0 5vw;height:74px;border-bottom:1px solid var(--edge)}
+a{color:var(--mint);text-decoration:none;font-size:15px}a:hover{text-decoration:underline}
+header a:first-child{font-size:20px;font-weight:650;color:inherit}
+header span,p,footer{color:#abb7b6}
+main{width:min(890px,92vw);margin:auto;padding:36px 0 70px}
+nav{gap:18px;flex-wrap:wrap;margin-bottom:48px}
+nav a:last-child{margin-left:auto;color:#ffd296}
+.label,#status,code,#request,#parts a,summary,.line span{font:13px/1.6 Mono,monospace}
+.label,#status{color:var(--mint)}
+h1,h2{letter-spacing:-.06em;margin:.15em 0;line-height:1.12;font-size:clamp(36px,7vw,72px)}
+h2{font-size:34px;margin-top:14px}
+section{background:#101314;border:1px solid var(--edge);border-radius:20px;padding:clamp(15px,3vw,30px);margin:24px 0}
+#strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:20px 0}
+#strip div{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+#strip i{height:9px;border-radius:1px;background:#2e3b39}
+#strip .ok i{background:var(--mint);animation:rise .48s ease-out}
+#strip .ok i:nth-child(3n){animation-duration:.9s}
+#strip .waiting{animation:pulse 1.6s infinite alternate}
+@keyframes rise{from{opacity:.1;transform:translateY(5px)}}
+@keyframes pulse{to{filter:brightness(2.2)}}
+#request,code{display:block;overflow-wrap:anywhere;color:#a4b8b6}
+article{border-top:1px solid var(--edge);padding:16px 0}
+#steps{margin-top:24px}
+.line span,summary{color:#c1cecb}summary{cursor:pointer;margin:10px 0}
+#parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin-top:22px}
+#parts a{border:1px solid #263a50;background:#16212c;color:#a6ceff;padding:10px 0;text-align:center;border-radius:7px}
+#parts a:hover{background:#203349}
+#caption,footer{font-size:14px}
+@media(max-width:520px){header span{display:none}nav{gap:12px}nav a,.line a,.line span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#strip div,#strip .ok i{animation:none}}

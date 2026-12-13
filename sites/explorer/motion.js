@@ -36,10 +36,10 @@ function paint(now){
   const age=now-arrived,progress=still?1:Math.min(1,(now-started)/duration)
   const phase=pending?.kind==='gpt2'?'gpt2':pending?.kind
   const current=phase||kind
-  const signal=$('ai-signal'),isAI=kind==='qwen'||kind==='gpt2-inference'
+  const signal=$('ai-signal'),isAI=kind.startsWith('qwen')||kind==='gpt2-inference'
   signal.hidden=!(phase||isAI&&block&&active&&age<2300)
   if(!signal.hidden){
-    set('ai-signal',(current==='qwen'?'Qwen proof':'GPT-2 inference')+' · #'+(pending?.height||block.height)+(phase?' · Voting':' · Confirmed'))
+    set('ai-signal',(current==='gpt2'?'GPT-2 inference':types[current][0])+' · #'+(pending?.height||block.height)+(phase?' · Voting':' · Confirmed'))
   }
   stage.style.setProperty('--tone',color(current==='gpt2'?'gpt2-inference':current))
   set('formation-state',!block?'Loading history':phase?'':!active?'Last confirmed':age<1050?'Confirmed · #'+block.height:progress<1?'Forming · #'+(block.height+1):'Awaiting block')
@@ -87,7 +87,7 @@ export function gallery(type,record){
   set('example-name',name);set('example-description',description)
   const a=$('example-link')
   const href=record?'#block/'+record.height:({
-    'gpt2-inference':'#ai/runs','gpt2-archive':'#block/59218',qwen:'/qwen/',deploy:'#block/59184'
+    'gpt2-inference':'#ai/runs','gpt2-archive':'#block/59218',qwen:'/qwen/','qwen-step':'/qwen/runs.html','qwen-model':'/qwen/runs.html#model',deploy:'#block/59184'
   })[type]
   a.hidden=!href
   if(href){a.href=href;a.textContent=record?'View block #'+record.height+' ↗':type==='qwen'?'Verify a receipt ↗':type==='gpt2-inference'?'Confirmed runs ↗':'View example ↗'}

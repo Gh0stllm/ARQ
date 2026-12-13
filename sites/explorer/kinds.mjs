@@ -2,6 +2,8 @@
 export const types = {
   'transfer-batch':['Transfer batch','#ffb25f','payment','Multiple signed transfers settle together.'],
   transfer:['Transfer','#ffc276','payment','A native ARQ payment moves between two addresses.'],
+  'qwen-step':['Qwen inference','#68f7c3','ai','Each validator computes the next token IDs from the committed prefix. The block records a step alongside payments.'],
+  'qwen-model':['Qwen model','#96caff','ai','A payment block also carries one of the 34 parts of the model.'],
   qwen:['Qwen proof','#57efce','ai','A Merkle root commits signed answers alongside a native payment.'],
   'gpt2-inference':['GPT-2 inference','#c6a1ff','ai','Validators run twelve transformer layers and commit the generated token IDs.'],
   'gpt2-archive':['GPT-2 weights','#a8b8ff','ai','A batch of contract calls carries pieces of the model.'],
@@ -20,7 +22,7 @@ export const types = {
   empty:['Empty block','#98a9c8','other','Validators advance the ledger with no transactions.'],
   block:['Block','#b0b4c6','other','The ledger records a new block.']
 }
-export const kindOf=b=>b?.qwen?'qwen':Object.hasOwn(types,b?.action)?b.action:'block'
+export const kindOf=b=>b?.qwen_execution?(b.qwen_execution.kind==='archive'?'qwen-model':'qwen-step'):b?.qwen?'qwen':Object.hasOwn(types,b?.action)?b.action:'block'
 export const color=k=>types[k][1]
 export const cat5=b=>b?.profile==='ARQ_CAT5_BLOCK_V1'
 export function feeUnit(b){
