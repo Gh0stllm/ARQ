@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import struct
+import sys
 import subprocess
 import time
 
@@ -144,8 +145,13 @@ assert len(receipts)==28
 evm = json.loads(Path('payments.json').read_bytes())
 nonce,evm_index,anchors = 4,0,0
 schedule = []
-for pair,(kind,n) in enumerate([('native',3),('native',1),('standard',1),('protected',1),
-                                ('native',3),('native',1000),('native',3000),('native',10000)]):
+cases = [('native',3),('native',1),('standard',1),('protected',1),
+         ('native',3),('native',1000),('native',3000),('native',10000)]
+endurance = sys.argv[1:] == ['--endurance']
+if endurance:
+    # Four complete cycles. The starting order swaps for every successive pair.
+    cases += [('native',n) for n in [3,1,2,3,3,2,1,100,500,1000,3000,2,3]*4]
+for pair,(kind,n) in enumerate(cases):
     for anchored in (pair%2==0,pair%2!=0):
         h = 6+len(schedule)
         dest = Path(f'pay{h}')
@@ -193,8 +199,10 @@ for h,kind,n,dest,tx,leaves in schedule:
                       payment_bytes=len(pay),extra=len(body)-len(pay),digest=predicted['tx'],
                       preview_s=checked,commit_s=done-target,deadline=done-target<=5,**info)
     log('block',**records[h])
-    if done-target > 7:
+    if done-target > (5 if endurance else 7):
         raise RuntimeError('staging overrun')
+if endurance:
+    time.sleep(max(0,start+len(schedule)*5-clock()))
 log('timed_end',unix=time.time(),guard=guard())
 # Replay payment-only alternatives against the exact pre-block snapshots off the timed path.
 total = 0

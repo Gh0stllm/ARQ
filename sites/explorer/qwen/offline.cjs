@@ -1,0 +1,21 @@
+// Produce a self-contained local viewer from the default build. No RPC, font,
+// stylesheet or script is loaded from the network.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
+const {execFileSync}=require('node:child_process')
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8')
+const data=(f,mime)=>'data:'+mime+';base64,'+fs.readFileSync(path.join(__dirname,f)).toString('base64')
+execFileSync(process.execPath,[path.join(__dirname,'build.cjs')])
+const js=read('check.js')
+if(/<\/script/i.test(js))throw Error('Unexpected script terminator')
+const hash=crypto.createHash('sha256').update(js).digest('base64')
+const icon=data('../assets/arq-icon.png','image/png')
+const css=read('../style.css').replaceAll('./assets/ibm-plex-mono.woff2',data('../assets/ibm-plex-mono.woff2','font/woff2'))+read('proof.css')
+const html=read('index.html')
+  .replace("script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'",
+           "script-src 'sha256-"+hash+"'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'")
+  .replaceAll('../assets/arq-icon.png',icon)
+  .replace('href="../"','href="https://explorer.arq.fyi/"')
+  .replace(/<link rel="stylesheet"[^>]+>\s*<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
+  .replace('<script defer src="./check.js"></script>',()=>'<script>'+js+'</script>')
+  .replace('ARQ &nbsp; / &nbsp; AI &nbsp; / &nbsp; QWEN 3','ARQ &nbsp; / &nbsp; QWEN 3 &nbsp; / &nbsp; OFFLINE PREVIEW')
+fs.writeFileSync(process.argv[2],html)
