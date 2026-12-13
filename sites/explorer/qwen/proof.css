@@ -34,3 +34,6 @@ dd{margin:0;overflow-wrap:anywhere}
 aside{font-size:13px;margin:22px 0}
 @media(max-width:690px){main{margin-top:34px}.trace{grid-template-columns:1fr}.map{min-height:170px;border-right:0;border-bottom:1px solid var(--border)}dl{grid-template-columns:1fr;gap:3px;padding:20px}dd{margin-bottom:10px}.lookup{align-items:start;flex-direction:column}.buttons{font-size:12px}.pick,button{padding:12px;font-size:12px}.back{font-size:11px}}
 #facts dd{font:13px/1.6 var(--mono);letter-spacing:0}#facts dt{font:11px/1.7 var(--mono)}
+body{font-family:var(--sans)}
+.intro h1{letter-spacing:-.075em}
+.trace{border-radius:14px;overflow:hidden}

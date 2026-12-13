@@ -1,4 +1,6 @@
-import {automatedLabel, payloadRecords, recordedSeats, transactionCount} from './monitor.mjs';
+import {gallery} from './motion.js'
+import {kindOf,types,feeUnit} from './kinds.mjs'
+import {payloadRecords, recordedSeats, transactionCount} from './monitor.mjs';
 
 // Mainnet parameters: docs/launch/wallet-transfer.json; final 32 bytes of
 // genesis/snapshot in docs/launch/certified-blocks-1-2.tar.gz (state/disk.rs).
@@ -168,8 +170,7 @@ function transaction(view,b,standalone) {
   if (b.sender) field(list,'Sender',evmLink(b.sender)||identifier(b.sender,'sender','address'));
   if (b.recipient) field(list,'Recipient',evmLink(b.recipient)||identifier(b.recipient,'recipient','address'));
   if (b.amount!=null) field(list,'Amount',quantity(b.amount,b.asset));
-  field(list,'Automated',automatedLabel(b));
-  field(list,'Fee',quantity(b.fee,b.fee_asset || (b.action==='transfer-batch'?'ARQ':'wGH0ST')));
+  field(list,'Fee',quantity(b.fee,feeUnit(b)));
   if (b.proof_digest) field(list,'Proof digest',identifier(b.proof_digest,'proof digest'));
   if (b.robinhood_recipient) field(list,'Robinhood recipient',b.robinhood_recipient);
   if (b.robinhood_escrow) field(list,'Robinhood escrow',b.robinhood_escrow);
@@ -192,6 +193,15 @@ async function get(path, signal) {
   return response.json();
 }
 function renderBlock(view,b,signal) {
+  const type=kindOf(b)
+  const controls=el('div',null,'detail-tools')
+  const play=el('button','▷  '+types[type][0]+' animation')
+  play.onclick=()=>gallery(type,b)
+  play.style.color=types[type][1]
+  if(b.height>1)controls.append(link('← #'+(b.height-1),'#block/'+(b.height-1)))
+  controls.append(play)
+  if(b.height<Number(document.querySelector('#tip').textContent))controls.append(link('#'+(b.height+1)+' →','#block/'+(b.height+1)))
+  view.append(controls)
   const list=group(view,'Block record');
   const cell=field(list,'Block hash (derived)','Deriving from parent state…');
   // Resolve the optional parent independently: an unavailable parent must not hide the block.
@@ -210,7 +220,7 @@ function renderBlock(view,b,signal) {
   field(list,'Activity',count===null?null:`${count} transaction${count===1?'':'s'}`);
   if (records.length===1 && records[0]===b) transaction(view,b,false);
   else {
-    field(list,'Fee',quantity(b.fee,b.fee_asset || (b.action==='transfer-batch'?'ARQ':'wGH0ST')));
+    field(list,'Fee',quantity(b.fee,feeUnit(b)));
     if (records.length || count!==0) {
       const items=group(view,'Individual transactions');
       for(const record of records) field(items,'Transaction ID',identifier(record.tx,'transaction ID','tx'));

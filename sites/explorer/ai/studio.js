@@ -5,7 +5,7 @@ const link=document.querySelector('.ai-link'), title=document.title;
 const fingerprint='2265cc7a0f4566ea9eed2abe419fbb594c757515a73c88eab582b7081478d4e1';
 let pulse,worker,busy=false,verified=false,continuable=false,seed='',result='',generated=0;
 let replayTimer,run,routeKey,revision=0;
-const heights=new Set([59260]);
+const heights=new Set([59260,61486]);
 const clean=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function endpoint(url){return fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error();return r.json()})}
@@ -181,7 +181,7 @@ function displayRun(d){
   const record=run;
   text('run-prompt',d.prompt);text('run-answer',d.answer);text('run-tokens','');
   text('evidence',record.seats.length+' validator seats · Category 5 · '+(Number(record.fee)/1e9).toFixed(9)+' ARQ');
-  text('run-note','Recorded output · '+record.output.length+' tokens · Publisher call');
+  text('run-note','Recorded output · '+record.output.length+(record.output.length===1?' token':' tokens')+' · Publisher call');
   show('run-tx',true);$('run-tx').href='#tx/'+record.tx;
   const add=i=>token('run-tokens',record.output[i],d.pieces[i]);
   record.output.forEach((_,i)=>add(i));text('scene-value','Block / '+record.height);

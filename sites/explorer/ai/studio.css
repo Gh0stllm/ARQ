@@ -115,3 +115,5 @@
 #ai{scroll-margin-top:140px}
 #ai .ai-tools button:disabled{cursor:wait}
 #run-answer{margin-left:0}
+#ai h1{white-space:normal;margin:8px 0;letter-spacing:-.06em}
+#ai .ai-visual,#ai .studio,#ai .ai-archive{border-radius:13px}

@@ -3,19 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10100f">
-<title>ARQ Explorer · Live block monitor</title>
+<meta name="theme-color" content="#090a0b">
+<meta name="description" content="Watch ARQ blocks form. Inspect native and EVM transactions, validator signatures, Qwen receipts and GPT-2 runs.">
+<title>ARQ Explorer</title>
 <link rel="icon" href="./assets/arq-icon.png">
+<link rel="preload" href="./assets/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./assets/ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./ai/studio.css">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./motion.css">
-<link rel="stylesheet" href="./ai/studio.css">
+<script type="module" src="./app.js"></script>
+<script type="module" src="./details.js"></script>
+<script type="module" src="./ai/studio.js"></script>
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
-  <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="32" height="32" alt=""><b>ARQ</b><span>Explorer</span></a>
-  <nav class="mast-tools" aria-label="Explorer tools"><a class="mast-link ai-link" href="#ai"><i aria-hidden="true"></i>AI</a><a class="mast-link docs-link" href="https://docs.arq.fyi/">Docs <span aria-hidden="true">↗</span></a>
-  <a class="mast-link docs-link" href="https://wallet.arq.fyi/">Wallet ↗</a><form id="search-form" role="search"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.3"/><path d="m15 15 5 5"/></svg><input id="search-input" aria-label="Search by block height, transaction ID, native address or EVM address" placeholder="Height, ARQ ID or EVM 0x…" spellcheck="false" autocomplete="off" required><button type="submit" aria-label="Submit search">↵</button><p id="search-message" role="status" hidden></p></form></nav>
+  <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="34" height="34" alt=""><b>ARQ</b><span>Explorer</span></a>
+  <nav class="primary" aria-label="Explorer">
+    <a class="ai-link" href="#ai">AI studio</a><a href="/qwen/">Qwen proofs</a>
+  </nav>
+  <form id="search-form" role="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 5 5"/></svg>
+    <input id="search-input" aria-label="Search height, transaction, address or receipt" placeholder="Block, transaction, address or receipt" spellcheck="false" autocomplete="off" required>
+    <button type="submit" aria-label="Search">↵</button><p id="search-message" role="status" hidden></p>
+  </form>
+  <details id="apps"><summary aria-label="ARQ links"><i class="grid-icon"></i><span>Apps</span></summary>
+    <nav aria-label="ARQ apps"><a href="https://arq.fyi/">ARQ home</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="https://bridge.arq.fyi/">Bridge</a><a href="https://docs.arq.fyi/">Documentation</a><a href="https://qwen.arq.fyi/">Qwen</a><a href="https://gpt2.arq.fyi/">GPT-2</a><a href="https://mine.arq.fyi/">Mining trial</a><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm">GitHub</a></nav>
+  </details>
 </div></header>
 <main class="wrap">
 <section id="detail" hidden></section>
@@ -25,7 +39,7 @@
     <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
     <div class="ai-nav" aria-label="AI views"><a href="#ai" id="studio-link">Live studio</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
   </div>
-  <div class="proof-shelf"><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
+  <div class="proof-shelf"><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://gpt2.arq.fyi/">GPT-2 studio ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
@@ -72,34 +86,52 @@
     <a href="./ai/LICENSE.txt">GPT-2 license ↗</a></details>
   </section>
 </section>
+
 <div id="dashboard">
-<div class="section-head"><div><p class="eyebrow"><i class="matrix-mark" aria-hidden="true"></i> ARQ NETWORK</p><h1>Block monitor</h1></div><span id="connection" role="status" data-state="connecting">Connecting</span></div>
-<section class="instrument" aria-label="Confirmed block stream">
-  <div class="readouts">
-    <div class="main-readout"><p class="label">Confirmed height</p><div class="height"><span aria-hidden="true">#</span><a id="tip">—</a></div></div>
-    <dl><div><dt>Since last block</dt><dd id="elapsed">—</dd></div><div><dt>Block target</dt><dd id="target">—</dd></div></dl>
+<section id="live-stage" aria-label="Live ARQ mainnet">
+  <div class="readout">
+    <div class="eyebrow"><span id="connection" role="status">Connecting</span> ARQ mainnet</div>
+    <h1><span class="sr-only">Confirmed block </span><span aria-hidden="true">#</span><a id="tip">—</a></h1>
+    <a id="kind-link" class="kind-link"><i></i><span id="block-name">Loading blocks</span> ↗</a>
+    <dl class="metrics">
+      <div><dt>Transactions</dt><dd id="count">—</dd></div>
+      <div><dt>Interval</dt><dd id="delta">—</dd></div>
+      <div><dt>Target</dt><dd id="target">—</dd></div>
+    </dl>
+    <div class="seal"><div id="seat-lights" aria-label="Validator seats"></div>
+    <div><b id="proof-line">Reading votes</b><a id="certificate" hidden>View certificate ↓</a></div></div>
   </div>
-  <section class="chamber" aria-label="Block formation visualization">
-    <div class="chamber-visual"><canvas id="lattice" aria-hidden="true"></canvas></div>
-    <div class="chamber-info"><p class="label">Block formation</p><span id="ai-signal" role="status" hidden></span><strong id="formation-state">Waiting for RPC</strong>
-    <div class="chamber-record"><p class="label">Validator signatures</p><p id="proof-line" role="status">No block received yet.</p><div id="seat-lights" class="seat-lights" aria-label="Reported validator seats"></div></div></div>
-    <div class="chamber-foot"><span>GH0ST / LIVE RPC</span><button id="motion-toggle" type="button">Pause motion</button></div>
-  </section>
-  <div class="proof-shelf"><a href="/qwen/">Qwen · Receipt verifier ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
-  <section class="payload" aria-labelledby="payload-title">
-    <div class="payload-head"><div><p class="label">Latest block</p><h2 id="payload-title">Transactions</h2></div><label class="payload-hold"><input id="payload-hold" type="checkbox" disabled> Hold this payload</label></div>
-    <div id="payload-content"><p class="payload-note">Waiting for a confirmed block.</p></div>
-  </section>
-  <div class="display"><div class="strip-head"><span>Confirmation stream</span><span>Oldest <i aria-hidden="true"></i> Newest</span></div>
-    <div class="scope"><div id="strip" aria-label="Recent confirmed blocks"></div><div id="slot" aria-label="Waiting for the next confirmed block"><svg viewBox="0 0 60 32" aria-hidden="true"><rect width="60" height="32" fill="url(#idle-grid)"/><path class="scanner" d="M4 3V29"/></svg><span>Next</span></div></div>
-    <div class="legend"><span><i class="key empty"></i>Empty</span><span><i class="key filled"></i>Contains transactions</span></div>
+  <div class="visual">
+    <canvas id="lattice" aria-hidden="true"></canvas>
+    <div class="visual-head"><span id="formation-state">Connecting</span><span id="ai-signal" role="status" hidden></span></div>
+    <div class="scale"><i id="sweep"></i></div>
+    <div class="visual-tools"><button id="gallery" type="button"><i>▷</i> Block gallery</button><button id="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion">Ⅱ</button></div>
   </div>
 </section>
-<section class="feed" aria-labelledby="feed-title"><div class="feed-head"><div><p class="eyebrow">BLOCK HISTORY</p><h2 id="feed-title">Recent blocks</h2></div><button id="pause" type="button" aria-pressed="false" disabled><span class="pause-icon" aria-hidden="true"></span><span id="pause-label">Pause feed</span></button></div>
-<div class="table-wrap" role="region" aria-label="Recent blocks, scroll horizontally for additional columns" tabindex="0"><table><thead><tr><th scope="col">Height</th><th scope="col">Local time</th><th scope="col">Interval</th><th scope="col">Tx count</th><th scope="col">Action</th><th scope="col">Fee</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty-feed" class="empty-feed">Waiting for confirmed blocks…</p></section>
-<footer>ARQ Explorer <span>GH0ST</span></footer></div>
+<div class="strip-head"><span class="eyebrow">Block stream</span><span id="age">Latest proposal <b id="elapsed">—</b></span></div>
+<div id="strip" aria-label="Recent confirmed blocks"></div>
+<div class="lower">
+ <section class="feed" aria-label="Recent blocks">
+   <div class="heading"><h2>Recent blocks</h2><select id="filter" aria-label="Filter displayed blocks"><option value="all">All types</option><option value="payment">Transfers</option><option value="ai">AI</option><option value="evm">EVM</option><option value="bridge">Bridge</option><option value="other">Other</option></select><button id="pause" aria-pressed="false" disabled>Pause</button></div>
+   <div id="columns"><span>Height</span><span>Activity</span><span>Txs</span><span>Time</span><span>Fee</span></div>
+   <div id="rows"></div><p id="empty-feed">Waiting for mainnet…</p>
+ </section>
+ <aside>
+  <section class="payload"><div class="heading"><h2>Transactions</h2><button id="hold" aria-pressed="false">Hold</button></div>
+  <div id="payload-content"></div></section>
+  <section class="proof-shelf"><div class="heading"><h2>AI on ARQ</h2></div>
+   <a class="last-qwen" href="/qwen/"><i></i> Qwen receipt verifier ↗</a>
+   <a class="run-link" href="#ai/runs/61486"><i></i> GPT-2 · #61486 ↗</a>
+   <div><a href="https://qwen.arq.fyi/">Ask Qwen ↗</a><a href="#ai">Open studio →</a></div>
+  </section>
+ </aside>
+</div>
+</div>
 </main>
-<svg class="resources" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="idle-grid" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".85" fill="#493b2a"/></pattern><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.12" fill="currentColor"/></pattern></defs></svg>
-<script type="module" src="./app.js"></script><script type="module" src="./details.js"></script>
-<script type="module" src="./ai/studio.js"></script>
+<footer class="wrap"><a href="https://arq.fyi/">ARQ ↗</a><a href="https://docs.arq.fyi/">Docs</a><a href="https://bridge.arq.fyi/">Bridge</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="/v1/status">RPC status</a><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm">GitHub ↗</a></footer>
+<dialog id="catalog" aria-labelledby="catalog-title">
+ <div class="heading"><h2 id="catalog-title">Block gallery</h2><button id="close" aria-label="Close gallery">×</button></div>
+ <div class="showroom"><canvas id="demo" aria-hidden="true"></canvas><div class="caption"><span class="eyebrow">Animation preview</span><h3 id="example-name"></h3><p id="example-description"></p><a id="example-link" hidden></a></div></div>
+ <div id="choices"></div>
+</dialog>
 </body></html>

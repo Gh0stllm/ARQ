@@ -1,0 +1,21 @@
+{
+  "height": 61486,
+  "tx": "e4059d40cf5d0be27bd8e5b745059c90d9b1ad732191197b94d5de6e8ab7322e",
+  "input": "Hello",
+  "tokens": [
+    15496
+  ],
+  "generated_ids": [
+    11
+  ],
+  "generated_text": ",",
+  "decoded": "Hello,",
+  "matched_scores": 50257,
+  "logits": [
+    {
+      "next_token": 11,
+      "logits_sha3": "cc3aaaeca4a25b8e3db04e48ea037023f9049d57c820f899b5235edf8c7a55dd"
+    }
+  ],
+  "result_commitment": "fc8d5e873a4ac314c166b1627638dc2ef60fc37b541202c46cd2ecdd4f688611"
+}
