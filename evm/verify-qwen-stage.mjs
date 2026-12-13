@@ -25,6 +25,7 @@ assert.equal(body.subarray(0,15).toString(),'ARQ_QWEN_STEP_1')
 assert.deepEqual(body.subarray(15,47),chain)
 assert.equal(body.readBigUInt64LE(47),45n)
 assert.equal(body[87],1)
+assert.deepEqual(body.subarray(47,55),block.subarray(19,27))
 assert.equal(body[120],4)
 assert.equal(body[121],4)
 const parent=body.subarray(55,87)
@@ -98,11 +99,11 @@ for(let i=0;i<3;i++){
 assert.equal(cursor,body.length)
 // Registration, three bootstrap transfers, 34 uploads, three payments per
 // later block, and one fixed-cost inference call at height 43.
-function nativeRoot(height){
+function nativeRoot(height,calls=1,inferenceFees=4980000){
   const supply=1000000000000
-  const transfers=3+34+3*(height-38)
-  const fees=7978+5773*transfers+4980000
-  const a=sha('ARQ_LEAF_V1',sender,le(supply-fees-transfers,16),le(transfers+2),
+  const transfers=3+Math.min(34,height-4)+3*Math.max(0,height-38)
+  const fees=7978+5773*transfers+inferenceFees
+  const a=sha('ARQ_LEAF_V1',sender,le(supply-fees-transfers,16),le(transfers+calls+1),
               le(0),Buffer.of(1,1),pk)
   const b=sha('ARQ_LEAF_V1',receiver,le(transfers,16),le(0),le(0),Buffer.of(0))
   assert(Buffer.compare(sender,receiver)<0)
@@ -124,10 +125,70 @@ for(let i=0;i<4;i++){
   assert(seat<4&&!seen.has(seat))
   seen.add(seat)
   const msg=Buffer.concat([context,chain,digest,block.subarray(19,35),parent,sha(body),root,
-                           bytes('vote0').subarray(193,201),Buffer.from([1,seat])])
+                           le(3*5773),Buffer.from([1,seat])])
   assert.deepEqual(vote.subarray(0,203),msg)
   const key=roster.subarray(seat*2656,(seat+1)*2656)
   assert(ml.verify(vote.subarray(203,4830),msg,key.subarray(0,2592),{context}))
   assert(slh.verify(vote.subarray(4830),msg,key.subarray(2592),{context}))
 }
 console.log('Staging height 45, four Category 5 pairs verified',sha(body).toString('hex'),root.toString('hex'))
+
+// Rebuild each logged commitment independently from the two-account workload.
+// Inputs to this check are the measured job IDs and token logs. Only the
+// resume example above includes a full, independently verifiable certificate.
+const sweepCalls=new Map([
+  [43,sha(request).toString('hex')],
+  [50,'b48c37788254a12e4ffaca00d5b374b16dbebf1a5a63f328f1f800cfa4a9a078'],
+  [64,'2415f91baaeaf7a805611b205798b3a0c5217dbe554be46000a22e19ed7c0cf3'],
+  [71,'c0187bfa5e1fcdf005bb58662a405375207dde401c431ffc0195759f0779cd2e']
+])
+let height=4, calls=0, fees=0, job, parts=0
+function openJob(hash,prompt,limit){
+  assert.equal(parts,34)
+  assert(!job||job.tokens.length===job.limit)
+  assert.match(hash,/^[a-f0-9]{64}$/)
+  assert(limit>=1&&limit<=240&&prompt.length>=1&&prompt.length<=80)
+  calls++
+  fees+=100000+80000*prompt.length+110000*limit
+  job={hash,prompt,limit,tokens:[]}
+}
+for(const name of ['upload','sweep','endurance','confirm']){
+  const rows=file(name+'.jsonl').trim().split('\n').map(line=>JSON.parse(line))
+  assert.equal(rows[0].chain,chain.toString('hex'))
+  assert.equal(rows[0].model,model)
+  const prompts=rows.find(x=>x.event==='workload')?.prompts
+  const jobs=rows.filter(x=>x.event==='job')
+  for(const row of rows){
+    if(row.event!=='slot'&&row.event!=='upload')continue
+    assert.equal(row.height,++height)
+    if(row.event==='upload'){
+      assert.equal(row.part,parts++)
+      assert.equal(row.payments,1)
+    }else{
+      assert.equal(row.payments,3)
+      if(sweepCalls.has(height)){
+        const first=height===43
+        openJob(sweepCalls.get(height),first?[785,1156,5779,10250,5109,525]:[785],first?40:240)
+      }else if(row.phase==='prefill'){
+        const next=jobs.shift()
+        openJob(next.request,prompts[next.index],next.count)
+      }
+      assert.equal(row.count,row.tokens.length)
+      if(row.count){
+        assert.equal(row.cursor,job.tokens.length)
+        job.tokens.push(...row.tokens)
+        assert(job.tokens.length<=job.limit)
+      }
+    }
+    const state=job?Buffer.concat([Buffer.of(1),Buffer.from(job.hash,'hex'),
+      Buffer.of(job.limit,job.prompt.length),encodeIds(job.prompt),
+      Buffer.of(job.tokens.length),encodeIds(job.tokens)]):Buffer.of(0,parts)
+    const native=Buffer.from(nativeRoot(height,calls,fees),'hex')
+    const value=sha('ARQ_QWEN_EXECUTION_V1',native,model,runtime,code,'ARQ_QWEN_STATE_1',state)
+    assert.equal(value.toString('hex'),row.root,'state mismatch at '+height)
+  }
+  assert.equal(jobs.length,0)
+  assert(!job||job.tokens.length===job.limit)
+  assert.equal(rows.at(-1).height,height)
+}
+console.log('Reconstructed staging roots from height 5 through',height,'across',calls,'signed jobs')

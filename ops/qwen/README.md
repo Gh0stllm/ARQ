@@ -1,5 +1,7 @@
 # Qwen validator trial
 
+For the newer test that archives the weights in blocks and runs inference inside the validator state transition, see [Resumable Qwen on Contabo staging](consensus/).
+
 This is a separate execution and attestation experiment on Contabo. The four AI replicas run Qwen3 1.7B Q4_K_M independently. A coordinator checks the four outputs and eight signatures and writes a hash-linked chain of staging receipts. The entire trial runs without a mainnet signing key, transaction, deposit, model upload to ARQ or fee. No ARQ block waits for an answer.
 
 See the [separate receipt anchoring trial](anchor/) for the payment workload, inclusion checks and measured mainnet timings. The [subsequent mainnet deployment](anchor/mainnet/) commits certified receipt hashes alongside native payments.
