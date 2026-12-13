@@ -107,6 +107,10 @@ impl Ledger {
     }
 
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
+        #[cfg(feature = "ai-trial")]
+        if body.starts_with(crate::ai::TAG) {return self.apply_ai(body);}
+        #[cfg(all(feature="ai-trial",feature="evm-trial"))]
+        ensure!(self.ai.is_none() || !body.starts_with(arq_evm::TAG), "separate trial networks required");
         #[cfg(feature="evm-mainnet")]
         if body.starts_with(crate::gpt2::TAG) {return self.archive_batch(body);}
         #[cfg(feature="evm-mainnet")]

@@ -46,6 +46,8 @@ impl Store {
             b.extend((l.evm.len() as u32).to_le_bytes());
             b.extend(&l.evm);
         }
+        #[cfg(feature = "ai-trial")]
+        if let Some(job) = &l.ai { job.write(&mut b); }
         b.extend(l.root());
         let tmp = self.dir.join("snapshot.next");
         let mut f = File::create(&tmp)?;
@@ -124,6 +126,8 @@ impl Store {
         // Original snapshots end with just the native root. The tagged extension
         // is included in the new state commitment whenever the pilot is active.
         let remaining_extensions = |bytes: &[u8]| {
+            #[cfg(feature = "ai-trial")]
+            if bytes.starts_with(ai::STATE) { return false; }
             #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             if bytes.starts_with(arq_evm::TAG) { return false; }
             bytes.len() != 32
@@ -131,15 +135,24 @@ impl Store {
         let wrapped = if remaining_extensions(r.0) { Some(wrapped::Wrapped::read(&mut r, false)?) } else { None };
         let fast = if remaining_extensions(r.0) { Some(wrapped::FastReserve::read(&mut r)?) } else { None };
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
-        let evm = if r.0.len() == 32 { vec![] } else {
+        let evm = if r.0.len() == 32 || !r.0.starts_with(arq_evm::TAG) { vec![] } else {
             ensure!(r.take(arq_evm::TAG.len())? == arq_evm::TAG, "wrong EVM extension");
             let data = r.blob(8_000_000)?;
             ensure!(!data.is_empty(), "empty EVM extension");
             data
         };
+        #[cfg(feature = "ai-trial")]
+        let ai = if r.0.len() == 32 { None } else {
+            ensure!(hex::encode(chain) != deposit::MAINNET, "trial only");
+            #[cfg(any(feature="evm-trial",feature="evm-mainnet"))]
+            ensure!(evm.is_empty(),"AI trial cannot coexist with EVM state");
+            Some(ai::Job::read(&mut r)?)
+        };
         let expected: Id = r.array()?;
         r.finish()?;
         let l = Ledger {
+            #[cfg(feature = "ai-trial")]
+            ai,
             chain,
             height,
             supply,

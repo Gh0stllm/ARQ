@@ -14,13 +14,13 @@ fn scale(b: &[u8]) -> i64 {
     u32::from_be_bytes(b[..4].try_into().unwrap()) as i64
 }
 
-struct Net<'a> {
+pub(super) struct Net<'a> {
     t: Vec<&'a [u8]>,
     // One key and value vector per layer per position, private to this request.
-    kv: [Vec<Vec<i64>>; 12],
+    pub(super) kv: [Vec<Vec<i64>>; 12],
 }
 impl<'a> Net<'a> {
-    fn parse(mut b: &'a [u8]) -> Result<Self> {
+    pub(super) fn parse(mut b: &'a [u8]) -> Result<Self> {
         ensure!(
             b.len() == SIZE && hex::encode(hash(&[b])) == SHA3,
             "missing or corrupted GPT-2 state"
@@ -59,7 +59,7 @@ impl<'a> Net<'a> {
             .map(|(i, v)| ((v - m) * Q / den) * word(&g[i * 4..]) / Q + word(&b[i * 4..]))
             .collect()
     }
-    fn linear(&self, x: &[i64], n: usize) -> Vec<i64> {
+    pub(super) fn linear(&self, x: &[i64], n: usize) -> Vec<i64> {
         let offset = if n == 0 { 4 } else { 8 };
         self.t[n]
             .chunks_exact(x.len() + offset)
@@ -124,7 +124,7 @@ impl<'a> Net<'a> {
         }
         y
     }
-    fn step(&mut self, token: usize, pos: usize) -> Vec<i64> {
+    pub(super) fn step(&mut self, token: usize, pos: usize) -> Vec<i64> {
         let row = &self.t[0][(W + 4) * token..];
         let mut x: Vec<i64> = (0..W)
             .map(|i| {

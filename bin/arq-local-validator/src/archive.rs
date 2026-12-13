@@ -293,6 +293,12 @@ pub(super) fn inspect(root: &Path, height: u64) -> Result<()> {
                      hex::encode(receipt.root), certificate.votes.len(), arq_state::gpt2::CONTRACT);
             continue;
         }
+        #[cfg(feature = "ai-trial")]
+        if envelope.starts_with(arq_state::ai::TAG) {
+            println!("{} {} - ai-step {} {} - {} true", h, hex::encode(receipt.tx_id),
+                     hex::encode(receipt.root), certificate.votes.len(), hex::encode(receipt.output));
+            continue;
+        }
         if batch_body(&envelope) {
             for entry in arq_state::batch::transfers(&envelope)? {
                 if let Action::Transfer(to, amount) = entry.tx.action {

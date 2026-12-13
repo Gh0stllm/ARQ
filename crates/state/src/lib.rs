@@ -2,6 +2,8 @@ use anyhow::{Context, Result, bail, ensure};
 use arq_crypto::verify;
 use arq_types::{Action, Envelope, Id, Policy, ROTATE_DOMAIN, Reader, Scheme, TX_DOMAIN, hash};
 use std::collections::BTreeMap;
+#[cfg(feature = "ai-trial")]
+pub mod ai;
 mod contracts;
 mod wrapped;
 #[cfg(feature="evm-mainnet")]
@@ -83,6 +85,8 @@ impl Account {
 }
 #[derive(Clone)]
 pub struct Ledger {
+    #[cfg(feature = "ai-trial")]
+    ai: Option<ai::Job>,
     chain: Id,
     height: u64,
     supply: u128,
@@ -143,6 +147,8 @@ impl Ledger {
         Ok(Self {
             chain,
             height: 0,
+            #[cfg(feature = "ai-trial")]
+            ai: None,
             supply,
             fees: 0,
             accounts,
@@ -204,6 +210,8 @@ impl Ledger {
         if !self.evm.is_empty() {
             return hash(&[b"ARQ_EVM_STATE_V1", &root, &self.evm]);
         }
+        #[cfg(feature = "ai-trial")]
+        if let Some(job) = &self.ai { return job.root(root); }
         root
     }
     /// A consensus-only empty proposal commits to exactly one parent and next height.

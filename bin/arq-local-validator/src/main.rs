@@ -155,6 +155,8 @@ const BODY_LIMIT: usize = if cfg!(feature = "large-batches") {
     { 60_000 }
 };
 fn large(bytes: &[u8]) -> bool {
+    #[cfg(feature = "ai-trial")]
+    if bytes.starts_with(arq_state::ai::TAG) {return true;}
     #[cfg(feature="evm-mainnet")]
     if bytes.starts_with(arq_state::gpt2::TAG) {return true;}
     #[cfg(feature = "evm-trial")]
@@ -469,6 +471,12 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(feature = "ai-trial")]
+    if let [cmd, db] = args.as_slice() && cmd == "ai-view" {
+        let state = Store::read_snapshot(Path::new(db))?;
+        println!("height={} root={} {}",state.height(),hex::encode(state.root()),state.ai_view());
+        return Ok(());
+    }
     #[cfg(feature="evm-mainnet")]
     if let [cmd, db, rest @ ..] = args.as_slice()
         && cmd == "live-view" && rest.len() <= 1
