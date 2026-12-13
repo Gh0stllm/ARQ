@@ -1,5 +1,7 @@
 # Miner admission on a disposable ARQ network
 
+See [staging enrollment](validator-enrollment.md) for the current intake and operator credential rules. The original handoff experiment is described below.
+
 The hybrid trial lets a synchronized miner take one of four voting seats. The outgoing committee approves each change, and the new validator starts at the following height. The public mining trial and mainnet have separate identities and no enrollment connection. There are no rewards or deposits in this experiment.
 
 ## A seat change

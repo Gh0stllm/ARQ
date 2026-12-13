@@ -2,6 +2,10 @@
 
 ARQ (Authorization, Rotation, and Quorums) is the standalone post-quantum Layer 1 project in the [GH0ST ecosystem](https://gh0st.fyi/). ARQ has its own genesis, validator set and transaction rules. The local Rust ledger implements prefunded registration, transfers, and address-preserving policy rotation. The runner writes one locally accepted transaction per height. The four-process development network adds signed BFT rounds, encrypted peer links, and deterministic WASM contracts. The [protocol specification](docs/specification-v0.1.md) describes the intended network.
 
+## Validator enrollment in staging
+
+The [enrollment guide](docs/validator-enrollment.md) covers signed miner applications, the reviewer queue, one active seat per verified operator ID, and the Contabo tests. This branch uses a simulated issuer on a disposable network. Public mainnet enrollment and rewards remain disabled.
+
 ## GH0ST and Robinhood Chain
 
 ARQ validators authorize and finalize ARQ blocks. The first planned GH0ST integration is a daily checkpoint on Robinhood Chain. An archive publisher would collect a contiguous range of finalized ARQ blocks, mirror the signed records, and post a receipt containing the ARQ chain ID, height range, final state root, archive digest and previous checkpoint digest. Anyone with the trusted starting state and validator roster could download the archive, verify its digest and replay the signed records.
