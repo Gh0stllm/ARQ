@@ -84,7 +84,8 @@ class Context(unittest.TestCase):
         code,result=public_chat.handle("/api/public",body)
         self.assertEqual((code,result),(200,{"text":"raw answer"}))
         template=post.call_args_list[0].args[2]["content"]
-        self.assertTrue(template.startswith("<|im_start|>system\n"))
+        self.assertTrue(template.startswith("<|im_start|>user\n"))
+        self.assertNotIn("<|im_start|>system",template)
         self.assertIn("<|im_start|>user\n"+body["prompt"]+"<|im_end|>",template)
         exchange.assert_called_once_with(dict(id=body["id"],consent=body["consent"],tokens=[11,22]))
         self.assertEqual(post.call_args.args[2], {"tokens":[123,456]})
@@ -100,13 +101,13 @@ class Context(unittest.TestCase):
         post.return_value={"tokens":[1]*81}
         self.assertEqual(public_chat.handle("/api/public",self.request("Are you on-chain?"))[0],422)
         for call in post.call_args_list:
-            self.assertIn("ARQ",call.args[2]["content"])
+            self.assertNotIn("ARQ",call.args[2]["content"])
             self.assertIn("Are you on-chain?",call.args[2]["content"])
         exchange.assert_not_called()
 
     @patch.object(public_chat.layer, "post")
-    def test_shorter_note_or_no_note_for_unrelated_question(self, post):
-        post.side_effect=[{"tokens":[1]*81},{"tokens":[1]*80}]
+    def test_input_limit_includes_user_template(self, post):
+        post.return_value={"tokens":[1]*80}
         self.assertEqual(len(public_chat.public_tokens("Capital of Italy?")),80)
         self.assertTrue(post.call_args.args[2]["content"].startswith("<|im_start|>user"))
 

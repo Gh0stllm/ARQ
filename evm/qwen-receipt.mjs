@@ -7,6 +7,7 @@ import { concatBytes as concat, bytesToHex as hex, hexToBytes, utf8ToBytes as ut
 
 const CHAIN='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 const ROSTER='f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a'
+const TUNED='b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea'
 const MODEL='b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897'
 const RUNTIME='9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b'
 const CAT=utf8('ARQ_CAT5_BLOCK_V1'), AI=utf8('ARQ_QWEN_STAGE_V1')
@@ -48,7 +49,7 @@ function verifyPair(key,msg,sig,context){
 export function verifyAnswer(record){
   const {request,result,root,certificate,keys}=record
   id(root)
-  assert(request?.model_sha256===MODEL && request.runtime_sha256===RUNTIME,'Unrecognized Qwen build')
+  assert([MODEL,TUNED].includes(request?.model_sha256) && request.runtime_sha256===RUNTIME,'Unrecognized Qwen build')
   assert(typeof result?.text==='string' && Number.isSafeInteger(result.tokens) && result.tokens>=0,'Invalid answer')
   const data=unpack(certificate,137740)
   assert(hex(digest('ARQ_QWEN_CERT_V1',data))===root,'Different receipt digest')

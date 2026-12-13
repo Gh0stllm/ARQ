@@ -10,7 +10,7 @@ import layer
 def verify(record, tool):
     layer.TOOL = tool.resolve()
     req = record["request"]
-    if (req["model_sha256"] != layer.MODEL or req["runtime_sha256"] != layer.RUNTIME
+    if (req["model_sha256"] not in (layer.MODEL, layer.ORIGINAL) or req["runtime_sha256"] != layer.RUNTIME
             or req["parameters"] != layer.PARAMS or len(record["keys"]) != 4):
         raise ValueError("Unexpected model, runtime or committee")
     if "anchor" in req and (req["anchor"] != record["anchor"] or

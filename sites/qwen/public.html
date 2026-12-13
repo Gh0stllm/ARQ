@@ -14,11 +14,11 @@
 <main>
 <div class="eyebrow"><i></i> ARQ MAINNET &nbsp; / &nbsp; PUBLIC MODE</div>
 <h1>Ask <em>on-chain.</em></h1>
-<p>Four validators run Qwen in steps of 20 tokens. Each run starts fresh. Qwen receives a short <a href="https://docs.arq.fyi/#ai">ARQ reference</a> when it fits the question. Your other chats stay separate.</p>
+<p>Four validators run Qwen in steps of 20 tokens. We fine-tuned this model on ARQ and GH0ST. Each run starts with your question alone. Check wallet and bridge instructions against the <a href="https://docs.arq.fyi/">docs</a> before signing.</p>
 <form autocomplete="off">
 <label for="prompt">Public question</label>
 <textarea id="prompt" rows="3" maxlength="512" placeholder="Are you fully on chain?" required></textarea>
-<div class="warning"><strong>Anyone can read this forever.</strong> ARQ permanently records your question, the included context and the answer as token IDs. People can decode them. Leave out names, passwords and personal details.</div>
+<div class="warning"><strong>Anyone can read this forever.</strong> ARQ permanently records your question and the answer as token IDs. People can decode them. Leave out names, passwords and personal details.</div>
 <label class="agree"><input id="ok" type="checkbox" required>Publish this question and its answer permanently on ARQ.</label>
 <div class="submit"><span>Sponsored · up to 0.0197 ARQ</span><button disabled>Publish on ARQ ↗</button></div>
 </form>
@@ -27,7 +27,7 @@
 <div id="slots" aria-hidden="true"></div>
 <div id="answer" dir="auto"></div>
 <aside id="reference" class="warning" hidden>
-<a id="source" target="_blank" rel="noopener noreferrer">ARQ reference ↗</a>
+<a id="source" target="_blank" rel="noopener noreferrer">Separate ARQ reference ↗</a>
 <div id="fact"></div>
 </aside>
 <p id="note">Six blocks per run. The answer stops displaying at the first end marker. The explorer shows all 120 token IDs.</p>

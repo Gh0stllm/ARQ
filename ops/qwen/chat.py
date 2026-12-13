@@ -219,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
         if any(server.poll() is not None for server in chat.committee.servers):
             os._exit(1)
         self.respond(200, dict(block=block, height=height, ready=bool(height), capacity=CAPACITY,
-                               occupied=len(chat.pending), model="Qwen3 1.7B"))
+                               occupied=len(chat.pending), model="Qwen3 1.7B · ARQ", model_sha256=layer.MODEL))
 
     def do_POST(self):
         if (self.path not in ("/api/ask", "/api/poll", "/api/public", "/api/public-status") or self.headers.get("Origin") != ORIGIN

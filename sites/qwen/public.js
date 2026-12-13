@@ -29,7 +29,7 @@ async function check(id,prompt) {
     })
     if(publishing&&[400,403,422,429].includes(response.status)){
       const reason={400:'Use a plain-text question.',403:'Reload the page to review publication again.',
-        422:'Please shorten the question. It must fit with the ARQ notes in 80 input tokens.',
+        422:'Please shorten the question. The question and chat formatting can use up to 80 tokens.',
         429:'Busy. Try again later.'}
       return finish(reason[response.status],0)
     }
@@ -54,7 +54,7 @@ async function check(id,prompt) {
     el('state').textContent=n?'Confirmed through #'+data.heights.at(-1):'Waiting for the first block'
     if(data.state==='complete'&&n===6) {
       question.value=''
-      return finish('Complete · '+(data.fee/1e9).toFixed(6)+' ARQ sponsored',n)
+      return finish('Complete · '+(data.fee/1e9).toFixed(9)+' ARQ sponsored',n)
     }
   } catch {
     retries++

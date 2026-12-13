@@ -14,12 +14,8 @@ def exchange(req):
 
 def public_tokens(text, block=None):
     user = '<|im_start|>user\n'+text+'<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
-    for context in knowledge.public_contexts(text, block):
-        system = '<|im_start|>system\n'+context+'<|im_end|>\n' if context else ''
-        ids = layer.post(0, '/tokenize', dict(content=system+user, add_special=False, parse_special=True))['tokens']
-        if 1 <= len(ids) <= 80:
-            return ids
-    return None
+    ids = layer.post(0, '/tokenize', dict(content=user, add_special=False, parse_special=True))['tokens']
+    return ids if 1 <= len(ids) <= 80 else None
 
 
 def handle(path,body,block=None):

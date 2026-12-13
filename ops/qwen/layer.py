@@ -13,7 +13,8 @@ from contextlib import ExitStack
 
 ROOT = Path(__file__).resolve().parent
 TOOL = ROOT / "ai-certificate"
-MODEL = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+MODEL = "b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea"
+ORIGINAL = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
 RUNTIME = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
 SYSTEM = ("Answer briefly in one or two sentences. If unsure, say you don't know. "
           "ARQ targets one block every five seconds. ARQ EVM gas is paid in wGH0ST.")
@@ -73,7 +74,7 @@ def post(seat, path, data):
 def start(stack, base, tmp, seat):
     log = (subprocess.DEVNULL if os.environ.get("QWEN_PUBLIC") else
            stack.enter_context((tmp / f"{seat}.log").open("wb")))
-    proc = subprocess.Popen([base / "runtime/llama-server", "-m", base / "model.gguf",
+    proc = subprocess.Popen([base / "runtime/llama-server", "-m", base / "model-v2.gguf",
                              "--host", "127.0.0.1", "--port", str(17400 + seat),
                              "-np", "1", "-t", "1", "-tb", "1", "-c", "1024", "-ngl", "0",
                              "--cache-ram", "0", "--no-warmup", "--no-cache-prompt",
@@ -115,7 +116,7 @@ class Committee:
         self.index = 0
         self.session = secrets.token_hex(32)
         self.parent = "00" * 32
-        for name, expected in (("model.gguf", MODEL), ("runtime.tgz", RUNTIME)):
+        for name, expected in (("model-v2.gguf", MODEL), ("runtime.tgz", RUNTIME)):
             with (base / name).open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != expected:
                     raise ValueError("unrecognized artifact")

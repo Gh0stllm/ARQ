@@ -18,6 +18,7 @@ def audit(folder, count, expected, tool, limit):
         if receipt["index"] != index:
             raise ValueError("invalid sequence")
         req = layer.request(session, index, parent, receipt["question"], limit)
+        req["model_sha256"] = layer.ORIGINAL  # archived staging transcript
         cert = (folder / f"{index}.cert").read_bytes()
         parent = layer.check(folder / "public", req, receipt["result"], cert)
         if parent != receipt["root"]:

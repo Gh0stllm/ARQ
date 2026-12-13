@@ -19,6 +19,7 @@ def sample():
     folder=qwen/'evidence'
     receipt=json.loads((folder/'receipts.jsonl').read_bytes().splitlines()[0])
     req=layer.request((folder/'session.txt').read_text().strip(),0,'00'*32,receipt['question'],64)
+    req["model_sha256"] = layer.ORIGINAL  # archived staging transcript
     record=dict(request=req,result=receipt['result'],root=receipt['root'],certificate=encode(folder/'0.cert'),
                 keys=[encode(folder/'public'/f'{i}.pub') for i in range(4)])
     roots=merkle.inputs()
