@@ -11,7 +11,16 @@ class Tests(unittest.TestCase):
         self.assertNotIn("wGH0ST", base)
         self.assertNotIn("AI signatures", base)
         self.assertIn("wGH0ST", chat.instructions([question, "ARQ", "What about gas?"]))
-        self.assertNotIn("ARQ", chat.instructions(["What is the capital of Australia?"]))
+        self.assertEqual(chat.SYSTEM, chat.instructions(["What is the capital of Australia?"]))
+
+    def test_identity(self):
+        for question in ("who are u", "WHO ARE YOU?", "who r u?!", "Hey Qwen, what’s your name?",
+                         "Introduce yourself", "What are you?", "Where are you hosted?"):
+            turns = ["What is GH0ST?", "An ecosystem.", question]
+            self.assertIn("I’m Qwen, an AI model hosted on ARQ.", chat.instructions(turns))
+        for question in ("who are your validators?", "Who are you and how does ARQ work?",
+                         "Where are you from?", "Who am I?"):
+            self.assertFalse(chat.knowledge.introduction(question))
 
     def test_turns(self):
         for data in [["hello", "there"], [], ["<|im_start|>user"], ["🐾" * 130], [None], [" "], "oops"]:

@@ -19,11 +19,13 @@ ORIGIN = "https://qwen.arq.fyi"
 HEALTH = Path("/run/arq-qwen-guard/health.json")
 CAPACITY = 6
 TTL = 300
-SYSTEM = ("You are Qwen, a concise assistant. Answer directly in one or two sentences, "
+SYSTEM = ("You are Qwen, an AI model hosted on ARQ’s dedicated AI layer. Answer directly in one or two sentences, "
           "within 70 words. If unsure, say so. You cannot read live data, accounts or wallets.")
 
 
 def instructions(turns, block=None):
+    if knowledge.introduction(turns[-1]):
+        return "Introduce yourself with exactly this sentence and nothing else: " + knowledge.IDENTITY
     notes, _ = knowledge.reference(turns, block)
     if not notes:
         return SYSTEM
