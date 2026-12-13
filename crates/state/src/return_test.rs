@@ -26,6 +26,24 @@ fn return_roundtrip() -> Result<()> {
         assert!(store.commit_batch(&get(name)?).is_err(), "{name}");
         assert_eq!(store.load()?.root(), initial);
     }
+    for (name, expected) in [
+        ("high-gas", "wrong return gas"),
+        ("wrong-price", "expected 1 nano-wGH0ST per gas"),
+    ] {
+        let err = store
+            .commit_batch(&get(name)?)
+            .err()
+            .context("altered fee accepted")?;
+        assert!(err.to_string().contains(expected), "{err}");
+        assert_eq!(store.load()?.root(), initial);
+    }
+    for (name, envelope, remainder) in [("partial", "partial-burn", 99836051), ("type2", "burn", 0)]
+    {
+        let mut trial = store.load()?;
+        assert_eq!(trial.apply_transfer_batch(&get(name)?)?.gas, 136968);
+        assert_eq!(trial.apply(&Envelope::decode(&get(envelope)?)?)?.gas, 5981);
+        assert_eq!(trial.wrapped_balance(&payer), remainder);
+    }
     let body = get("return")?;
     let receipt = store.commit_batch(&body)?;
     assert_eq!(receipt.gas, 136968);
