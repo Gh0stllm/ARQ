@@ -1,0 +1,35 @@
+[Unit]
+Description=ARQ Qwen execution CPU seat %i
+After=local-fs.target
+
+[Service]
+User=arq-chain
+Group=arq-chain
+RuntimeDirectory=arq-q20
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStartPre=/usr/bin/python3 -I -c "from pathlib import Path; Path('/run/arq-q20/seat-%i').unlink(missing_ok=True)"
+ExecStart=/opt/arq-q20/kernel /opt/arq-q20/archive.gguf serve /run/arq-q20/seat-%i
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=/var/lib/arq-chain /var/lib/arq-cat5 /var/lib/arq-qwen-sponsor -/opt/arq-cat5 /opt/arq-chain /var/lib/arq-public -/etc/letsencrypt
+CapabilityBoundingSet=
+AllowedCPUs=4-9
+CPUWeight=10
+CPUQuota=110%
+Nice=10
+MemoryMax=5G
+MemorySwapMax=0
+LimitCORE=0
+TasksMax=12
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

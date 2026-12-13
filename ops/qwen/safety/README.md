@@ -1,5 +1,7 @@
 # Qwen execution safety checks
 
+The [mainnet deployment](../execution/) uses the portable kernel after cross-platform replay. The comparison below explains why the original backend was excluded.
+
 The [first trial](../consensus/) pinned a GGUF and used the llama.cpp b13171 CPU server. We replayed the five confirmation prompts on an ARM64 Mac and on Contabo AMD64 using [the same release](https://github.com/ggml-org/llama.cpp/releases/tag/b13171). The two builds disagree. This profile must stay off mainnet.
 
 [replay.py](replay.py) splits the 638 recorded tokens into 36 slices of up to 20. Each starts from the exact recorded prefix. Contabo matched 36/36, Apple Silicon matched 22/36. The first differences for the five prompts were at zero-based offsets 128, 71, 14, 6 and 40 respectively. See [Apple Silicon](evidence/mac.jsonl) and [Contabo](evidence/amd.jsonl). The model SHA-256 is b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897. The macOS ARM64 archive SHA-256 is 2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b and Ubuntu x64 archive SHA-256 is 9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b. Use only the public test prompts in an isolated environment.
