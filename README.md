@@ -2,6 +2,10 @@
 
 ARQ (Authorization, Rotation, and Quorums) is the standalone post-quantum Layer 1 project in the [GH0ST ecosystem](https://gh0st.fyi/). ARQ has its own genesis, validator set and transaction rules. The local Rust ledger implements prefunded registration, transfers, and address-preserving policy rotation. The runner writes one locally accepted transaction per height. The four-process development network adds signed BFT rounds, encrypted peer links, and deterministic WASM contracts. The [protocol specification](docs/specification-v0.1.md) describes the intended network.
 
+## ARQ EVM in staging
+
+The [ARQ EVM trial](evm/README.md) runs Solidity contracts inside four ARQ validators. It tests standard Ethereum accounts, protected accounts with two additional post-quantum signatures, synthetic wGH0ST gas and five-second slots. The private trial has no mainnet funds or public write endpoint.
+
 ## Watch ARQ in Rabby
 
 [Add the read-only network](https://vmi3773799.contaboserver.net/rabby/) to follow ARQ and wGH0ST balances. The [setup and verification guide](ops/rabby/README.md) covers address mapping, the fixed Solidity view and the Contabo trial. Keep payments in GH0ST Wallet. Never send to a watch alias.
