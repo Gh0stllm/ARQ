@@ -1,7 +1,8 @@
 // Bundle only for this test. Keep the published miner and its ZIP untouched.
 const path=require('node:path')
 const {spawnSync}=require('node:child_process')
-const deps=path.resolve(__dirname,'../../gh0st-wallet/extension/node_modules')
+const local=path.join(__dirname,'node_modules')
+const deps=require('node:fs').existsSync(path.join(local,'esbuild'))?local:path.resolve(__dirname,'../../gh0st-wallet/extension/node_modules')
 const bundle=require(deps+'/esbuild').buildSync({
  entryPoints:[path.join(__dirname,'check-hybrid.js')],bundle:true,platform:'node',format:'esm',
  nodePaths:[deps],write:false

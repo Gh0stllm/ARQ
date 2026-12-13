@@ -1,0 +1,11 @@
+{
+  "name": "arq-miner-trial-checks",
+  "private": true,
+  "scripts": {
+    "test:enrollment": "node test-hybrid.cjs ../docs/contabo-enrollment-2026-12-13.jsonl"
+  },
+  "devDependencies": {
+    "@noble/hashes": "2.4.0",
+    "esbuild": "0.28.1"
+  }
+}

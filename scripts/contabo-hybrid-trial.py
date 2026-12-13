@@ -12,7 +12,8 @@ assert chain!='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 assert len(meta['signers'])==4
 val='arq-local-validator'
 seats=range(4)
-size,peak=map(int,sys.argv[1:])
+size,peak=map(int,sys.argv[1:3])
+overlap='--serial' not in sys.argv[3:]
 assert all(4<=n<=10000 and n%4==0 for n in (size,peak))
 assert shutil.disk_usage('.').free>20*1024**3
 cgroup=Path('/sys/fs/cgroup'+Path('/proc/self/cgroup').read_text().strip().split('::')[1])
@@ -69,7 +70,7 @@ def saved(r,i):
     copy_public(r)
     shutil.copytree(db(root,i),db(r,i))
     shutil.copytree(replica(root,i)/'blocks',replica(r,i)/'blocks')
-log('start',chain=chain,quota=(cgroup/'cpu.max').read_text().strip(),validator=hashlib.sha256(Path(val).read_bytes()).hexdigest(),size=size,peak=peak)
+log('start',chain=chain,quota=(cgroup/'cpu.max').read_text().strip(),validator=hashlib.sha256(Path(val).read_bytes()).hexdigest(),size=size,peak=peak,overlap=overlap)
 (root/'4').mkdir()
 (root/'activation').rename(root/'4/candidate.tx')
 tip=commit(4,seats)
@@ -99,6 +100,17 @@ keys=','.join(['net/sender.arqkey']+[f'net/sender{i}.arqkey' for i in (1,2,3)])
 nonce=1
 total=0
 durations=[]
+def generate(height,first_nonce):
+    started=clock()
+    count=size if height<=12 else peak
+    folder=root/str(height)
+    folder.mkdir()
+    run('batch-load',keys,chain,meta['receiver'],first_nonce,height,count,folder/'candidate.tx')
+    return clock()-started
+# The four funding accounts can sign their next transfers while the standbys
+# replay a finalized block. Nothing is signed before the timed workload.
+signers=ThreadPoolExecutor(1)
+queued=None
 start=clock()
 for h in range(5,19):
     target=start+(h-5)*5
@@ -112,10 +124,7 @@ for h in range(5,19):
         promoted[i]=candidates[i]['vote']
     n=size if h<=12 else peak
     bus=root/str(h)
-    bus.mkdir()
     ticket=bus/'admission'
-    def generate():
-        run('batch-load',keys,chain,meta['receiver'],nonce,h,n,bus/'candidate.tx')
     def apply():
         if h<=12:
             i=(h-5)//4
@@ -130,8 +139,11 @@ for h in range(5,19):
         ticket.write_bytes(b'')
         return {}
     with ThreadPoolExecutor(1) as pool:
+        if queued is None:
+            signing=generate(h,nonce)
+        else:
+            signing=queued.result()
         application=pool.submit(apply)
-        generate()
         ready=clock()
         active=range(3) if h==17 else seats
         tip=commit(h,active)
@@ -139,6 +151,8 @@ for h in range(5,19):
         end=clock()
     nonce+=n//4
     total+=n
+    if overlap and h<18:
+        queued=signers.submit(generate,h+1,nonce)
     if h<=12:
         synchronized=parallel(range((h-5)//4,2),lambda seat:replay(standby(seat),seat,h))
         assert set(synchronized)=={tip}
@@ -151,10 +165,11 @@ for h in range(5,19):
         registry.finish(h-4,candidates[i]['candidate'],True)
         assert registry.status(candidates[i]['candidate'])['status']=='active'
     durations.append(finish-target)
-    log('block',height=h,n=n,active=list(active),miners=list(promoted),root=tip,prep_s=ready-t,
+    log('block',height=h,n=n,signing_s=signing,active=list(active),miners=list(promoted),root=tip,prep_s=ready-t,
         commit_s=end-ready,landed_s=end-target,synced_s=finish-target,offset_s=t-start,
         deadline=end<=target+5,work=info)
     if finish-target>12:raise RuntimeError('stopping overdue run')
+signers.shutdown()
 time.sleep(max(0,start+70-clock()))
 log('cadence',tx=total,elapsed=clock()-start,slowest_with_sync=max(durations))
 for i in range(2):

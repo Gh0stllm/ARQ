@@ -41,6 +41,7 @@ def package(d):
             for f in ('peer.arqkey','vote.arqkey','miner.arqkey','cat/key.pub'):
                 archive.add(src/f,f'extra/{i}/val-0/{f}')
         archive.add(issuer,'mock-issuer')
+        archive.add(Path(__file__).resolve().parents[1]/'miner/enroll.py','client.py')
         archive.add(Path(__file__).resolve().parents[1]/'ops/enrollment/gateway.py','gateway.py')
         archive.add(Path(__file__).with_name('stress-enrollment.py'),'enroll.py')
         archive.add(Path(__file__).with_name('contabo-hybrid-trial.py'),'run.py')

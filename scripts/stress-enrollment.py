@@ -11,18 +11,19 @@ import time
 from pathlib import Path
 
 import gateway
+import client
 
 
 def prepare(val, root, candidates, standby, run, log):
     def registry():
         return gateway.Registry('queue.sqlite', val, root)
     reg = registry()
-    http = gateway.server(reg)
-    worker = threading.Thread(target=http.serve_forever, daemon=True)
+    listener = gateway.server(reg)
+    worker = threading.Thread(target=listener.serve_forever, daemon=True)
     worker.start()
 
     def request(body=None, suffix=''):
-        c = http.client.HTTPConnection('127.0.0.1',http.server_port,timeout=10)
+        c = http.client.HTTPConnection('127.0.0.1',listener.server_port,timeout=10)
         try:
             c.request('GET' if body is None else 'POST',gateway.PREFIX+suffix,body,
                       {'Content-Type':'application/octet-stream'})
@@ -38,6 +39,8 @@ def prepare(val, root, candidates, standby, run, log):
         code,receipt=request(app.read_bytes())
         assert code==201 and receipt['candidate']==ids[i] and receipt['status']=='pending'
         assert set(receipt)=={'candidate','status','window','staging'}
+        assert client.request(*client.application(app),port=listener.server_port)==receipt
+        assert client.request(ids[i],port=listener.server_port)==receipt
     log('public_applications',accepted=len(apps))
     first=apps[0].read_bytes()
     assert request(first[:-1]+bytes([first[-1]^1]))[0]==422
@@ -90,8 +93,8 @@ def prepare(val, root, candidates, standby, run, log):
     token2=issue(1,op2,'second.credential')
     reg.approve(ids[1],token2)
     assert all(request(None,'/'+i)[1]['status']=='approved' for i in ids)
-    http.shutdown()
-    http.server_close()
+    listener.shutdown()
+    listener.server_close()
     worker.join()
     reg=registry()
     for i,h in enumerate((5,9)):

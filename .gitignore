@@ -2,3 +2,11 @@
 /localnet/
 *.arqkey
 node_modules/
+*.credential
+*.application
+*.sec
+*.tgz
+*.sqlite*
+**/__pycache__/
+**/mock-issuer/
+**/standby-*/
