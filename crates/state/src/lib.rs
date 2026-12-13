@@ -86,6 +86,8 @@ pub struct Ledger {
     accounts: BTreeMap<Id, Account>,
     wrapped: Option<wrapped::Wrapped>,
     fast: Option<wrapped::FastReserve>,
+    #[cfg(feature = "evm-trial")]
+    evm: Vec<u8>,
 }
 #[derive(Debug, Clone)]
 pub struct Receipt {
@@ -142,6 +144,8 @@ impl Ledger {
             accounts,
             wrapped: None,
             fast: None,
+            #[cfg(feature = "evm-trial")]
+            evm: vec![],
         })
     }
     pub fn chain(&self) -> Id {
@@ -191,7 +195,12 @@ impl Ledger {
             None => native_root,
             Some(wrapped) => hash(&[b"ARQ_WGH0ST_STATE_V1", &native_root, &wrapped.encode()]),
         };
-        self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]))
+        let root = self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]));
+        #[cfg(feature = "evm-trial")]
+        if !self.evm.is_empty() {
+            return hash(&[b"ARQ_EVM_STATE_V1", &root, &self.evm]);
+        }
+        root
     }
     /// A consensus-only empty proposal commits to exactly one parent and next height.
     pub fn empty_body(&self) -> Result<Vec<u8>> {

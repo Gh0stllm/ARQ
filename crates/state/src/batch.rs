@@ -2,6 +2,8 @@ use super::*;
 
 pub const TAG: &[u8] = b"ARQ_TRANSFER_BATCH_V1";
 
+#[cfg(feature = "evm-trial")]
+pub use arq_evm::TAG as EVM_TAG;
 pub const TAG_V2: &[u8] = b"ARQ_TRANSFER_BATCH_V2";
 pub const MAX_TRANSFERS: usize = 10_000;
 pub const MAX_BYTES: usize = 36_000_000;
@@ -93,7 +95,28 @@ fn validate<'a>(
 }
 
 impl Ledger {
+    #[cfg(feature = "evm-trial")]
+    pub fn evm_view(&self, request: Option<&str>) -> Result<String> {
+        ensure!(!self.evm.is_empty(), "EVM not initialized");
+        match request {
+            Some(req) => arq_evm::simulate(&self.evm, self.height, req),
+            None => Ok(std::str::from_utf8(&self.evm)?.to_owned()),
+        }
+    }
+
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
+        #[cfg(feature = "evm-trial")]
+        if body.starts_with(arq_evm::TAG) {
+            ensure!(hex::encode(self.chain) != deposit::MAINNET, "EVM staging only");
+            let height = self.height.checked_add(1).context("height exhausted")?;
+            let (next, gas) = arq_evm::execute(self.chain, height, self.root(), &self.evm, body)?;
+            self.height = height;
+            self.evm = next;
+            return Ok(Receipt {
+                height, tx_id: hash(&[body]), gas, success: true, root: self.root(),
+                output: vec![], events: vec![], deployed: None,
+            });
+        }
         let entries = transfers(body)?;
         let height = self.height.checked_add(1).context("height exhausted")?;
         let mut next = self.clone();

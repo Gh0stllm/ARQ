@@ -40,6 +40,12 @@ impl Store {
             b.extend(wrapped.encode());
         }
         if let Some(fast) = &l.fast { b.extend(fast.encode()); }
+        #[cfg(feature = "evm-trial")]
+        if !l.evm.is_empty() {
+            b.extend(arq_evm::TAG);
+            b.extend((l.evm.len() as u32).to_le_bytes());
+            b.extend(&l.evm);
+        }
         b.extend(l.root());
         let tmp = self.dir.join("snapshot.next");
         let mut f = File::create(&tmp)?;
@@ -117,8 +123,20 @@ impl Store {
         );
         // Original snapshots end with just the native root. The tagged extension
         // is included in the new state commitment whenever the pilot is active.
-        let wrapped = if r.0.len() == 32 { None } else { Some(wrapped::Wrapped::read(&mut r, false)?) };
-        let fast = if r.0.len() == 32 { None } else { Some(wrapped::FastReserve::read(&mut r)?) };
+        let remaining_extensions = |bytes: &[u8]| {
+            #[cfg(feature = "evm-trial")]
+            if bytes.starts_with(arq_evm::TAG) { return false; }
+            bytes.len() != 32
+        };
+        let wrapped = if remaining_extensions(r.0) { Some(wrapped::Wrapped::read(&mut r, false)?) } else { None };
+        let fast = if remaining_extensions(r.0) { Some(wrapped::FastReserve::read(&mut r)?) } else { None };
+        #[cfg(feature = "evm-trial")]
+        let evm = if r.0.len() == 32 { vec![] } else {
+            ensure!(r.take(arq_evm::TAG.len())? == arq_evm::TAG, "wrong staging extension");
+            let data = r.blob(8_000_000)?;
+            ensure!(!data.is_empty(), "empty staging extension");
+            data
+        };
         let expected: Id = r.array()?;
         r.finish()?;
         let l = Ledger {
@@ -129,6 +147,8 @@ impl Store {
             accounts,
             wrapped,
             fast,
+            #[cfg(feature = "evm-trial")]
+            evm,
         };
         ensure!(
             total == supply && expected == l.root(),

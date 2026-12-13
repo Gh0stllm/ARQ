@@ -152,6 +152,8 @@ const BODY_LIMIT: usize = if cfg!(feature = "large-batches") {
     60_000
 };
 fn large(bytes: &[u8]) -> bool {
+    #[cfg(feature = "evm-trial")]
+    if bytes.starts_with(arq_state::batch::EVM_TAG) { return true; }
     cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
 }
 fn batch_body(bytes: &[u8]) -> bool {
@@ -268,8 +270,9 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
     };
     let path = bus.join("candidate.tx");
     let shared = cfg!(feature = "large-batches") && {
-        let mut prefix = [0u8; 21];
-        File::open(&path)?.read_exact(&mut prefix).is_ok() && large(&prefix)
+        let mut prefix = Vec::with_capacity(21);
+        File::open(&path)?.take(21).read_to_end(&mut prefix)?;
+        large(&prefix)
     };
     let mut offered = None;
     let bytes = if me == leader || recovering || shared {
@@ -459,6 +462,14 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(feature = "evm-trial")]
+    if let [cmd, db, rest @ ..] = args.as_slice()
+        && cmd == "evm-view" && rest.len() <= 1
+    {
+        let state = Store::read_snapshot(Path::new(db))?;
+        println!("{}", state.evm_view(rest.first().map(String::as_str))?);
+        return Ok(());
+    }
     #[cfg(feature = "hybrid-trial")]
     if hybrid::cli(&args)? {
         return Ok(());
