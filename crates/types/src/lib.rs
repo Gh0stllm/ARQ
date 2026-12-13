@@ -6,6 +6,7 @@ pub const MAX_CODE: usize = 512 * 1024;
 pub const MAX_ARGS: usize = 64 * 1024;
 pub const MAX_TX: usize = 640 * 1024;
 pub const TX_DOMAIN: &[u8] = b"ARQ_TX_V1";
+pub const WGH0ST_GAS_DOMAIN: &[u8] = b"ARQ_TX_WGH0ST_GAS_V1";
 pub const ROTATE_DOMAIN: &[u8] = b"ARQ_ROTATE_POP_V1";
 
 pub fn hash(parts: &[&[u8]]) -> Id {

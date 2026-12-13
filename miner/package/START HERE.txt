@@ -1,0 +1,38 @@
+ARQ MINER  /  GH0ST                                            TRIAL 01
+
+Payouts are off. Shares have no monetary value and do not entitle you to
+future tokens. This trial does real CPU work on your device. It does not
+produce ARQ blocks. Only run on a device you own or have permission to use.
+
+THE EASY WAY
+Unzip the folder and open ARQ Miner.html in a modern desktop browser.
+No installs. Pick Quiet, Balanced or Boost. Click Start mining. Pause or Stop
+any time. Switching tabs pauses the worker. CPU percentages are targets for
+one worker. Graphics and browser overhead use additional resources.
+
+TERMINAL
+Install Node.js 22 or newer from https://nodejs.org if needed.
+Open the extracted folder. Use Start on Mac.command, Start on Windows.cmd,
+or run sh start-linux.sh in a Linux terminal. If your OS blocks a launcher,
+use the browser version. The portable command from this folder is
+
+    node arq-miner.mjs
+
+Press Enter to practice, A for an ARQ address, or W for your mining wallet.
+Press Y to start. Space pauses or resumes. Q stops. No background startup.
+
+WALLET
+Practice needs no wallet. Use a fresh trial wallet and keep real funds out.
+The browser saves an encrypted JSON backup in Downloads. The terminal uses
+wallet.json in the .arq-miner folder under your home directory. Save another
+copy offline and store the password separately. Restore with GH0ST Wallet
+for Android or Chrome. Never share either item. The public site only needs
+your public receiving address. It cannot recover your keys.
+
+OPTIONAL LOCAL POOL
+Run node trial-pool.mjs, then visit http://127.0.0.1:7331/ on the same computer.
+Run node arq-miner.mjs --pool in a second terminal to compare workers.
+This example uses 950 simulated wGH0ST and 20% of 250 simulated fees.
+All trial miners together share up to 1,000 per UTC day. Shares expire when
+the pool restarts or a new day begins. Start a new session after one hour.
+Stop the pool with Ctrl+C. There is no withdrawal, fee payment or deposit.

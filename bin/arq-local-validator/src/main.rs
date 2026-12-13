@@ -6,7 +6,10 @@ use arq_consensus::{
 };
 use arq_crypto::Keys;
 use arq_p2p::{Session, accept, connect};
-use arq_state::{deposit::{self, VerifiedDeposit}, disk::Store};
+use arq_state::{
+    deposit::{self, VerifiedDeposit},
+    disk::Store,
+};
 use arq_types::{Envelope, Id, Policy, Reader, Signatures, hash};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -20,6 +23,12 @@ use zeroize::Zeroizing;
 
 mod archive;
 mod category5;
+#[cfg(feature = "hybrid-trial")]
+mod hybrid;
+#[cfg(feature = "large-batches")]
+mod pack;
+mod recovery;
+use arq_consensus::certificates::Phase;
 const N: usize = 4;
 type Peers = BTreeMap<usize, Session<UnixStream>>;
 
@@ -134,16 +143,61 @@ fn roster(root: &Path) -> Result<(Vec<Policy>, Vec<Policy>)> {
     }
     Ok((identities, voting))
 }
+// V2 is opt-in. The fleet already shares an immutable round file. Each seat
+// reads it independently and checks the authenticated leader's block ID,
+// which binds the exact body hash, parent and new root. No larger P2P records.
+const BODY_LIMIT: usize = if cfg!(feature = "large-batches") {
+    arq_state::batch::MAX_BYTES
+} else {
+    60_000
+};
+fn large(bytes: &[u8]) -> bool {
+    cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
+}
+fn batch_body(bytes: &[u8]) -> bool {
+    bytes.starts_with(arq_state::batch::TAG) || large(bytes)
+}
+fn candidate_file(path: &Path) -> Result<Vec<u8>> {
+    let f = File::open(path)?;
+    let size = f.metadata()?.len();
+    ensure!(size <= BODY_LIMIT as u64, "oversized candidate");
+    let mut b = Vec::with_capacity(size as usize);
+    f.take(size + 1).read_to_end(&mut b)?;
+    ensure!(
+        b.len() == size as usize && (b.len() <= 60_000 || large(&b)),
+        "invalid proposal size"
+    );
+    Ok(b)
+}
 fn empty_body(bytes: &[u8]) -> bool {
     bytes.starts_with(b"ARQ_EMPTY_BLOCK_V1")
 }
-fn check_deposit(root:&Path,body:&[u8])->Result<Option<VerifiedDeposit>>{
+fn check_deposit(root: &Path, body: &[u8]) -> Result<Option<VerifiedDeposit>> {
     if body.starts_with(deposit::TAG) {
-        Ok(Some(VerifiedDeposit::verify(body,&root.join("bridge-proofs"))?))
-    } else {Ok(None)}
+        Ok(Some(VerifiedDeposit::verify(
+            body,
+            &root.join("bridge-proofs"),
+        )?))
+    } else {
+        Ok(None)
+    }
 }
-fn apply_body(ledger: &mut arq_state::Ledger, bytes: &[u8], import:Option<&VerifiedDeposit>) -> Result<arq_state::Receipt> {
-    if let Some(proof) = import { return ledger.admit_deposit(proof); }
+fn apply_body(
+    ledger: &mut arq_state::Ledger,
+    bytes: &[u8],
+    import: Option<&VerifiedDeposit>,
+) -> Result<arq_state::Receipt> {
+    ensure!(bytes.len() <= 60_000 || large(bytes), "oversized proposal");
+    if let Some(proof) = import {
+        return ledger.admit_deposit(proof);
+    }
+    if batch_body(bytes) {
+        ensure!(
+            category5::required(ledger.chain(), ledger.height()),
+            "batch requires Category 5"
+        );
+        return ledger.apply_transfer_batch(bytes);
+    }
     if empty_body(bytes) {
         ensure!(
             ledger.height() >= 4 && category5::required(ledger.chain(), ledger.height()),
@@ -154,25 +208,27 @@ fn apply_body(ledger: &mut arq_state::Ledger, bytes: &[u8], import:Option<&Verif
         ledger.apply(&Envelope::decode(bytes)?)
     }
 }
-fn commit_body(store: &Store, bytes: &[u8], import:Option<&VerifiedDeposit>) -> Result<arq_state::Receipt> {
-    if let Some(proof) = import { return store.commit_deposit(proof); }
+fn commit_body(
+    store: &Store,
+    bytes: &[u8],
+    import: Option<&VerifiedDeposit>,
+) -> Result<arq_state::Receipt> {
+    if let Some(proof) = import {
+        return store.commit_deposit(proof);
+    }
     if empty_body(bytes) {
         store.commit_empty(bytes)
+    } else if batch_body(bytes) {
+        store.commit_batch(bytes)
     } else {
         store.submit(&Envelope::decode(bytes)?)
     }
 }
-fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
+fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
     ensure!(me < N, "invalid local seat");
     let dir = root.join(format!("val-{me}"));
     let k = key(&dir.join("vote.arqkey"))?;
     let net = key(&dir.join("peer.arqkey"))?;
-    let (identities, voting) = roster(root)?;
-    ensure!(
-        identities[me] == net.policy() && voting[me] == k.policy(),
-        "local key mismatch"
-    );
-    let committee = Committee::new(voting.into_iter().map(|k| (k, 1)).collect())?;
     let store = Store::open(&dir.join("db"))?;
     let mut candidate = store.load()?;
     let parent = candidate.root();
@@ -181,6 +237,17 @@ fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
         .height()
         .checked_add(1)
         .context("height overflow")?;
+    #[cfg(feature = "hybrid-trial")]
+    let (identities, voting, pending) = hybrid::open(root, &dir, chain, height, parent)?;
+    #[cfg(not(feature = "hybrid-trial"))]
+    let (auth, ticket) = (category5::Authority::default(), Vec::<u8>::new());
+    #[cfg(not(feature = "hybrid-trial"))]
+    let (identities, voting) = roster(root)?;
+    ensure!(
+        identities[me] == net.policy() && voting[me] == k.policy(),
+        "local key mismatch"
+    );
+    let committee = Committee::new(voting.into_iter().map(|k| (k, 1)).collect())?;
     let mut rounds = RoundState::new(&committee, chain, height);
     let online: BTreeSet<usize> = fs::read_to_string(bus.join("participants"))?
         .split_whitespace()
@@ -194,30 +261,86 @@ fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
         rounds.timeout()?;
     }
     let leader = rounds.proposer();
-    let mut peers = mesh(bus, me, chain, &net, &identities, &online)?;
-    let (bytes, offered) = if me == leader {
-        let mut b = vec![];
-        File::open(bus.join("candidate.tx"))?
-            .take(60_001)
-            .read_to_end(&mut b)?;
-        ensure!(b.len() <= 60_000, "local proposal exceeds one record");
-        (b, None)
+    let mut peers = if recovering {
+        Peers::new()
+    } else {
+        mesh(bus, me, chain, &net, &identities, &online)?
+    };
+    let path = bus.join("candidate.tx");
+    let shared = cfg!(feature = "large-batches") && {
+        let mut prefix = [0u8; 21];
+        File::open(&path)?.read_exact(&mut prefix).is_ok() && large(&prefix)
+    };
+    let mut offered = None;
+    let bytes = if me == leader || recovering || shared {
+        let body = candidate_file(&path)?;
+        ensure!(large(&body) == shared, "proposal changed during read");
+        body
     } else {
         let b = peers
             .get_mut(&leader)
             .context("missing proposer")?
             .receive()?;
         let mut r = Reader(&b);
-        let claimed = r.array()?;
-        let signature = Signatures::read(&mut r)?;
-        let tx = r.blob(60_000)?;
+        offered = Some((r.array()?, Signatures::read(&mut r)?));
+        let body = r.blob(60_000)?;
         r.finish()?;
-        (tx, Some((claimed, signature)))
+        ensure!(!large(&body), "V2 requires shared proposal");
+        body
     };
-    let import=check_deposit(root,&bytes)?;
-    let result = apply_body(&mut candidate, &bytes,import.as_ref())?;
-    let block = archive::block_id(&committee, parent, &result);
+    let import = check_deposit(root, &bytes)?;
+    let prepared;
+    let normal;
+    let result = if shared {
+        ensure!(
+            category5::required(chain, height - 1),
+            "batch requires Category 5"
+        );
+        prepared = Some(store.prepare_batch(&bytes, parent)?);
+        prepared.as_ref().unwrap().receipt()
+    } else {
+        prepared = None;
+        normal = apply_body(&mut candidate, &bytes, import.as_ref())?;
+        &normal
+    };
+    if shared && me != leader && !recovering {
+        let b = peers
+            .get_mut(&leader)
+            .context("missing proposer")?
+            .receive()?;
+        let mut r = Reader(&b);
+        offered = Some((r.array()?, Signatures::read(&mut r)?));
+        ensure!(r.array::<32>()? == result.tx_id, "candidate digest differs");
+        r.finish()?;
+    }
+    #[cfg(feature = "hybrid-trial")]
+    let (auth, ticket) = pending.finish(bus)?;
+    let block = archive::block_id(&committee, parent, result);
+    #[cfg(feature = "hybrid-trial")]
+    let block = hybrid::bind(block, &auth);
     rounds.validated(block);
+    let journal_dir = dir.join("signer");
+    let mut signer = if height == 1 && !journal_dir.try_exists()? {
+        Journal::create(&journal_dir, chain, &k.policy())?
+    } else {
+        Journal::open(&journal_dir, chain, &k.policy())?
+    };
+    let committed_ballot = Ballot {
+        chain,
+        set: committee.id(),
+        height,
+        round: rounds.round(),
+        phase: Phase::Precommit,
+        block: Some(block),
+    };
+    let prior = if recovering {
+        signer.recovery_phase(&committed_ballot, me as u16)?
+    } else {
+        signer.require_fresh_height(height)?;
+        None
+    };
+    // Store the authenticated proposal before sending it. A resumed proposer
+    // always reuses the stored block ID and signature if they exist.
     let proposal = if let Some((claimed, signature)) = offered {
         ensure!(claimed == block, "execution disagrees with proposed block");
         Proposal {
@@ -226,8 +349,23 @@ fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
             prior: None,
             signature,
         }
+    } else if recovering && (me != leader || recovery::exists(bus, me, "proposal")?) {
+        let wire = recovery::load(bus, leader, "proposal")?;
+        let mut reader = Reader(&wire);
+        ensure!(
+            reader.array::<32>()? == block,
+            "recovery proposal differs from executed block"
+        );
+        let signature = Signatures::read(&mut reader)?;
+        reader.finish()?;
+        Proposal {
+            block,
+            round: rounds.round(),
+            prior: None,
+            signature,
+        }
     } else {
-        let p = Proposal::sign(
+        let proposal = Proposal::sign(
             &k,
             chain,
             committee.id(),
@@ -236,39 +374,78 @@ fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
             block,
             None,
         )?;
-        let mut b = block.to_vec();
-        p.signature.encode(&mut b);
-        b.extend((bytes.len() as u32).to_le_bytes());
-        b.extend(&bytes);
-        for peer in peers.values_mut() {
-            peer.send(&b)?;
+        let mut wire = block.to_vec();
+        proposal.signature.encode(&mut wire);
+        recovery::persist(bus, me, "proposal", &wire)?;
+        if shared {
+            wire.extend(result.tx_id);
+        } else {
+            wire.extend((bytes.len() as u32).to_le_bytes());
+            wire.extend(&bytes);
         }
-        p
+        for peer in peers.values_mut() {
+            peer.send(&wire)?;
+        }
+        proposal
     };
-    let journal_dir = dir.join("signer");
-    let mut signer = if height == 1 && !journal_dir.try_exists()? {
-        Journal::create(&journal_dir, chain, &k.policy())?
-    } else {
-        Journal::open(&journal_dir, chain, &k.policy())?
-    };
-    signer.require_fresh_height(height)?;
+    // This also authenticates the proposer on the recovery path.
     let prev = rounds.prevote(Some(&proposal))?;
-    let own = signer.sign(&committee, me as u16, &k, &prev)?;
-    let qc = exchange(&mut peers, prev, own)?;
-    let pc = rounds.precommit(Some(&qc))?;
-    let own = signer.sign(&committee, me as u16, &k, &pc)?;
-    let qc = exchange(&mut peers, pc, own)?;
+    ensure!(prev.block == Some(block), "proposal was not accepted");
+    let mut get_certificate = |ballot: Ballot| -> Result<Certificate> {
+        let label = recovery::label(&ballot);
+        let own = if recovering && recovery::exists(bus, me, label)? {
+            ensure!(
+                prior == Some(ballot.phase),
+                "saved signature is ahead of the signing journal"
+            );
+            let signature = recovery::signature(&recovery::load(bus, me, label)?)?;
+            arq_crypto::verify(
+                &k.policy(),
+                &ballot.bytes(me as u16),
+                arq_consensus::certificates::DOMAIN,
+                &signature,
+            )?;
+            Attestation {
+                voter: me as u16,
+                signature,
+            }
+        } else {
+            let own = signer.sign(&committee, me as u16, &k, &ballot)?;
+            let mut wire = Vec::new();
+            own.signature.encode(&mut wire);
+            recovery::persist(bus, me, label, &wire)?;
+            own
+        };
+        if recovering {
+            recovery::certificate(bus, &online, ballot)
+        } else {
+            exchange(&mut peers, ballot, own)
+        }
+    };
+    let pc = if prior == Some(Phase::Precommit) {
+        // The journal authenticated this exact precommit. Never emit a new
+        // prevote after a precommit or advance the journal to a different slot.
+        committed_ballot
+    } else {
+        let qc = get_certificate(prev)?;
+        rounds.precommit(Some(&qc))?
+    };
+    let qc = get_certificate(pc)?;
     ensure!(rounds.commit(&qc)? == block, "conflicting decision");
     let extra = if category5::required(chain, height) {
-        let statement = category5::statement(chain, qc.ballot.round, parent, &result)?;
-        category5::collect(&mut peers, me, &statement)?
+        let statement = auth.statement(chain, qc.ballot.round, parent, result)?;
+        auth.collect(&mut peers, me, &statement, bus, &online, recovering)?
     } else {
         Vec::new()
     };
-    archive::save(&dir, &bytes, &qc, &extra)?;
-    let receipt = commit_body(&store, &bytes,import.as_ref())?;
+    archive::save(&dir, &bytes, &qc, &extra, &ticket)?;
+    let (tx, expected) = (result.tx_id, result.root);
+    let receipt = match prepared {
+        Some(batch) => batch.commit(tx, expected)?,
+        None => commit_body(&store, &bytes, import.as_ref())?,
+    };
     ensure!(
-        receipt.root == result.root,
+        receipt.root == expected,
         "database root differs from certified result"
     );
     println!(
@@ -282,14 +459,47 @@ fn run(root: &Path, me: usize, bus: &Path) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if let [cmd, root, candidate] = args.as_slice() && cmd=="preview-deposit" {
-        let root=Path::new(root);
-        let mut body=vec![];
+    #[cfg(feature = "hybrid-trial")]
+    if hybrid::cli(&args)? {
+        return Ok(());
+    }
+    #[cfg(feature = "large-batches")]
+    if let [cmd, db, out, inputs @ ..] = args.as_slice()
+        && cmd == "pack-batch"
+    {
+        return pack::assemble(db, out, inputs);
+    }
+    if let [cmd, db, candidate] = args.as_slice()
+        && cmd == "preview-batch"
+    {
+        let body = candidate_file(Path::new(candidate))?;
+        let mut ledger = Store::read_snapshot(Path::new(db))?;
+        ensure!(batch_body(&body), "expected batch");
+        let r = apply_body(&mut ledger, &body, None)?;
+        println!(
+            "height={} success=true gas={} tx={} root={} output= events=0 deployed=",
+            r.height,
+            r.gas,
+            hex::encode(r.tx_id),
+            hex::encode(r.root)
+        );
+        return Ok(());
+    }
+    if let [cmd, root, candidate] = args.as_slice()
+        && cmd == "preview-deposit"
+    {
+        let root = Path::new(root);
+        let mut body = vec![];
         File::open(candidate)?.take(128).read_to_end(&mut body)?;
-        let import=check_deposit(root,&body)?.context("expected bridge deposit body")?;
-        let mut state=Store::read_snapshot(&root.join("val-0/db"))?;
-        let r=state.admit_deposit(&import)?;
-        println!("height={} success=true gas=0 tx={} root={} output= events=0 deployed=",r.height,hex::encode(r.tx_id),hex::encode(r.root));
+        let import = check_deposit(root, &body)?.context("expected bridge deposit body")?;
+        let mut state = Store::read_snapshot(&root.join("val-0/db"))?;
+        let r = state.admit_deposit(&import)?;
+        println!(
+            "height={} success=true gas=0 tx={} root={} output= events=0 deployed=",
+            r.height,
+            hex::encode(r.tx_id),
+            hex::encode(r.root)
+        );
         return Ok(());
     }
     if let [cmd, db] = args.as_slice()
@@ -297,7 +507,7 @@ fn main() -> Result<()> {
     {
         let mut ledger = Store::read_snapshot(Path::new(db))?;
         let body = ledger.empty_body()?;
-        let r = apply_body(&mut ledger, &body,None)?;
+        let r = apply_body(&mut ledger, &body, None)?;
         println!(
             "body={} height={} success=true gas=0 tx={} root={} output= events=0 deployed=",
             hex::encode(body),
@@ -320,10 +530,25 @@ fn main() -> Result<()> {
     if let [cmd, root, seat, source] = args.as_slice()
         && cmd == "replay"
     {
-        return archive::replay(Path::new(root), seat.parse()?, Path::new(source));
+        return archive::replay(Path::new(root), seat.parse()?, Path::new(source), None);
+    }
+    if let [cmd, root, seat, source, bus] = args.as_slice()
+        && cmd == "replay-round"
+    {
+        return archive::replay(
+            Path::new(root),
+            seat.parse()?,
+            Path::new(source),
+            Some(&Path::new(bus).join("candidate.tx")),
+        );
+    }
+    if let [cmd, root, seat, bus] = args.as_slice()
+        && cmd == "resume"
+    {
+        return run(Path::new(root), seat.parse()?, Path::new(bus), true);
     }
     let [root, seat, bus] = args.as_slice() else {
         bail!("arq-local-validator TESTNET_DIR SEAT ROUND_DIR")
     };
-    run(Path::new(root), seat.parse()?, Path::new(bus))
+    run(Path::new(root), seat.parse()?, Path::new(bus), false)
 }

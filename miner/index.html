@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-SCRIPT_HASH'; style-src 'unsafe-inline'; font-src data:; img-src data:; worker-src blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ARQ Miner · GH0ST</title><link rel="icon" href="ASSET/arq-icon.png"><style>STYLE_SOURCE</style>
+</head><body>
+<header><div class="brand"><img alt="ARQ" src="ASSET/arq-icon.png"> ARQ <b>/</b> Miner</div>
+<nav><button id="get" hidden>Terminal ↓</button><button id="guide">How it works</button><button class="pill" id="wallet">Wallet ↗</button></nav></header>
+<main>
+<div class="workspace">
+<section class="left">
+<div class="kicker"><span></span> <strong id="mode">LOCAL TRIAL</strong> &nbsp; / &nbsp; PAYOUTS OFF</div>
+<h1>Mine <em>wGH0ST</em></h1>
+<p class="lede">Test your device with real proof of work. Trial shares have no cash value and earn no tokens.</p>
+<div class="recipient"><span class="mark">⌘</span><div><small>Destination</small><strong id="account">Practice session</strong></div><button id="change">Change</button></div>
+<div class="choose"><small>CPU level</small><small id="load">35% of one core</small></div>
+<div id="levels"><button data-duty="0.15">Quiet</button><button data-duty="0.35" aria-pressed="true">Balanced</button><button data-duty="0.75">Boost</button></div>
+<div class="actions"><button id="toggle" class="gold">▶ &nbsp; Start mining</button><button id="stop" hidden>Stop</button></div>
+<p id="hint" role="status">Uses one CPU worker. Pauses when you leave this tab.</p>
+</section>
+<section class="visual" aria-label="Particle lattice showing work and verified shares">
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="readout"><div id="state">STANDBY</div><strong id="rate">0</strong> <small id="unit">H/s</small></div>
+<div class="bottom"><span>SHA3-256</span><span id="hash">························</span></div>
+</section></div>
+<div class="stats">
+<div><small>Hashes checked</small><strong id="attempts">0</strong></div>
+<div><small>Verified shares</small><strong id="shares">0</strong></div>
+<div><small>Active time</small><strong id="timer">00:00:00</strong></div>
+<div><small id="rewardLabel">wGH0ST paid</small><strong id="earned">0</strong></div>
+</div>
+<footer><span>ARQ &nbsp; × &nbsp; GH0ST</span><button id="terminal">Terminal edition ↗</button></footer>
+</main>
+<dialog id="sheet"><button id="close" aria-label="Close">×</button><small>GH0ST / ARQ</small><h2 id="title"></h2><div id="body"></div><p id="error" role="alert"></p></dialog>
+<script>SCRIPT_SOURCE</script></body></html>

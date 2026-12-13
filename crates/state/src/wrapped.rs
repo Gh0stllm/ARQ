@@ -75,6 +75,17 @@ impl Wrapped {
     }
 
     pub(super) fn escrow(&self) -> [u8; 20] {self.escrow}
+    pub(super) fn charge_fee(&mut self, payer: Id, fee: u128) -> Result<()> {
+        let remaining = self.balance(&payer).checked_sub(fee).context("insufficient wGH0ST for actual fee")?;
+        let fees = self.fees.checked_add(fee).context("wrapped fee overflow")?;
+        if remaining == 0 {
+            self.balances.remove(&payer);
+        } else {
+            self.balances.insert(payer, remaining);
+        }
+        self.fees = fees;
+        Ok(())
+    }
     pub(super) fn balance(&self, id: &Id) -> u128 {
         self.balances.get(id).copied().unwrap_or(0)
     }
@@ -217,6 +228,65 @@ mod tests {
     const REGISTER_B: &[u8] = include_bytes!("fixtures/bridge/register-recipient.wire");
     const BURN: &[u8] = include_bytes!("fixtures/bridge/burn.wire");
     const WRONG_RETURN: &[u8] = include_bytes!("fixtures/bridge/wrong-return.wire");
+
+    #[test]
+    fn native_actions_and_batches_charge_only_wrapped_gas_at_activation() -> Result<()> {
+        use arq_crypto::Keys;
+        use arq_types::{Transaction, WGH0ST_GAS_DOMAIN};
+        let key = Keys::generate(Scheme::Ml)?;
+        let sender = key.policy().address();
+        let dest = [3; 32];
+        let mut ledger = Ledger::genesis([1; 32], &[(sender, 5)])?;
+        let chain = hex::decode(deposit::MAINNET)?.try_into().unwrap();
+        ledger.chain = chain;
+        let start = WGH0ST_GAS_ACTIVATION_HEIGHT.unwrap();
+        ledger.height = start - 2;
+        let mut route = FastReserve::new();
+        route.credit([5; 32], sender, 100_000)?;
+        ledger.fast = Some(route);
+        let sign = |nonce, action, domain: &[u8]| -> Result<Envelope> {
+            let tx = Transaction { chain, sender, nonce, policy_version: 0, expiry: start + 20,
+                gas_limit: 10_000, max_fee_per_gas: 1, action };
+            let auth = key.sign(&tx.signing_input()?, domain)?;
+            Ok(Envelope { tx, auth })
+        };
+        let register = sign(0, Action::Register(key.policy()), WGH0ST_GAS_DOMAIN)?;
+        assert!(ledger.apply(&register).is_err());
+        ledger.height += 1;
+        let before = ledger.root();
+        assert!(ledger.apply(&sign(0, Action::Register(key.policy()), TX_DOMAIN)?).is_err());
+        assert_eq!(ledger.root(), before);
+        let register_gas = ledger.apply(&register)?.gas;
+        let make_batch = |amounts: &[u128]| -> Result<Vec<u8>> {
+            let mut body = batch::TAG.to_vec();
+            body.push(amounts.len() as u8);
+            for (n, amount) in amounts.iter().enumerate() {
+                let wire = sign(n as u64 + 1, Action::Transfer(dest, *amount), WGH0ST_GAS_DOMAIN)?.encode()?;
+                body.extend((wire.len() as u32).to_le_bytes());
+                body.extend(wire);
+            }
+            Ok(body)
+        };
+        let before = ledger.root();
+        assert!(ledger.apply_transfer_batch(&make_batch(&[2, 99])?).is_err());
+        assert_eq!(ledger.root(), before);
+        let batch = ledger.apply_transfer_batch(&make_batch(&[2,3])?)?;
+        let failed_call = ledger.apply(&sign(3, Action::Call {contract:dest, value:0, args:vec![]}, WGH0ST_GAS_DOMAIN)?)?;
+        assert!(!failed_call.success);
+        assert_eq!(ledger.account(&sender).unwrap().balance, 0);
+        assert_eq!(ledger.account(&dest).unwrap().balance, 5);
+        assert_eq!(ledger.fees(), 0);
+        let gas = u128::from(register_gas + batch.gas + failed_call.gas);
+        let asset = &ledger.fast.as_ref().unwrap().asset;
+        assert_eq!(asset.balance(&sender), 100_000 - gas);
+        assert_eq!((asset.supply, asset.fees), (100_000, gas));
+        let mut no_gas = ledger.clone();
+        no_gas.fast = None;
+        let before = no_gas.root();
+        assert!(no_gas.apply(&sign(4, Action::Transfer(dest, 1), WGH0ST_GAS_DOMAIN)?).is_err());
+        assert_eq!(no_gas.root(), before);
+        Ok(())
+    }
 
     #[test]
     fn wallet_sweeps_backing_less_wrapped_gas_and_preserves_native_balances() -> Result<()> {

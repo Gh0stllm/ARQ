@@ -5,6 +5,7 @@ use std::{fs::File, io::Read, path::Path};
 const HELP: &str = "Local ledger runner
 arq-node init DB NETWORK_HEX ADDRESS AMOUNT [ADDRESS AMOUNT ...]
 arq-node status DB
+arq-node fee-asset CHAIN HEIGHT
 arq-node account DB ADDRESS
 arq-node wrapped-balance DB ADDRESS
 arq-node slot DB CONTRACT KEY
@@ -33,6 +34,10 @@ fn main() -> Result<()> {
             let l = Ledger::genesis(id(network)?, &allocations)?;
             Store::open(Path::new(dir))?.init(&l)?;
             println!("{}", hex::encode(l.chain()));
+        }
+        ["fee-asset", chain, height] => {
+            let wrapped = arq_state::uses_wrapped_gas(id(chain)?, height.parse()?);
+            println!("{}", if wrapped { "wGH0ST" } else { "ARQ" });
         }
         ["status", dir] => {
             let l = Store::read_snapshot(Path::new(dir))?;

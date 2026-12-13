@@ -84,3 +84,43 @@ fn signer_recovers_and_refuses_conflicts_stale_slots_and_damaged_state() {
     assert!(Journal::create(&dir, chain, &p).is_err());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn restart_only_recognizes_the_exact_recorded_ballot() {
+    let key = Keys::generate(Scheme::Ml).unwrap();
+    let policy = key.policy();
+    let committee = Committee::new(vec![(policy.clone(), 1)]).unwrap();
+    let dir = std::env::temp_dir().join(format!("arq-resume-{:x?}", policy.address()));
+    let mut journal = Journal::create(&dir, [4; 32], &policy).unwrap();
+    let mut ballot = Ballot {
+        chain: [4; 32],
+        set: committee.id(),
+        height: 7,
+        round: 0,
+        phase: Phase::Prevote,
+        block: Some([8; 32]),
+    };
+    assert_eq!(journal.recovery_phase(&ballot, 0).unwrap(), None);
+    for phase in [Phase::Prevote, Phase::Precommit] {
+        ballot.phase = phase;
+        journal.sign(&committee, 0, &key, &ballot).unwrap();
+        drop(journal);
+        journal = Journal::open(&dir, ballot.chain, &policy).unwrap();
+        assert_eq!(journal.recovery_phase(&ballot, 0).unwrap(), Some(phase));
+        for other in [
+            Ballot { block: None, ..ballot.clone() },
+            Ballot { block: Some([9; 32]), ..ballot.clone() },
+            Ballot { round: 1, ..ballot.clone() },
+            Ballot { height: 6, ..ballot.clone() },
+            Ballot { chain: [0; 32], ..ballot.clone() },
+            Ballot { set: [0; 32], ..ballot.clone() },
+        ] {
+            assert!(journal.recovery_phase(&other, 0).is_err());
+        }
+        assert!(journal.recovery_phase(&ballot, 1).is_err());
+    }
+    ballot.height += 1;
+    assert_eq!(journal.recovery_phase(&ballot, 0).unwrap(), None);
+    drop(journal);
+    fs::remove_dir_all(dir).unwrap();
+}

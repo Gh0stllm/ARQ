@@ -6,10 +6,21 @@ mod contracts;
 mod wrapped;
 pub mod deposit;
 pub mod disk;
+pub mod batch;
 use arq_vm::{Contract, Event, Outcome, World};
 pub use contracts::contract_address;
 
 // Local test parameters. All quantities are native base units.
+// Set a mainnet height only after wallet rollout and canonical gas funding.
+#[cfg(not(test))]
+pub const WGH0ST_GAS_ACTIVATION_HEIGHT: Option<u64> = None;
+#[cfg(test)]
+pub const WGH0ST_GAS_ACTIVATION_HEIGHT: Option<u64> = Some(1_000_000);
+
+pub fn uses_wrapped_gas(chain: Id, height: u64) -> bool {
+    WGH0ST_GAS_ACTIVATION_HEIGHT.is_some_and(|start|
+        height >= start && hex::encode(chain) == deposit::MAINNET)
+}
 pub const MAX_GAS: u64 = 1_000_000;
 pub const MAX_ACCOUNTS: usize = 10_000;
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
@@ -76,7 +87,7 @@ pub struct Ledger {
     wrapped: Option<wrapped::Wrapped>,
     fast: Option<wrapped::FastReserve>,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Receipt {
     pub height: u64,
     pub tx_id: Id,
@@ -86,6 +97,10 @@ pub struct Receipt {
     pub output: Vec<u8>,
     pub events: Vec<Event>,
     pub deployed: Option<Id>,
+}
+enum Input<'a> {
+    Single(&'a Envelope),
+    Batch(batch::Verified<'a>),
 }
 impl Ledger {
     pub fn genesis(network: Id, allocations: &[(Id, u128)]) -> Result<Self> {
@@ -207,8 +222,16 @@ impl Ledger {
         })
     }
     pub fn apply(&mut self, e: &Envelope) -> Result<Receipt> {
-        let t = &e.tx;
         let height = self.height.checked_add(1).context("height exhausted")?;
+        self.apply_at(Input::Single(e), height)
+    }
+    fn apply_at(&mut self, input: Input<'_>, height: u64) -> Result<Receipt> {
+        let (e, single) = match input {
+            Input::Single(e) => (e, true),
+            Input::Batch(entry) => (entry.envelope(), false),
+        };
+        let wrapped_gas = uses_wrapped_gas(self.chain, height);
+        let t = &e.tx;
         let bytes = e.encode()?;
         ensure!(
             t.chain == self.chain && t.expiry >= height,
@@ -217,10 +240,15 @@ impl Ledger {
         if matches!(&t.action, Action::WrappedRegister{..}|Action::WrappedTransfer{..}|Action::WrappedBurn{..}) {
             return self.apply_wrapped(e, height, &bytes);
         }
-        let a = self
-            .accounts
-            .get(&t.sender)
-            .context("sender requires prefunding")?;
+        let empty = Account::default();
+        let a = match self.accounts.get(&t.sender) {
+            Some(account) => account,
+            None if wrapped_gas && matches!(t.action, Action::Register(_)) => {
+                ensure!(self.accounts.len() < MAX_ACCOUNTS, "native account limit");
+                &empty
+            }
+            None => bail!("sender requires prefunding"),
+        };
         ensure!(
             a.nonce == t.nonce && a.version == t.policy_version,
             "stale nonce or policy version"
@@ -248,13 +276,22 @@ impl Ledger {
         let reserve = (t.gas_limit as u128)
             .checked_mul(t.max_fee_per_gas)
             .context("maximum fee overflow")?;
-        ensure!(a.balance >= reserve, "cannot reserve maximum fee");
-        verify(p, &t.signing_input()?, TX_DOMAIN, &e.auth)?;
+        let mut native_reserve = reserve;
+        let domain = if wrapped_gas {
+            let balance = self.fast.as_ref().map_or(0, |route| route.asset.balance(&t.sender));
+            ensure!(balance >= reserve, "insufficient canonical wGH0ST for maximum fee");
+            native_reserve = 0;
+            arq_types::WGH0ST_GAS_DOMAIN
+        } else {
+            ensure!(a.balance >= reserve, "cannot reserve maximum fee");
+            TX_DOMAIN
+        };
+        if single { verify(p, &t.signing_input()?, domain, &e.auth)?; }
         if let Action::Rotate(new, proof) = &t.action {
             verify(new, &t.rotation_input(new), ROTATE_DOMAIN, proof)?;
         }
         let mut sender = a.clone();
-        sender.balance -= reserve;
+        sender.balance -= native_reserve;
         sender.nonce = sender.nonce.checked_add(1).context("nonce exhausted")?;
         let mut success = true;
         let mut credit = None;
@@ -294,14 +331,13 @@ impl Ledger {
             }
             _ => unreachable!(),
         }
-        sender.balance = sender
-            .balance
-            .checked_add(reserve - u128::from(gas))
-            .context("refund overflow")?;
-        let fees = self
-            .fees
-            .checked_add(u128::from(gas))
-            .context("fee overflow")?;
+        let fee = u128::from(gas);
+        if wrapped_gas {
+            self.fast.as_mut().context("missing canonical wGH0ST route")?.asset.charge_fee(t.sender, fee)?;
+        } else {
+            sender.balance = sender.balance.checked_add(native_reserve - fee).context("refund overflow")?;
+            self.fees = self.fees.checked_add(fee).context("fee overflow")?;
+        }
         self.accounts.insert(t.sender, sender);
         for (id, (balance, contract)) in contracts {
             let account = self.accounts.entry(id).or_default();
@@ -312,13 +348,13 @@ impl Ledger {
             self.accounts.insert(id, a);
         }
         self.height = height;
-        self.fees = fees;
         Ok(Receipt {
             height,
-            tx_id: hash(&[&bytes]),
+            // Intermediate receipts are private. Only the batch commits a root.
+            tx_id: if single {hash(&[&bytes])} else {[0;32]},
             gas,
             success,
-            root: self.root(),
+            root: if single {self.root()} else {[0;32]},
             events: effects.events,
             output: effects.output,
             deployed,

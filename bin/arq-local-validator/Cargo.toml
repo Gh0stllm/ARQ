@@ -14,3 +14,7 @@ zeroize.workspace = true
 arq-p2p = { path = "../../crates/p2p" }
 arq-consensus = { path = "../../crates/consensus" }
 arq-cat5 = { path = "../arq-cat5" }
+
+[features]
+large-batches = []
+hybrid-trial = ["large-batches","arq-cat5/hybrid-trial"]

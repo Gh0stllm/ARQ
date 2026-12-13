@@ -1,0 +1,36 @@
+{"event": "start", "chain": "6b586a4fca670bb244c26f431ac6331e364a007efca3e73de6e2506754801a82", "quota": "800000 100000", "free": 602694119424}
+{"event": "commit", "height": 4, "n": 1, "elapsed": 1.8627112079993822, "root": "ff6084fdcf615dbc8f9484b0eb3d65abc3f11b1295848866fff798e87bc59e3d", "bytes": 157155, "deadline": true}
+{"event": "senders", "count": 4}
+{"event": "invalid_signature_rejected"}
+{"event": "commit", "height": 5, "n": 10000, "elapsed": 2.754099174984731, "root": "16761f065ce69b00db5253b7e9e69b6f896977be97e83ca7644cb1e7a96e5637", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 5, "n": 10000, "sign_s": 0.7375471370178275, "preview_s": 0.5878582180012017, "consensus_s": 2.754099174984731, "total_s": 4.080082657979801, "start_s": 7.0395995862782e-05, "end_s": 4.080153053975664, "deadline": true}
+{"event": "commit", "height": 6, "n": 10000, "elapsed": 2.741865570016671, "root": "c49df5b76d7d35a9314e942e4a5259fb3de8a6ae16c158c74dce3f985312ea68", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 6, "n": 10000, "sign_s": 0.6752248730044812, "preview_s": 0.5866780250216834, "consensus_s": 2.741865570016671, "total_s": 4.004504562995862, "start_s": 5.000116340001114, "end_s": 9.004620902996976, "deadline": true}
+{"event": "commit", "height": 7, "n": 10000, "elapsed": 2.7628802660037763, "root": "a7f71f9a8b72363343e334bd3b5887e38bd5f364836d246bf01732485343cfba", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 7, "n": 10000, "sign_s": 0.644699409021996, "preview_s": 0.6462924029910937, "consensus_s": 2.7628802660037763, "total_s": 4.054579271003604, "start_s": 10.000104980019387, "end_s": 14.05468425102299, "deadline": true}
+{"event": "commit", "height": 8, "n": 10000, "elapsed": 2.6158972129924223, "root": "6ccb1f8e691cf2a5ac94c901e579b25fe4a28839c7486c773e1fbe2e747b1d10", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 8, "n": 10000, "sign_s": 0.7285918139968999, "preview_s": 0.5971983530325815, "consensus_s": 2.6158972129924223, "total_s": 3.9425176280201413, "start_s": 15.00011998397531, "end_s": 18.94263761199545, "deadline": true}
+{"event": "commit", "height": 9, "n": 10000, "elapsed": 2.762938989966642, "root": "d995649a95eb5f8fe8a6595fe09aa7b70459471b1a8ed06cf79658029f588c9d", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 9, "n": 10000, "sign_s": 0.735625542991329, "preview_s": 0.579732361016795, "consensus_s": 2.762938989966642, "total_s": 4.079312972025946, "start_s": 20.000167621998116, "end_s": 24.079480594024062, "deadline": true}
+{"event": "commit", "height": 10, "n": 10000, "elapsed": 2.6738620409741998, "root": "e9e7784cfed7e2f3c69a2b616bffbe2d998eb5fb2300cb381c7af39dbaa9655b", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 10, "n": 10000, "sign_s": 0.7287713970290497, "preview_s": 0.6064895630115643, "consensus_s": 2.6738620409741998, "total_s": 4.0100359820062295, "start_s": 25.000144679972436, "end_s": 29.010180661978666, "deadline": true}
+{"event": "commit", "height": 11, "n": 10000, "elapsed": 2.5883328189956956, "root": "4d8f785dfa48708952200c0e3e9667589b67de5247293410746868dbce7ab068", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 11, "n": 10000, "sign_s": 0.659448582038749, "preview_s": 0.5948415540042333, "consensus_s": 2.5883328189956956, "total_s": 3.843410667963326, "start_s": 30.000159703020472, "end_s": 33.8435703709838, "deadline": true}
+{"event": "commit", "height": 12, "n": 10000, "elapsed": 2.6882586459978484, "root": "63c8761a7ecc380ffe1325e71b5370c85997228969b9905eb7bfc1597523d37e", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 12, "n": 10000, "sign_s": 0.7018418569932692, "preview_s": 0.5750261829816736, "consensus_s": 2.6882586459978484, "total_s": 3.9659351320005953, "start_s": 35.0001116549829, "end_s": 38.9660467869835, "deadline": true}
+{"event": "commit", "height": 13, "n": 10000, "elapsed": 2.7703158180229366, "root": "d1c3e9396f60bff6a387fd72a60a57eaf96379bc90b6ad8afed5a5db1a44a4da", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 13, "n": 10000, "sign_s": 0.7133416970027611, "preview_s": 0.5952296580071561, "consensus_s": 2.7703158180229366, "total_s": 4.079629688989371, "start_s": 40.000158555980306, "end_s": 44.07978824496968, "deadline": true}
+{"event": "commit", "height": 14, "n": 10000, "elapsed": 2.4924451910192147, "root": "3dd423d596f89ba058e48616fa00a93d23d9cc92aebb99d9014e6dab456d6116", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 14, "n": 10000, "sign_s": 0.6796550729777664, "preview_s": 0.5763431119848974, "consensus_s": 2.4924451910192147, "total_s": 3.7493556769913994, "start_s": 45.00012412399519, "end_s": 48.74947980098659, "deadline": true}
+{"event": "commit", "height": 15, "n": 10000, "elapsed": 2.6065469959867187, "root": "df9e93c19befa62e062526406008bdf1be303a66332efdaa499dfe6f00ea4950", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 15, "n": 10000, "sign_s": 0.6876349140075035, "preview_s": 0.5952571210218593, "consensus_s": 2.6065469959867187, "total_s": 3.8902827889542095, "start_s": 50.000156606023666, "end_s": 53.890439394977875, "deadline": true}
+{"event": "commit", "height": 16, "n": 10000, "elapsed": 2.695735892979428, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 16, "n": 10000, "sign_s": 0.6550380900152959, "preview_s": 0.5783251120010391, "consensus_s": 2.695735892979428, "total_s": 3.9309530609752983, "start_s": 55.000221410009544, "end_s": 58.93117447098484, "deadline": true}
+{"event": "cadence", "elapsed": 60.000155053974595, "tx": 120000}
+{"event": "corrupt_certificate_rejected", "error": "Error: SLH-DSA-SHAKE-256s signature verification failed\n"}
+{"event": "recovered", "height": 16, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "elapsed": 1.2719495090423152}
+{"event": "audit", "seat": 2, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "elapsed": 7.526102353993338}
+{"event": "audit", "seat": 0, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "elapsed": 7.555918741039932}
+{"event": "audit", "seat": 3, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "elapsed": 7.637330991041381}
+{"event": "audit", "seat": 1, "root": "3125672c2e62d1b125634ef25118ad9b768b1caffd4fe8e3da880ac83efdb555", "elapsed": 7.661033163021784}
+{"event": "done", "transactions": 120000, "rounds": 12, "peak_bytes": 2711465984}

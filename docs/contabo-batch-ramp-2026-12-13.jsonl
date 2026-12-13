@@ -1,0 +1,30 @@
+{"event": "start", "chain": "90a2a522f838714fd3cbf25e4bfd02e6c7250e4beea4f05d27bc75917b3cc5e5", "quota": "800000 100000", "free": 602753589248}
+{"event": "commit", "height": 4, "n": 1, "elapsed": 2.1471961510251276, "root": "852754353d3133e89650261508c783fd7e286b3b9e2f9c9849f95087d8ecfcfd", "bytes": 155250, "deadline": true}
+{"event": "generate", "height": 5, "n": 100, "elapsed": 0.013934137998148799, "bytes": 347723}
+{"event": "generate", "height": 6, "n": 1000, "elapsed": 0.12050515000009909, "bytes": 3477023}
+{"event": "generate", "height": 7, "n": 5000, "elapsed": 0.5025726450257935, "bytes": 17385023}
+{"event": "generate", "height": 8, "n": 10000, "elapsed": 0.7269123669830151, "bytes": 34770023}
+{"event": "generate", "height": 9, "n": 10000, "elapsed": 0.732941503985785, "bytes": 34770023}
+{"event": "generate", "height": 10, "n": 10000, "elapsed": 0.7842393910395913, "bytes": 34770023}
+{"event": "generate", "height": 11, "n": 10000, "elapsed": 0.6602820950211026, "bytes": 34770023}
+{"event": "generate", "height": 12, "n": 10000, "elapsed": 0.6685630339779891, "bytes": 34770023}
+{"event": "generate", "height": 13, "n": 10000, "elapsed": 0.7894883349654265, "bytes": 34770023}
+{"event": "generate", "height": 14, "n": 10000, "elapsed": 0.7870155230048113, "bytes": 34770023}
+{"event": "generate", "height": 15, "n": 10000, "elapsed": 0.7521989810047671, "bytes": 34770023}
+{"event": "invalid_signature_rejected"}
+{"event": "commit", "height": 5, "n": 100, "elapsed": 2.0388911680202, "root": "da40e7eb062ee5f4b27bd9abf22b69a24fa039d5d8f037342ab6d6500e88898a", "bytes": 499500, "deadline": true}
+{"event": "commit", "height": 6, "n": 1000, "elapsed": 2.0379330220166594, "root": "c666074c0114e41e57c5d29b5ecc9937f8716438f2774fd43cff002b4bb2d9d1", "bytes": 3628800, "deadline": true}
+{"event": "commit", "height": 7, "n": 5000, "elapsed": 2.354885109991301, "root": "275bff980c380b7fa6bbb465cc77ef35f066a042c46e2fc20151782b8736dcd0", "bytes": 17536800, "deadline": true}
+{"event": "commit", "height": 8, "n": 10000, "elapsed": 2.986141872999724, "root": "59c3470e9962f3dc97d986230c2831deb029167ed6fd1b26153cd85948d4a0e5", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 9, "n": 10000, "elapsed": 2.7380292150191963, "root": "cc75718b9ec14340e69554692f91adfe8bdde9f0ac6344ca29aeec7dd415795d", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 10, "n": 10000, "elapsed": 2.55284938798286, "root": "5aae29ad417730309baa966331ac8e22236433fa6846f19d87f00a818a4590f7", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 11, "n": 10000, "elapsed": 2.882157455023844, "root": "09e4d0a48a81f3ae8aa67911d9fc4a4975badf26da42cef62d2f84175544201e", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 12, "n": 10000, "elapsed": 2.7391939139924943, "root": "48d9ab04d45ae5c3f1c1b6fd73952764f84730d39b5dc57c5dc3abf4b31accdc", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 13, "n": 10000, "elapsed": 2.6197863609995693, "root": "8b87f4effa2413a0164d5fa3e069ca58e5ffb22540d80e2076e00cd76988d461", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 14, "n": 10000, "elapsed": 2.7173866519588046, "root": "8c819ec414f3f95d3961c00440f8fe0b85cf2b69cfce27af1094c8277656c510", "bytes": 34921800, "deadline": true}
+{"event": "commit", "height": 15, "n": 10000, "elapsed": 2.65775123500498, "root": "70a76df17634f8bd92e9753545f35022992cb8f39b0cfb80e2d1123c8161768c", "bytes": 34921800, "deadline": true}
+{"event": "audit", "seat": 3, "root": "70a76df17634f8bd92e9753545f35022992cb8f39b0cfb80e2d1123c8161768c", "elapsed": 6.070684297999833}
+{"event": "audit", "seat": 1, "root": "70a76df17634f8bd92e9753545f35022992cb8f39b0cfb80e2d1123c8161768c", "elapsed": 6.443630373978522}
+{"event": "audit", "seat": 0, "root": "70a76df17634f8bd92e9753545f35022992cb8f39b0cfb80e2d1123c8161768c", "elapsed": 6.569075082952622}
+{"event": "audit", "seat": 2, "root": "70a76df17634f8bd92e9753545f35022992cb8f39b0cfb80e2d1123c8161768c", "elapsed": 6.697018344013486}
+{"event": "done", "transactions": 86100, "rounds": 11, "peak_bytes": 2031517696}

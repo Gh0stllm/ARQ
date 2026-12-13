@@ -169,3 +169,113 @@ fn signed_payment_settles_between_empty_blocks() {
     assert_eq!(f.l.fees(), fees + u128::from(payment.gas));
     assert!(f.l.apply(&tx).is_err());
 }
+
+#[test]
+fn signed_batch_is_atomic_and_advances_exactly_one_height() {
+    let mut f = Fixture::new();
+    f.register();
+    let before = f.l.root();
+    let height = f.l.height() + 1;
+    let mut body = arq_state::batch::TAG.to_vec();
+    body.push(3);
+    for i in 0..3 {
+        let mut tx = f.tx(Action::Transfer([77; 32], 1));
+        tx.nonce += i;
+        tx.expiry = height;
+        let raw = signed(&f.k, tx).encode().unwrap();
+        body.extend((raw.len() as u32).to_le_bytes());
+        body.extend(raw);
+    }
+    let mut tampered = body.clone();
+    *tampered.last_mut().unwrap() ^= 1;
+    assert!(f.l.apply_transfer_batch(&tampered).is_err());
+    assert_eq!(f.l.root(), before);
+    let receipt = f.l.apply_transfer_batch(&body).unwrap();
+    assert_eq!(receipt.height, height);
+    assert_eq!(f.l.height(), height);
+    assert_eq!(f.l.account(&[77; 32]).unwrap().balance, 3);
+    assert!(f.l.apply_transfer_batch(&body).is_err());
+    assert_eq!(f.l.root(), receipt.root);
+}
+
+#[test]
+fn large_batch_matches_individually_verified_state_and_is_atomic() {
+    let mut f = Fixture::new();
+    f.register();
+    let mut batch = arq_state::batch::TAG_V2.to_vec();
+    batch.extend(128u16.to_le_bytes());
+    let mut reference = f.l.clone();
+    let mut gas = 0;
+    let start = f.l.root();
+    for i in 0..128 {
+        let mut tx = f.tx(Action::Transfer([77; 32], 1));
+        tx.nonce += i;
+        tx.expiry = 200;
+        let e = signed(&f.k, tx);
+        let raw = e.encode().unwrap();
+        batch.extend((raw.len() as u32).to_le_bytes());
+        batch.extend(raw);
+        gas += reference.apply(&e).unwrap().gas;
+    }
+    for index in [32, batch.len() / 2, batch.len() - 1] {
+        let mut invalid = batch.clone();
+        invalid[index] ^= 1;
+        assert!(f.l.apply_transfer_batch(&invalid).is_err());
+        assert_eq!(f.l.root(), start);
+    }
+    for count in [0, 3, 10001, u16::MAX] {
+        let mut bad = batch.clone();
+        bad[21..23].copy_from_slice(&count.to_le_bytes());
+        assert!(f.l.apply_transfer_batch(&bad).is_err());
+        assert_eq!(f.l.root(), start);
+    }
+    let mut extra = batch.clone();
+    extra.push(0);
+    assert!(f.l.apply_transfer_batch(&extra).is_err());
+    let r = f.l.apply_transfer_batch(&batch).unwrap();
+    assert_eq!(
+        (r.height, r.tx_id, r.gas, r.root),
+        (2, hash(&[&batch]), gas, f.l.root())
+    );
+    assert_eq!(f.l.fees(), reference.fees());
+    for id in [f.id, [77; 32]] {
+        assert_eq!(f.l.account(&id), reference.account(&id));
+    }
+    assert!(f.l.apply_transfer_batch(&batch).is_err());
+    assert_eq!(f.l.root(), r.root);
+}
+
+#[test]
+fn prepared_batch_requires_matching_parent_digest_and_execution() {
+    let f = Fixture::new();
+    let dir = std::env::temp_dir().join(format!("batch-{:x?}", f.id));
+    fs::create_dir(&dir).unwrap();
+    let store = Store::open(&dir).unwrap();
+    store.init(&f.l).unwrap();
+    let register = signed(&f.k, f.tx(Action::Register(f.k.policy())));
+    let parent = store.submit(&register).unwrap().root;
+    let mut entries = vec![];
+    for nonce in 1..=4 {
+        let mut tx = f.tx(Action::Transfer([33; 32], 1));
+        tx.nonce = nonce;
+        entries.push(signed(&f.k, tx).encode().unwrap());
+    }
+    use arq_state::batch::{TAG, TAG_V2, pack};
+    assert!(pack(&[]).is_err());
+    assert!(pack(&[register.encode().unwrap()]).is_err());
+    assert!(pack(&entries[..3]).unwrap().starts_with(TAG));
+    let body = pack(&entries).unwrap();
+    assert!(body.starts_with(TAG_V2));
+    assert!(store.prepare_batch(&body, [0; 32]).is_err());
+    let prepare = || store.prepare_batch(&body, parent).unwrap();
+    let (tx, root) = (hash(&[&body]), prepare().receipt().root);
+    assert!(prepare().commit(tx, [0; 32]).is_err());
+    assert!(prepare().commit([0; 32], root).is_err());
+    assert_eq!(store.load().unwrap().root(), parent);
+    let stale = prepare();
+    prepare().commit(tx, root).unwrap();
+    assert!(stale.commit(tx, root).is_err());
+    assert_eq!(store.load().unwrap().root(), root);
+    drop(store);
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -8,7 +8,8 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const HELP:&str="arq-wallet keygen ml|slh|both KEYFILE
+const HELP:&str="Use sign-wgh0st-gas instead of sign to authorize native actions with wGH0ST fees.
+arq-wallet keygen ml|slh|both KEYFILE
 arq-wallet address KEYFILE
 arq-wallet export-policy KEYFILE OUT
 arq-wallet sign KEYFILE CHAIN SENDER NONCE VERSION EXPIRY GAS_LIMIT MAX_PRICE OUT register
@@ -58,7 +59,7 @@ fn main() -> Result<()> {
             write_new(out, &bytes)?;
         }
         [
-            "sign",
+            mode @ ("sign" | "sign-wgh0st-gas"),
             path,
             chain,
             sender,
@@ -112,7 +113,8 @@ fn main() -> Result<()> {
                 }
                 _ => bail!("{HELP}"),
             };
-            let auth = k.sign(&tx.signing_input()?, TX_DOMAIN)?;
+            let fee_domain = if *mode == "sign-wgh0st-gas" { arq_types::WGH0ST_GAS_DOMAIN } else { TX_DOMAIN };
+            let auth = k.sign(&tx.signing_input()?, fee_domain)?;
             let env = Envelope { tx, auth };
             write_new(out, &env.encode()?).context("writing signed transaction")?;
             println!("{}", hex::encode(env.id()?))

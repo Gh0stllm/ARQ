@@ -97,6 +97,29 @@ impl Journal {
         );
         Ok(())
     }
+    /// Match the durable decision before reconstructing the one interrupted round.
+    /// In particular, a higher round is never a substitute for a lost lock.
+    pub fn recovery_phase(&self, ballot: &Ballot, seat: u16) -> Result<Option<Phase>> {
+        let previous = self.prior()?;
+        if previous.is_empty() {
+            return Ok(None);
+        }
+        let mut record = Reader(&previous);
+        let height = record.u64()?;
+        if height < ballot.height {
+            return Ok(None);
+        }
+        ensure!(height == ballot.height && record.u64()? == ballot.round, "recovery slot mismatch");
+        let mut expected = ballot.clone();
+        expected.phase = match record.byte()? {
+            1 => Phase::Prevote,
+            2 => Phase::Precommit,
+            _ => anyhow::bail!("invalid recorded phase"),
+        };
+        ensure!(hash(&[&expected.bytes(seat)]) == record.array::<32>()?, "recovery conflicts with recorded vote");
+        Ok(Some(expected.phase))
+    }
+
     pub fn sign(
         &mut self,
         committee: &Committee,

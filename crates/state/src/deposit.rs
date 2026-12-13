@@ -1,5 +1,5 @@
 //! One proved Robinhood deposit for the GH0ST pilot. The escrow is selected
-//! at build time after its deployment has been checked, never by a proposal.
+//! by the historical mainnet receipt, never by a proposal.
 use super::*;
 use std::{
     path::{Path, PathBuf},
@@ -7,7 +7,7 @@ use std::{
 };
 
 pub const TAG: &[u8] = b"ARQ_GH0ST_DEPOSIT_V1";
-const MAINNET: &str = "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f";
+pub(super) const MAINNET: &str = "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f";
 pub const RECEIVER: &str = "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73";
 const DESTINATION: &str = "8d6b11cfdf079e27c17e05cb7ea81235887691c6";
 
@@ -34,8 +34,8 @@ impl VerifiedDeposit {
             (&suffix[49..], Some((receiver,units)), FAST_ESCROW)
         } else {
             ensure!(suffix.len()==32,"invalid legacy proof digest");
-            let address=option_env!("ARQ_RH_PILOT_ESCROW").context("pilot escrow missing")?;
-            (suffix,None,fixed(address.strip_prefix("0x").context("expected Robinhood address")?)?)
+            // Pinned by the original validator and the certified pilot deposit receipt.
+            (suffix,None,fixed("a3ef5fe23a59ffcff0deca6f89ae3403058c7f44")?)
         };
         let digest = hex::encode(digest);
         let script = PathBuf::from(

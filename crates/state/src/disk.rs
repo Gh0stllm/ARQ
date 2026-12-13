@@ -62,6 +62,12 @@ impl Store {
         self.write(&ledger)?;
         Ok(receipt)
     }
+    pub fn commit_batch(&self, body: &[u8]) -> Result<Receipt> {
+        let mut ledger = self.load()?;
+        let receipt = ledger.apply_transfer_batch(body)?;
+        self.write(&ledger)?;
+        Ok(receipt)
+    }
     pub fn commit_empty(&self, body: &[u8]) -> Result<Receipt> {
         let mut ledger = self.load()?;
         let receipt = ledger.advance_empty(body)?;
@@ -129,5 +135,32 @@ impl Store {
             "snapshot integrity failure"
         );
         Ok(l)
+    }
+}
+
+
+// No caller-supplied snapshot can be persisted. Only the exact state verified
+// under this store's lock can be consumed, once, after certification.
+pub struct PreparedBatch<'a> {
+    store: &'a Store,
+    parent: Id,
+    next: Ledger,
+    receipt: Receipt,
+}
+impl Store {
+    pub fn prepare_batch(&self, body:&[u8], parent:Id) -> Result<PreparedBatch<'_>> {
+        let mut next=self.load()?;
+        ensure!(next.root()==parent, "batch parent changed");
+        let receipt=next.apply_transfer_batch(body)?;
+        Ok(PreparedBatch{store:self,parent,next,receipt})
+    }
+}
+impl PreparedBatch<'_> {
+    pub fn receipt(&self)->&Receipt { &self.receipt }
+    pub fn commit(self, tx:Id, root:Id)->Result<Receipt>{
+        ensure!(self.receipt.tx_id==tx && self.next.root()==root && self.receipt.root==root, "wrong certified batch");
+        ensure!(self.store.load()?.root()==self.parent, "stale batch parent");
+        self.store.write(&self.next)?;
+        Ok(self.receipt)
     }
 }

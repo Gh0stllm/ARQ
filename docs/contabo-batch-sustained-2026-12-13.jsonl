@@ -1,0 +1,49 @@
+{"event": "start", "chain": "90a2a522f838714fd3cbf25e4bfd02e6c7250e4beea4f05d27bc75917b3cc5e5", "quota": "800000 100000", "free": 602747514880}
+{"event": "commit", "height": 4, "n": 1, "elapsed": 2.006172675988637, "root": "852754353d3133e89650261508c783fd7e286b3b9e2f9c9849f95087d8ecfcfd", "bytes": 155250, "deadline": true}
+{"event": "invalid_signature_rejected"}
+{"event": "commit", "height": 5, "n": 10000, "elapsed": 3.109395425999537, "root": "b560adb0b7c3431dcf3235a8ffd3898ab6fffc6319c6b2504321cbfef9e7b563", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 5, "n": 10000, "sign_s": 0.7751683210371993, "preview_s": 0.6470016929670237, "consensus_s": 3.109395425999537, "total_s": 4.53224513103487, "start_s": 6.931397365406156e-05, "end_s": 4.532314445008524, "deadline": true}
+{"event": "commit", "height": 6, "n": 10000, "elapsed": 2.777968226990197, "root": "eead359d128df0574e8f4b3f3c42592bf18e3cbad6d82e661807a0ba444bb772", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 6, "n": 10000, "sign_s": 0.7850461230264045, "preview_s": 0.6806949140154757, "consensus_s": 2.777968226990197, "total_s": 4.244776669016574, "start_s": 5.0001180690014735, "end_s": 9.244894738018047, "deadline": true}
+{"event": "commit", "height": 7, "n": 10000, "elapsed": 2.7154677050421014, "root": "973409c672eb2f125e3d7b982804ba1df7550b55a700a95d4b267f66710fefe4", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 7, "n": 10000, "sign_s": 0.7084090739954263, "preview_s": 0.595558128959965, "consensus_s": 2.7154677050421014, "total_s": 4.020208430010825, "start_s": 10.000136677001137, "end_s": 14.020345107011963, "deadline": true}
+{"event": "commit", "height": 8, "n": 10000, "elapsed": 2.658157525002025, "root": "d794b49c1759ade5ec4f7bf37b47de7dfaa6a65bc989c8a7d018e53ba9863e03", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 8, "n": 10000, "sign_s": 0.714688231004402, "preview_s": 0.6260200170218013, "consensus_s": 2.658157525002025, "total_s": 3.99951376800891, "start_s": 15.000086968007963, "end_s": 18.999600736016873, "deadline": true}
+{"event": "commit", "height": 9, "n": 10000, "elapsed": 2.681607623992022, "root": "9b737c2b1ff81da4b7c672776f52b05dc2c9390eab3437eed7c1599a6f0bfdea", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 9, "n": 10000, "sign_s": 0.7771475209738128, "preview_s": 0.5991744660423137, "consensus_s": 2.681607623992022, "total_s": 4.0587109660264105, "start_s": 20.000127660983708, "end_s": 24.058838627010118, "deadline": true}
+{"event": "commit", "height": 10, "n": 10000, "elapsed": 2.6156890239799395, "root": "fef82b300265e3d65f48e6f4c62be1c843c11c3bd0f3eede093fa9510a1c4f91", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 10, "n": 10000, "sign_s": 0.8326243539922871, "preview_s": 0.6680359030142426, "consensus_s": 2.6156890239799395, "total_s": 4.117351328022778, "start_s": 25.000127188977785, "end_s": 29.117478517000563, "deadline": true}
+{"event": "commit", "height": 11, "n": 10000, "elapsed": 2.573933877982199, "root": "d7752eb83181949d6395c23519ad637eaefb925514901fe56376ce8a8c670a47", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 11, "n": 10000, "sign_s": 0.8140677150222473, "preview_s": 0.6073003890342079, "consensus_s": 2.573933877982199, "total_s": 3.9962670829845592, "start_s": 30.00019615801284, "end_s": 33.9964632409974, "deadline": true}
+{"event": "commit", "height": 12, "n": 10000, "elapsed": 2.776540599996224, "root": "144ad18ce1ad6a0d1c3bab86e0918b0dd7552f9e4d0bbb5341b0704be244376b", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 12, "n": 10000, "sign_s": 0.7550432109856047, "preview_s": 0.6076243889983743, "consensus_s": 2.776540599996224, "total_s": 4.140034131007269, "start_s": 35.00012820499251, "end_s": 39.140162335999776, "deadline": true}
+{"event": "commit", "height": 13, "n": 10000, "elapsed": 2.629010472970549, "root": "25d0d2e4eefeeddb4ce1825aea015962279c74fdbf6db4ed8a765a9c0bc17284", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 13, "n": 10000, "sign_s": 0.7674344970146194, "preview_s": 0.608859826985281, "consensus_s": 2.629010472970549, "total_s": 4.006200965028256, "start_s": 40.000125676975586, "end_s": 44.00632664200384, "deadline": true}
+{"event": "commit", "height": 14, "n": 10000, "elapsed": 2.615236556972377, "root": "dab231e53fdc931ffa73d506d81f1bdb09c00fcfda470ca2f64dbc73f170f50c", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 14, "n": 10000, "sign_s": 0.7286515770247206, "preview_s": 0.5998616249999031, "consensus_s": 2.615236556972377, "total_s": 3.9446325940079987, "start_s": 45.00012715999037, "end_s": 48.94475975399837, "deadline": true}
+{"event": "commit", "height": 15, "n": 10000, "elapsed": 2.5656204820261337, "root": "2f5970bd588d804b55bc6129112c9120ba889712a06de5b8cd422378432bcbb5", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 15, "n": 10000, "sign_s": 0.7258099219761789, "preview_s": 0.5948801259510219, "consensus_s": 2.5656204820261337, "total_s": 3.8871243819594383, "start_s": 50.0001373210107, "end_s": 53.887261702970136, "deadline": true}
+{"event": "commit", "height": 16, "n": 10000, "elapsed": 2.7891363159869798, "root": "d49ff8db7399a07778fef88b21c114ba38cddead7d15a7a3e1888ce5726a1490", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 16, "n": 10000, "sign_s": 0.7741048780153506, "preview_s": 0.6215049210004508, "consensus_s": 2.7891363159869798, "total_s": 4.185666237026453, "start_s": 55.00010219798423, "end_s": 59.18576843501069, "deadline": true}
+{"event": "commit", "height": 17, "n": 10000, "elapsed": 2.8027649390278384, "root": "280c025bd05844e023d0ee0ad656739c12387f35cdb95b6b1852dd4bc164ccbf", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 17, "n": 10000, "sign_s": 0.8517024599714205, "preview_s": 0.6228654380538501, "consensus_s": 2.8027649390278384, "total_s": 4.27808079199167, "start_s": 60.000137505994644, "end_s": 64.27821829798631, "deadline": true}
+{"event": "commit", "height": 18, "n": 10000, "elapsed": 2.6053308399859816, "root": "95748bb75ce751c48119299c2e2a9f959a0c25c3a31abee4826218cbbd339217", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 18, "n": 10000, "sign_s": 0.8217176840407774, "preview_s": 0.6132838670164347, "consensus_s": 2.6053308399859816, "total_s": 4.041117389977444, "start_s": 65.00008896301733, "end_s": 69.04120635299478, "deadline": true}
+{"event": "commit", "height": 19, "n": 10000, "elapsed": 2.5609318490023725, "root": "14b0093f573c12b4ba16ef2fec037ec5dd9d65a1e4a3cb2e6ce7ce39751b16fe", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 19, "n": 10000, "sign_s": 0.8199804379837587, "preview_s": 0.6845111410366371, "consensus_s": 2.5609318490023725, "total_s": 4.066396792011801, "start_s": 70.00016254599905, "end_s": 74.06655933801085, "deadline": true}
+{"event": "commit", "height": 20, "n": 10000, "elapsed": 2.6125932629802264, "root": "9b3e26ccdfd8641d51989b29205b0d6f7ab03374ee46fc018f3b612ea93f681d", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 20, "n": 10000, "sign_s": 0.8089921670034528, "preview_s": 0.6751664080074988, "consensus_s": 2.6125932629802264, "total_s": 4.0975541030056775, "start_s": 75.00012554699788, "end_s": 79.09767965000356, "deadline": true}
+{"event": "commit", "height": 21, "n": 10000, "elapsed": 2.5994421599898487, "root": "b285fba84f144a9ddafcdded9ab21613e1e776971fa7bacd250b80698e477cde", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 21, "n": 10000, "sign_s": 0.7433624279801734, "preview_s": 0.6403742890106514, "consensus_s": 2.5994421599898487, "total_s": 3.9840403809794225, "start_s": 80.00014093099162, "end_s": 83.98418131197104, "deadline": true}
+{"event": "commit", "height": 22, "n": 10000, "elapsed": 2.6888298030244187, "root": "516a80d4f08b81e8fb9f621f3ced7782eba3c5b067e14cd078ac5d63cc26d050", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 22, "n": 10000, "sign_s": 0.8066517289844342, "preview_s": 0.6071808229899034, "consensus_s": 2.6888298030244187, "total_s": 4.103530658001546, "start_s": 85.00012400798732, "end_s": 89.10365466598887, "deadline": true}
+{"event": "commit", "height": 23, "n": 10000, "elapsed": 2.761541557032615, "root": "c87b3b7d4ce8dae47f5f0194e043e973cc9b586588e85134a85450889b371f04", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 23, "n": 10000, "sign_s": 0.7700603589764796, "preview_s": 0.6743994849966839, "consensus_s": 2.761541557032615, "total_s": 4.206901922007091, "start_s": 90.00016523699742, "end_s": 94.20706715900451, "deadline": true}
+{"event": "commit", "height": 24, "n": 10000, "elapsed": 2.7869576770463027, "root": "0677da0d12564cab0ecf7ad10f21cb2e2ba4fe5b4d76f5f7b7a34dcbe9eff11c", "bytes": 34921800, "deadline": true}
+{"event": "slot", "height": 24, "n": 10000, "sign_s": 0.7927340599708259, "preview_s": 0.6165631209732965, "consensus_s": 2.7869576770463027, "total_s": 4.19717383797979, "start_s": 95.0001436540042, "end_s": 99.197317491984, "deadline": true}
+{"event": "cadence", "elapsed": 100.00015031499788, "tx": 200000}
+{"event": "audit", "seat": 3, "root": "0677da0d12564cab0ecf7ad10f21cb2e2ba4fe5b4d76f5f7b7a34dcbe9eff11c", "elapsed": 13.180691831978038}
+{"event": "audit", "seat": 1, "root": "0677da0d12564cab0ecf7ad10f21cb2e2ba4fe5b4d76f5f7b7a34dcbe9eff11c", "elapsed": 13.457034564984497}
+{"event": "audit", "seat": 0, "root": "0677da0d12564cab0ecf7ad10f21cb2e2ba4fe5b4d76f5f7b7a34dcbe9eff11c", "elapsed": 13.493102765991352}
+{"event": "audit", "seat": 2, "root": "0677da0d12564cab0ecf7ad10f21cb2e2ba4fe5b4d76f5f7b7a34dcbe9eff11c", "elapsed": 13.527657813043334}
+{"event": "done", "transactions": 200000, "rounds": 20, "peak_bytes": 4078260224}

@@ -166,7 +166,28 @@ pub fn roster_digest(chain: &[u8; 32], seats: &[[u8; SEAT_PK_LEN]; ROSTER_SEATS]
 pub fn sign(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
     ensure!(seat < 4, "seat index must be < 4, got {}", seat);
     statement.check_chain_constraints()?;
+    sign_inner(statement, seat, secret)
+}
 
+// A separate entry point for disposable networks with certified roster history.
+// Both the production chain and unpinned trial chains are forbidden here.
+#[cfg(feature = "hybrid-trial")]
+pub fn trial_sign(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
+    ensure!(
+        MAINNET_CHAIN
+            != hex_32(concat!(
+                "72fcbbe271667665243fcf28c4c4a15f",
+                "cdd38c7ab7255465b7e9a421a28c817f"
+            ))
+            && statement.chain == MAINNET_CHAIN
+            && statement.height > 4
+            && seat < 4,
+        "trial network only"
+    );
+    sign_inner(statement, seat, secret)
+}
+
+fn sign_inner(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
     let expected_sk_len = ML_DSA_87_SK_LEN + SLH_DSA_SK_LEN;
     ensure!(
         secret.len() == expected_sk_len,
@@ -217,7 +238,28 @@ pub fn sign(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
 pub fn verify(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Result<()> {
     ensure!(seat < 4, "seat index must be < 4, got {}", seat);
     statement.check_chain_constraints()?;
+    verify_inner(statement, seat, key, vote)
+}
 
+// A separate entry point for disposable networks with certified roster history.
+// Both the production chain and unpinned trial chains are forbidden here.
+#[cfg(feature = "hybrid-trial")]
+pub fn trial_verify(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Result<()> {
+    ensure!(
+        MAINNET_CHAIN
+            != hex_32(concat!(
+                "72fcbbe271667665243fcf28c4c4a15f",
+                "cdd38c7ab7255465b7e9a421a28c817f"
+            ))
+            && statement.chain == MAINNET_CHAIN
+            && statement.height > 4
+            && seat < 4,
+        "trial network only"
+    );
+    verify_inner(statement, seat, key, vote)
+}
+
+fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Result<()> {
     let expected_pk_len = ML_DSA_87_PK_LEN + SLH_DSA_PK_LEN;
     ensure!(
         key.len() == expected_pk_len,
