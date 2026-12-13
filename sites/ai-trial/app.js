@@ -7,7 +7,7 @@ let busy=false,codec,chunk,chain,online=false;
 const remember=req=>{try{if(req)sessionStorage.setItem(storage,JSON.stringify(req));else sessionStorage.removeItem(storage)}catch{}};
 function update(){
   const prompt=codec?.encode($('prompt').value)||[],count=Number($('limit').value);
-  const valid=$('prompt').value.trim() && prompt.length<=12;
+  const valid=codec&&prompt.length&&$('prompt').value.trim() && prompt.length<=12;
   $('send').disabled=busy||!valid||!online;
   const fee=(100000+80000*(prompt.length-1)+110000*count)/1e9;
   $('quote').textContent=valid?prompt.length+'/12 input tokens · '+fee.toFixed(6)+' test ARQ paid by sponsor':'Enter 1–12 tokens · No model download';
@@ -103,7 +103,7 @@ async function init(){
   if(chunk===100){
     $('limit').add(new Option('120',120));
     $('limit').add(new Option('200',200));
-    $('limit').value='100';
+    $('limit').value='60';
   }
   $('block').textContent=chunk+' tokens / block';$('block').title=chain;
   update();

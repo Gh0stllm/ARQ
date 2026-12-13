@@ -1,4 +1,4 @@
-// GPT-2 byte-level BPE. The tokenizer stays in the worker with the prompt.
+// GPT-2 byte-level BPE. The explorer decodes recorded IDs. Staging also encodes prompts.
 const bytes = Array.from({length:256}, (_, n) => n);
 const visible = b => b >= 33 && b <= 126 || b >= 161 && b <= 172 || b >= 174;
 let replacement = 256;

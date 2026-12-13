@@ -20,7 +20,7 @@
 <header class="mast"><div class="wrap mast-inner">
   <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="34" height="34" alt=""><b>ARQ</b><span>Explorer</span></a>
   <nav class="primary" aria-label="Explorer">
-    <a class="ai-link" href="#ai">AI studio</a><a href="/qwen/runs.html">Qwen runs</a>
+    <a class="ai-link" href="#ai/runs">GPT-2 runs</a><a href="/qwen/runs.html">Qwen runs</a>
   </nav>
   <form id="search-form" role="search">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 5 5"/></svg>
@@ -37,32 +37,14 @@
   <div class="ai-heading">
     <div><a href="#" class="ai-kicker">← Explorer</a><span class="ai-kicker"> / &nbsp; AI</span>
     <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
-    <div class="ai-nav" aria-label="AI views"><a href="#ai" id="studio-link">Live studio</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
+    <div class="ai-nav" aria-label="AI views"><a href="https://gpt2.arq.fyi/" id="studio-link">GPT-2 staging ↗</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
   </div>
-  <div class="proof-shelf"><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://gpt2.arq.fyi/">GPT-2 studio ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
+  <div class="proof-shelf"><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://docs.arq.fyi/#ai">AI guide ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
       <div class="read-top"><span><i></i> ARQ / GPT-2</span><button id="still" aria-label="Pause animation" type="button">Ⅱ</button></div>
       <div class="read-bottom"><span id="scene-label">12 layers</span><span id="scene-value">124,439,808 parameters</span></div>
-    </div>
-    <div class="studio" id="studio">
-      <div class="ai-line"><span class="ai-kicker" id="phase" role="status">Browser inference</span><span class="ai-small" id="counter">Free · Private</span></div>
-      <div id="paper" tabindex="0" aria-label="Generated text">
-        <div id="invitation">Start a sentence<span>.</span><p>GPT-2 will write the next words, one token at a time.</p></div>
-        <span id="seed"></span><span id="completion"></span><i id="caret" hidden></i>
-      </div>
-      <div id="tracker" hidden><div><span></span></div><small></small></div>
-      <div id="token-row" hidden aria-label="Recent tokens"></div>
-      <div class="ai-tools" id="suggestions"><button>Once upon a time</button><button>Beyond the stars</button><button>The future of AI</button></div>
-      <div class="ai-tools" id="actions" hidden><button id="more">Continue →</button><button id="again">Regenerate</button><button id="copy-text">Copy</button><button id="clear-text">Clear</button></div>
-      <form id="composer">
-        <textarea rows="2" id="prompt" aria-label="Start a sentence" placeholder="Type a sentence starter…" maxlength="640" spellcheck="false" required></textarea>
-        <button id="send" type="submit" aria-label="Generate" title="Generate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M4 12l8-8 8 8"/></svg></button>
-        <button type="button" id="stop" aria-label="Stop" hidden>■</button>
-      </form>
-      <p id="cost" class="ai-note">127.7 MB on first use. Prompts stay in this browser.</p>
-      <p class="ai-note" id="ai-error" role="alert" hidden></p>
     </div>
     <div class="studio" id="runs" hidden>
       <div class="ai-line"><span class="ai-kicker">Mainnet inference</span><select id="run-choose" aria-label="Confirmed block"></select></div>
@@ -79,10 +61,10 @@
     <div id="archive" aria-label="Model blocks"></div>
     <div class="ai-line archive-caption"><span id="block-info">Select a block to inspect its transactions.</span><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm/contracts/gpt2-archive">Recover model ↗</a></div>
     <details><summary>How does it work?</summary>
-    <p>ARQ stores the weights in signed transactions. The first run downloads a copy rebuilt from those blocks. Your browser checks the entire model against its SHA3-256 fingerprint before generating text.</p>
+    <p>The archive spans 27 blocks. Each tile links to the original transactions. Replaying a run reads the recorded token IDs and decodes them as text.</p>
     <code>2265cc7a0f4566ea9eed2abe419fbb594c757515a73c88eab582b7081478d4e1</code>
-    <p>Live studio uses the ARQ integer model in your browser and samples likely words. It stops at punctuation or 96 new tokens. Continue extends the same text up to 256 total tokens. GPT-2 predicts text and can repeat itself or invent facts.</p>
-    <p>Confirmed runs show public calls signed by the publisher. Each validator checks up to four output tokens and selects the highest score at each step. The replay shows those recorded IDs. Browser prompts never create transactions.</p>
+    <p>For a new completion, open <a href="https://gpt2.arq.fyi/">GPT-2 staging</a>. That separate test ledger records prompts and results publicly.</p>
+    <p>Confirmed runs show public calls signed by the publisher. Each validator checks up to four output tokens and selects the highest score at each step.</p>
     <a href="./ai/LICENSE.txt">GPT-2 license ↗</a></details>
   </section>
 </section>
@@ -122,7 +104,7 @@
   <section class="proof-shelf"><div class="heading"><h2>AI on ARQ</h2></div>
    <a class="last-qwen" href="/qwen/"><i></i> Qwen receipt verifier ↗</a>
    <a class="run-link" href="#ai/runs/61486"><i></i> GPT-2 · #61486 ↗</a>
-   <div><a href="https://qwen.arq.fyi/">Ask Qwen ↗</a><a href="#ai">Open studio →</a></div>
+   <div><a href="https://qwen.arq.fyi/">Ask Qwen ↗</a><a href="https://gpt2.arq.fyi/">GPT-2 staging ↗</a></div>
   </section>
  </aside>
 </div>

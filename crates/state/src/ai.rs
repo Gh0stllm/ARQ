@@ -36,6 +36,7 @@ const VOCAB: u32 = 50257;
 // are never used again. The newest output is fed back on the next step.
 #[derive(Clone)]
 pub(super) struct Job {
+    varied: bool,
     request: Id,
     limit: u8,
     prompt: Vec<u32>,
@@ -46,6 +47,9 @@ pub(super) struct Job {
 }
 fn tokens(r: &mut Reader<'_>, max: usize) -> Result<Vec<u32>> {
     let n = r.byte()? as usize;
+    read_ids(r, n, max)
+}
+fn read_ids(r: &mut Reader<'_>, n: usize, max: usize) -> Result<Vec<u32>> {
     ensure!((1..=max).contains(&n), "invalid token count");
     (0..n)
         .map(|_| {
@@ -63,8 +67,12 @@ impl Job {
         let mut v = STATE.to_vec();
         v.extend(self.request);
         v.push(self.limit);
-        for ids in [&self.prompt, &self.generated] {
-            v.push(ids.len() as u8);
+        // H1 prompt lengths use at most four bits. Only H2 marks the high bit.
+        for (ids, marker) in [
+            (&self.prompt, if self.varied { 128 } else { 0 }),
+            (&self.generated, 0),
+        ] {
+            v.push(ids.len() as u8 | marker);
             for id in ids {
                 v.extend(id.to_le_bytes());
             }
@@ -91,7 +99,13 @@ impl Job {
         let request = r.array()?;
         let limit = r.byte()?;
         ensure!((1..=OUTPUT as u8).contains(&limit), "bad output limit");
-        let prompt = tokens(r, PROMPT)?;
+        let size = r.byte()?;
+        let varied = size & 128 != 0;
+        ensure!(
+            !varied || cfg!(feature = "ai-fast-trial"),
+            "unexpected H2 state"
+        );
+        let prompt = read_ids(r, (size & 127) as usize, PROMPT)?;
         let generated = tokens(r, limit as usize)?;
         let scores = r.array()?;
         let done = generated.len() == limit as usize;
@@ -108,6 +122,7 @@ impl Job {
         let kv: Arc<[u8]> = r.take(n)?.into();
         let kv_hash = hash(&[&kv]);
         Ok(Self {
+            varied,
             request,
             limit,
             prompt,
@@ -152,10 +167,17 @@ impl Job {
                 }
                 row.extend(i32::try_from(v)?.to_be_bytes());
             }
-            last = best as u32;
+            let digest = hash(&[&row]);
+            last = if self.varied {
+                let mut history = self.prompt.clone();
+                history.extend_from_slice(&self.generated);
+                let seed = hash(&[b"ARQ_AI_PICK_H2", &self.scores, &digest]);
+                choose(&logits, &history, u64::from_le_bytes(seed[..8].try_into()?))
+            } else {
+                best as u32
+            };
             self.generated.push(last);
             pos += 1;
-            let digest = hash(&[&row]);
             self.scores = hash(&[&self.scores, &last.to_le_bytes(), &digest]);
             output.extend(last.to_le_bytes());
             output.extend(digest);
@@ -193,7 +215,9 @@ impl Ledger {
             hex::encode(contract) == SHA3 && tx.chain == self.chain && tx.expiry >= height,
             "bad AI domain"
         );
-        let mut r = Reader(args.strip_prefix(BEGIN).context("invalid AI command")?);
+        let varied = cfg!(feature = "ai-fast-trial") && args.starts_with(b"ARQ_AI_OPEN_H2");
+        let domain: &[u8] = if varied { b"ARQ_AI_OPEN_H2" } else { BEGIN };
+        let mut r = Reader(args.strip_prefix(domain).context("invalid AI command")?);
         let limit = r.byte()?;
         ensure!((1..=OUTPUT as u8).contains(&limit), "invalid limit");
         let prompt = tokens(&mut r, PROMPT)?;
@@ -220,11 +244,12 @@ impl Ledger {
         let request = hash(&[raw]);
         Ok((
             Job {
+                varied,
                 request,
                 limit,
                 prompt,
                 generated: vec![],
-                scores: hash(&[BEGIN, &request]),
+                scores: hash(&[domain, &request]),
                 kv: Arc::from([]),
                 kv_hash: hash(&[&[]]),
             },
@@ -371,12 +396,11 @@ mod tests {
         body.extend(raw);
         body.extend(1u32.to_le_bytes());
         body.push(1);
-        assert!(
-            l.apply_transfer_batch(&body)
-                .unwrap_err()
-                .to_string()
-                .contains("V1 payments")
-        );
+        assert!(l
+            .apply_transfer_batch(&body)
+            .unwrap_err()
+            .to_string()
+            .contains("V1 payments"));
         assert_eq!(l.root(), before);
         assert_eq!(l.fees(), 0);
         l.chain = hex::decode(deposit::MAINNET)?.try_into().unwrap();
@@ -407,5 +431,91 @@ mod tests {
         altered[1000] ^= 1;
         assert!(job.advance(&altered).is_err());
         Ok(())
+    }
+}
+
+// H2 staging only. The signed request and cumulative score digest give every
+// seat the same draw, including after a snapshot restore. Logits use Q12 units.
+fn choose(logits: &[i64], history: &[u32], seed: u64) -> u32 {
+    let mut penalty = vec![0i64; logits.len()];
+    for &id in history.iter().rev().take(48) {
+        penalty[id as usize] = (penalty[id as usize] + 3000).min(12000);
+    }
+    if let Some(&id) = history.last() {
+        penalty[id as usize] += 6000;
+    }
+    if history.len() >= 2 {
+        let suffix = &history[history.len() - 2..];
+        for triple in history.windows(3) {
+            if &triple[..2] == suffix {
+                penalty[triple[2] as usize] = i64::MAX;
+            }
+        }
+    }
+    // Stable ties by token ID. Take the best 32 eligible continuations.
+    let mut ranked: Vec<_> = logits
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| penalty[*i] != i64::MAX && *i != 50256)
+        .map(|(i, v)| (penalty[i] - v, i as u32))
+        .collect();
+    if ranked.len() > 32 {
+        ranked.select_nth_unstable(32);
+        ranked.truncate(32);
+    }
+    ranked.sort_unstable();
+    // Integer exponential approximation: every 2048 units halve the weight.
+    let weights: Vec<_> = ranked
+        .iter()
+        .map(|(v, _)| {
+            let diff = (v - ranked[0].0) as u64;
+            (4096 - diff % 2048) >> (diff / 2048).min(13)
+        })
+        .collect();
+    let mut draw = seed % weights.iter().sum::<u64>();
+    for ((_, id), weight) in ranked.into_iter().zip(weights) {
+        if draw < weight {
+            return id;
+        }
+        draw -= weight;
+    }
+    unreachable!()
+}
+
+#[cfg(test)]
+mod sampling_tests {
+    use super::*;
+    #[test]
+    fn blocks_repeated_triples_but_uses_the_signed_draw() {
+        let scores = [0, 0, 1000000, 0, 0, 0];
+        let history = [0, 1, 2, 0, 1];
+        let pick = |n| choose(&scores, &history, n);
+        assert_eq!(pick(22), pick(22));
+        assert_ne!(pick(0), pick(4096));
+        assert!((0..100).all(|n| pick(n) != 2));
+    }
+    #[cfg(feature = "ai-fast-trial")]
+    #[test]
+    fn both_schedules_roundtrip_without_changing_old_roots() {
+        for varied in [false, true] {
+            let job = Job {
+                varied,
+                request: [4; 32],
+                limit: 1,
+                prompt: vec![100],
+                generated: vec![11],
+                scores: [3; 32],
+                kv: Arc::from([]),
+                kv_hash: hash(&[&[]]),
+            };
+            let mut bytes = vec![];
+            job.write(&mut bytes);
+            assert_eq!(bytes[STATE.len() + 33], if varied { 129 } else { 1 });
+            let mut input = Reader(&bytes);
+            let restored = Job::read(&mut input).unwrap();
+            input.finish().unwrap();
+            assert_eq!(job.root([7; 32]), restored.root([7; 32]));
+            assert_eq!(restored.varied, varied);
+        }
     }
 }

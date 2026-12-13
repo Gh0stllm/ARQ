@@ -10,6 +10,6 @@ The current block controls the scene and validator lights. A pending AI signal i
 
 ## Assets and checks
 
-Serve this directory as a static site with the routes in `_redirects`. For a clean checkout, copy the icon, Space Grotesk, IBM Plex Mono and their license files from `../qwen/assets/` into `assets/`. The GPT-2 studio also requires its [browser build](../gpt2-browser/), archive and tokenizer. Rebuild the Qwen verifier with lookup enabled as described in its README.
+Serve this directory as a static site with the routes in `_redirects`. For a clean checkout, copy the icon, Space Grotesk, IBM Plex Mono and their license files from `../qwen/assets/` into `assets/`. GPT-2 replay needs the pinned tokenizer JSON and first recorded run. Run `python3 sites/explorer/ai/prepare.py /path/to/tokenizer.json` from the repository root. Replay decodes token IDs only. New completions run on [the staging validators](https://gpt2.arq.fyi/). Rebuild the Qwen verifier with lookup enabled as described in its README.
 
 The replay check requires Node, Playwright Core and Chrome. Run `node ops/public/test_explorer_motion.cjs` from the repository root with Playwright Core installed. Set `ARQ_EXPLORER` to a draft origin for preview testing. The test reads public historical blocks, simulates pending and confirmed responses inside Chrome and checks for moving frames and the four seat indicators. It never posts to the chain.

@@ -7,6 +7,7 @@ def serve(root,meta,model,run,fields,db,commit,blob,sha,log):
     fast=Path('fast-mode').exists()
     chunk=100 if fast else 20
     domain=b'H1' if fast else b'V1'
+    opening=b'H2' if fast else domain
     chain=meta['chain']
     key=root/'sender1.arqkey'
     sponsor=meta['signers'][1]
@@ -34,7 +35,7 @@ def serve(root,meta,model,run,fields,db,commit,blob,sha,log):
         assert view['root']==parent
     def account(i):return fields(run('arq-node','account',db(i),sponsor))
     budget=Budget(root/'sponsor.db')
-    log('ready',chain=chain,sponsor=sponsor,cap=CAP,chunk=chunk,height=h)
+    log('ready',chain=chain,sponsor=sponsor,cap=CAP,chunk=chunk,height=h,decoder=opening.decode())
     next_start=time.monotonic()
     for line in sys.stdin:
         try:
@@ -52,7 +53,7 @@ def serve(root,meta,model,run,fields,db,commit,blob,sha,log):
         except (KeyError,ValueError,TypeError,sqlite3.IntegrityError):
             log('declined')
             continue
-        args=b'ARQ_AI_OPEN_'+domain+bytes([count,len(prompt)])+struct.pack('<%dI'%len(prompt),*prompt)
+        args=b'ARQ_AI_OPEN_'+opening+bytes([count,len(prompt)])+struct.pack('<%dI'%len(prompt),*prompt)
         path=Path('open-'+identity)
         run('arq-wallet','sign',key,chain,sponsor,previous['nonce'],0,h+1,fee,1,path,'call',model,0,args.hex())
         raw=path.read_bytes()

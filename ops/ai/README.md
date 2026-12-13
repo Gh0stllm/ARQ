@@ -4,6 +4,16 @@
 
 Prompts and generated token IDs enter a public test ledger. Use non-sensitive text. The browser loads the tokenizer and renders confirmed output. The four Category 5 test validators compute GPT-2 Small INT8 on a single host, so a host outage affects all four. This network has its own chain ID, keys and sponsor. Mainnet and real balances are outside this trial.
 
+## Text completion
+
+The [live studio](https://gpt2.arq.fyi/) uses the H2 opening for new requests. The [explorer](https://explorer.arq.fyi/#ai/runs) only replays historical mainnet output. The two ledgers are independent. Both pages use the pinned tokenizer for text conversion. Neither downloads weights or executes GPT-2 in JavaScript or WebAssembly.
+
+H1 always takes the highest score and can fall into a loop. H2 blocks repeated token triples, penalizes recent tokens and takes an integer-weighted draw from the top 32 eligible tokens. Each draw derives from the signed request and the cumulative score digest. Replaying a signed request produces the same result. Separate requests can produce different completions. The output may still have repeated ideas or incorrect facts.
+
+The prompt length marker preserves H1 snapshots. The outer step tag stays H1, with the H2 selection signed inside the opening call. Before upgrading an existing trial, build in a separate copy of the workspace with the same public Category 5 roster, chain, roster digest and activation anchor used by that fixture. A stock build cannot vote for that network. Compare all four snapshots and preview a valid candidate against the pinned build before switching the service. Keep private keys on the host.
+
+Six public test runs at staging heights 26–32 generated 660 tokens. One request spanned two blocks. Each block carried four dual votes. All six outputs had zero repeated three-token sequences. On the previous build, the same first three prompts repeated 75, 66 and 75 triples respectively across 100 generated tokens each.
+
 ## How many requests fit?
 
 One prompt runs at a time. Nine more can wait in arrival order. The next submission receives HTTP 429. These limits apply to requests, not unique users or page views. The studio makes a block on demand and starts subsequent blocks about five seconds apart. A block delivers up to 100 output tokens together. Under steady load that allows roughly 12 one-block replies per minute, or six 200-token replies per minute while funded.

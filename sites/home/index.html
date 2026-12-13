@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARQ — Post-quantum Layer 1</title>
+<meta name="description" content="Explore ARQ, the GH0ST ecosystem’s Layer 1. Follow live blocks and see how lattice and hash-based signatures work together.">
+<meta name="theme-color" content="#080808">
+<meta property="og:title" content="ARQ — Post-quantum Layer 1">
+<meta property="og:description" content="Follow ARQ as it forms blocks. Explore dual signatures, validator votes and the GH0ST bridge.">
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/space-grotesk.ttf">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/editorial.woff2">
+<link rel="stylesheet" href="/site.css">
+<script type="module" src="/site.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="arr" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+ <symbol id="cube" viewBox="0 0 32 32"><path d="m16 2 13 7.5v14L16 31 3 23.5v-14ZM3 9.5 16 17l13-7.5M16 17v14M9.5 6l13 7.5V20"/></symbol>
+ <symbol id="clock" viewBox="0 0 32 32"><circle cx="16" cy="17" r="12"/><path d="M16 10v7l5 3M12 1h8M6 7 3 10M26 7l3 3"/></symbol>
+ <symbol id="quorum" viewBox="0 0 32 32"><circle cx="16" cy="5" r="3.5"/><circle cx="5" cy="25" r="3.5"/><circle cx="27" cy="25" r="3.5"/><circle cx="16" cy="18" r="3.5"/><path d="M14 8 6 22m2 3h16m2-3L18 8m-2 1v5m-3 6-5 3m11-3 5 3"/></symbol>
+ <symbol id="shield" viewBox="0 0 32 32"><path d="M16 2 28 7v8q0 9-12 15Q4 24 4 15V7ZM10 15l4 4 8-9"/></symbol>
+ <symbol id="spin" viewBox="0 0 24 24"><path d="M6 16a10 5 0 1 1 12 0M6 12v4H2m10-9v10M9 9l3-3 3 3"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z" fill="currentColor"/></symbol>
+</svg>
+<a href="#protocol" class="skip">Skip to protocol</a>
+<header>
+ <div class="wrap top">
+  <a class="brand" href="#home" aria-label="ARQ home"><img src="/assets/arq-icon.png" alt="">ARQ</a>
+  <nav id="nav" aria-label="Main">
+   <a href="#protocol">Protocol</a><a href="#network">Network</a><a href="#ecosystem">Ecosystem</a><a href="https://wallet.arq.fyi/">Wallet <svg><use href="#ne"/></svg></a>
+   <a href="https://docs.arq.fyi/">Docs <svg><use href="#ne"/></svg></a>
+  </nav>
+  <div class="tools">
+   <button id="motion" class="round" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
+   <a href="https://bridge.arq.fyi/" class="pill outline">Bridge GH0ST <svg><use href="#ne"/></svg></a>
+   <button id="menu" class="round" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation"><i></i><i></i></button>
+  </div>
+ </div>
+ <div id="scrollbar"></div>
+</header>
+<main id="home">
+<section class="intro">
+ <div id="universe" aria-hidden="true"><canvas id="space"></canvas></div>
+ <div class="wrap opening">
+  <div class="copy">
+   <div class="kicker"><span class="spark"></span>GH0ST ECOSYSTEM</div>
+   <h1><span>Post-quantum</span><em>Layer 1.</em></h1>
+   <p>ARQ secures every block with two kinds of signatures, one built on lattices and one on hashes.</p>
+   <div class="actions">
+    <a class="pill gold" href="https://explorer.arq.fyi/">Launch explorer <svg><use href="#ne"/></svg></a>
+    <a class="pill subtle" href="#protocol">How it works <svg class="down"><use href="#arr"/></svg></a>
+   </div>
+  </div>
+  <div class="kinetic">
+   <div id="drag" role="slider" aria-label="Rotate the particle sculpture" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0" tabindex="0"></div>
+   <div class="carousel" aria-label="Sculpture controls">
+    <button class="round" id="prev" aria-label="Previous sculpture"><svg class="left"><use href="#arr"/></svg></button>
+    <div><span id="shapeNumber">01</span> <b></b> <span id="shapeName" aria-live="polite">ARQ</span></div>
+    <button class="round" id="next" aria-label="Next sculpture"><svg><use href="#arr"/></svg></button>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="stats" aria-label="Network overview">
+ <div class="wrap readings">
+  <a class="status" href="#network"><i></i><span id="health">Connecting</span></a>
+  <a href="#network" class="stat"><svg><use href="#cube"/></svg><span><small>Latest block</small><strong id="tip">—</strong></span></a>
+  <a href="#network" class="stat"><svg><use href="#clock"/></svg><span><small>Block target</small><strong>5 seconds</strong></span></a>
+  <a href="#protocol" class="stat" data-step="2"><svg><use href="#quorum"/></svg><span><small>Validator quorum</small><strong>3 of 4</strong></span></a>
+  <a href="#protocol" class="stat" data-step="0"><svg><use href="#shield"/></svg><span><small>Signature security</small><strong>Category 5</strong></span></a>
+ </div>
+</section>
+<section class="band wrap reveal" id="protocol">
+ <div class="kicker"><span class="index">01</span>Protocol</div>
+ <h2>Two signatures.<br>One <em>final block.</em></h2>
+ <div class="lab">
+  <div class="model">
+   <canvas id="proof" aria-label="Animated illustration of the selected signature or consensus mechanism"></canvas>
+   <div class="label"><span id="modelCaption">ML-DSA-87</span><span id="modelHint">Move to bend the lattice</span></div>
+   <div class="switches" aria-label="Simulated validator votes" hidden></div>
+  </div>
+  <div id="chapters">
+   <article><h3><button aria-expanded="true" aria-controls="ex0"><span>01</span>Lattice signature<i></i></button></h3>
+    <div id="ex0"><p>Each validator signs a block with ML-DSA-87. The public key lets anyone check the signature. Recovering the secret behind it requires solving a hard mathematical problem on a lattice.</p></div></article>
+   <article><h3><button aria-expanded="false" aria-controls="ex1"><span>02</span>Hash-based signature<i></i></button></h3>
+    <div id="ex1" hidden><p>The same validator signs the same block again with SLH-DSA-SHAKE-256s. This time, verification follows a tree of hashes. Both signatures must pass for the vote to count.</p></div></article>
+   <article><h3><button aria-expanded="false" aria-controls="ex2"><span>03</span>Validator quorum<i></i></button></h3>
+    <div id="ex2" hidden><p>Three of four validators must agree on the same result. Switch off a validator in the model, then a second. With only two votes, the block waits.</p></div></article>
+   <a class="textLink" href="https://docs.arq.fyi/">Read the protocol docs <svg><use href="#ne"/></svg></a>
+  </div>
+ </div>
+</section>
+<section id="network" class="band reveal">
+ <div class="wrap">
+  <div class="kicker"><span class="index">02</span>Network</div>
+  <div class="sectionHead"><h2>Inside the <em>chain.</em></h2><a href="https://explorer.arq.fyi/" class="textLink">Open explorer <svg><use href="#ne"/></svg></a></div>
+  <p class="lede">Open a block to inspect the signatures and the state its validators agreed on.</p>
+  <div id="feed" role="region" aria-label="Recent blocks">
+   <div class="grid head"><span>Block</span><span>State root</span><span>Transactions</span><span>Votes</span><span>Age</span><span></span></div>
+   <div id="rows"></div>
+   <p id="empty">Requesting recent blocks…</p>
+  </div>
+  <div class="note"><span id="feedStatus">Connecting to ARQ</span><button id="retry" hidden>Retry</button></div>
+ </div>
+</section>
+<section id="ecosystem" class="band wrap reveal">
+ <div class="kicker"><span class="index">03</span>Ecosystem</div>
+ <h2>Step into <em>ARQ.</em></h2>
+ <div class="paths">
+  <a href="https://bridge.arq.fyi/"><span class="badge"><img src="/assets/gh0st-mark.svg" alt=""></span><h3>GH0ST Bridge</h3><p>Move GH0ST between Robinhood and ARQ.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://explorer.arq.fyi/"><span class="badge"><svg><use href="#cube"/></svg></span><h3>Explorer</h3><p>Look up a transaction, account or block.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://docs.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M16 8Q9 4 2 6v20q7-2 14 2 7-4 14-2V6q-7-2-14 2v20"/></svg></span><h3>Docs</h3><p>Learn about wallets, fees and finality.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://qwen.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M5 5h22v16H15l-7 6v-6H5zM10 11h12M10 15h7"/></svg></span><h3>Qwen</h3><p>Ask questions in regular chat.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://qwen.arq.fyi/public.html"><span class="badge"><svg viewBox="0 0 32 32"><path d="M4 7h9v9H4zM19 16h9v9h-9zM13 11h10v5"/></svg></span><h3>On-chain Qwen</h3><p>Publish a question and follow its six blocks.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://gpt2.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M5 8l8 8-8 8m11-1h11"/></svg></span><h3>GPT-2 staging</h3><p>Continue a sentence on the test chain.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://mine.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M4 16l12-12 12 12-12 12zM4 16h24M16 4v24"/></svg></span><h3>Mining trial</h3><p>Try the browser or terminal miner.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm"><span class="badge"><svg viewBox="0 0 32 32"><path d="M11 9 3 16l8 7m10-14 8 7-8 7M19 4l-6 24"/></svg></span><h3>Source code</h3><p>Explore the Rust implementation on GitHub.</p><svg><use href="#ne"/></svg></a>
+ </div>
+</section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="/assets/arq-icon.png" alt="">ARQ</a><a href="https://gh0st.fyi/">GH0ST ecosystem ↗</a><a href="#home">Back to top ↑</a></div></footer>
+</body></html>
