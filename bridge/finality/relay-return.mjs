@@ -10,7 +10,10 @@ import {fileURLToPath} from 'node:url';
 const [certificate,wireFile,jobDir,keyFile,expectedRecipient,expectedUnits]=process.argv.slice(2);
 const hubAddress='0x551B77c49c7fc65fe11302aeD38e04a83A426CEB';
 const pilotBox='0xa3ef5fe23a59ffcFF0dEca6F89aE3403058c7F44';
-const provider=new e.JsonRpcProvider('https://rpc.mainnet.chain.robinhood.com',undefined,{cacheTimeout:-1,batchStallTime:0});
+const upstream=new e.FetchRequest('https://rpc.mainnet.chain.robinhood.com');
+upstream.timeout=9000;
+const provider=new e.JsonRpcProvider(upstream,undefined,{cacheTimeout:-1,batchMaxCount:1});
+console.log('Checking Robinhood network');
 provider.pollingInterval=450;
 assert.equal((await provider.getNetwork()).chainId,4663n);
 const signer=new e.Wallet(fs.readFileSync(keyFile,'utf8'),provider);
@@ -38,8 +41,10 @@ for(const {msg} of votes.values())assert.deepEqual(msg.subarray(0,202),statement
 const cat=fs.readFileSync(new URL('../../bin/arq-local-validator/src/mainnet/category5-roster.bin',import.meta.url));
 const old=fs.readFileSync(new URL('../burn-verifier/src/voting-roster.bin',import.meta.url));
 const hub=new e.Contract(hubAddress,['function votes(bytes32) view returns(uint8 legacy,uint8 category5)','function certified(bytes) view returns(bool)','function slh() view returns(address)','function record(bytes,uint8,bool,bytes,bytes)'],provider);
+console.log('Checking validator hub');
 const slh=new e.Contract(await hub.slh(),['function begin(bytes32,bytes32,bytes,bytes32)','function fors(bytes32[])','function wots(uint8[],bytes32[])','function auth(bytes32[])','function wotsMessage(address) view returns(bytes32)','function verified(bytes32) view returns(bool)','function proofId(bytes32,bytes32,bytes) pure returns(bytes32)'],provider);
 const box=new e.Contract(boxAddress,['function advance(bytes32,address,uint128)','function release(bytes)','function consumed(bytes32) view returns(bool)','function verifier() view returns(address)','function robinhoodReceiver() view returns(address)','event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)'],provider);
+console.log('Checking enrolled escrow');
 assert.equal(await box.verifier(),hubAddress);if(!fast)assert.equal(await box.robinhoodReceiver(),e.getAddress(expectedRecipient));
 const dir=path.join(jobDir,signer.address,burn);fs.mkdirSync(dir,{recursive:true,mode:0o700});
 function saved(name,make){const file=path.join(dir,name+'.json');if(!fs.existsSync(file)){const temp=file+'.next';fs.writeFileSync(temp,JSON.stringify(make()),{mode:0o600,flush:true});fs.renameSync(temp,file);const fd=fs.openSync(dir,'r');try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}return JSON.parse(fs.readFileSync(file));}
@@ -67,11 +72,13 @@ async function send(label,contract,method,args){
 }
 let advanceReceipt;
 if (fast) {
+console.log('Checking certified burn');
     const ready=await prepareAdvance({provider,escrow:boxAddress,verifier:hubAddress,operator:signer.address,
         checkBurn:process.env.ARQ_CHECK_BURN||fileURLToPath(new URL('../../target/release/examples/check_burn',import.meta.url)),certificate});
     if(ready.status==='settled'){console.log('previously settled',burn);provider.destroy();process.exit(0);}
     if(ready.status==='ready'||ready.status==='advanced'){
         if(ready.status==='advanced')assert(fs.existsSync(path.join(dir,'advance.json')),'reconcile external advance');
+console.log('Reconciling reserve advance');
         advanceReceipt=await send('advance',box,'advance',[burn,e.getAddress(expectedRecipient),BigInt(expectedUnits)]);
         const asset=new e.Interface(['event Transfer(address indexed from,address indexed to,uint256 value)']);
         const moved=advanceReceipt.logs.filter(l=>l.address.toLowerCase()==='0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559').map(l=>asset.parseLog(l)).filter(ev=>ev?.name==='Transfer'&&ev.args.from===boxAddress&&ev.args.to===e.getAddress(expectedRecipient)&&ev.args.value===BigInt(expectedUnits)*1000000000n);
