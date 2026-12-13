@@ -43,7 +43,13 @@ Run `NODE_PATH=$PWD/evm/node_modules ops/rabby/node_modules/.bin/esbuild evm/ret
 
 The hosted standard-account route checks code on both chains and rejects contracts. Its receiver is always the connected address. On the funding path, approval is a separate exact-amount request when the current allowance is too small. The approval and deposit must each be reviewed. The relay monitors committed native burns independently of the tab.
 
-## Mainnet timing sample, 13 December 2026
+## Hosted typed return, 13 December 2026
+
+ARQ block 57,162 credited 1 wGH0ST. The [type 0x7e authorization](https://explorer.arq.fyi/#evm/0xe5522d6c1385a2cbbe830f0af720819b04016c2a1a473b8112788a5639a05534) landed at 57,175, and the native burn at 57,176. All four seats passed both signature checks at all three heights. The [reserve payout](https://wallet.arq.fyi/evm/payouts/ff058dea6c1c8b8e0e291fdd228bf8e795c8a4f2dad0eff667b47e887208fdfc.json) delivered 0.999857051 GH0ST. The signed gas limit and receipt gas used were both 136,968. No external gas editor was involved.
+
+Robinhood block timestamps measured 272 seconds from approval and 82 seconds from deposit to payout. The interval from the ARQ credit proposal to the return proposal was 65 seconds. The hosted flow now offers an optional round trip that opens each wallet review after checking the preceding receipt. Approval is skipped if the allowance suffices. Each signature remains a separate wallet decision. Its browser timer includes wallet interaction and the final balance refresh. The new sequence has a simulated browser test in `evm/wallet/round-test.cjs`. No sub-minute mainnet result is claimed.
+
+## Earlier mainnet timing sample, 13 December 2026
 
 The [return transaction](https://explorer.arq.fyi/#evm/0x7db87e02e4b546b0cd6ba5f8f0e54db03489381ca5e0fe56766d25e77b43b2be) used the macOS gas helper. Rabby initially set 205,452 gas. Both the signed limit and actual use were 136,968 gas at 1 gwei. The 1 GH0ST deposit funded 0.000142949 wGH0ST in total fees and a 0.999857051 GH0ST reserve payout. The credit, authorization and burn were certified at ARQ heights 56,769, 56,853 and 56,854. All four seats passed both signature checks at each height.
 

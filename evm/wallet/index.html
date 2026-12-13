@@ -33,14 +33,18 @@
 <p>Only a directly controlled address can use this route. Compare the complete destination and the lockbox in Rabby. Stop if the preview differs.</p>
 <code id="box"></code><p>If your allowance is too small, approve the exact amount first. This replaces any leftover allowance. Approval and deposit are separate requests. Maximum ETH fees · 0.00001 for approval and 0.00004 for deposit.</p>
 <button id="approve">Review token approval ↗</button>
-<button id="deposit">Review GH0ST deposit ↗</button></details>
+<button id="deposit">Review GH0ST deposit ↗</button>
+<details id="trip"><summary>Round trip to Robinhood</summary>
+<p>Deposit GH0ST and return the new credit to this same address. Each review opens when the last step clears. You sign each payment in Rabby.</p>
+<code id="roundQuote" aria-live="polite"></code>
+<button id="round">Start round trip ↗</button></details></details>
 <details id="send"><summary>Send wGH0ST</summary>
 <label>Recipient on ARQ EVM <input id="to" autocomplete="off" spellcheck="false"></label>
 <label>Amount in wGH0ST <input id="amount" inputmode="decimal" value="0.01"></label>
 <p>Standard transfer fee · 0.000021 wGH0ST</p>
 <button id="transfer">Review transfer in Rabby ↗</button></details>
 </div></section>
-<aside><small>ACTIVITY</small><p id="status" role="status">Connect to see your balance. You review each payment in Rabby.</p>
+<aside><small>ACTIVITY</small> <small id="elapsed" hidden></small><p id="status" role="status">Connect to see your balance. You review each payment in Rabby.</p>
 <code id="tx"></code><div id="track" hidden>
 <ol id="steps"><li>Authorization on ARQ EVM</li><li>Native ARQ burn</li><li>GH0ST on Robinhood</li></ol>
 <a id="record" target="_blank" rel="noopener">View in explorer ↗</a>

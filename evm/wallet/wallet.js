@@ -149,8 +149,37 @@ async function submit(id,addr,tx,cap,expected){
 }
 action('approve',addr=>fund(addr,true))
 action('deposit',addr=>fund(addr,false))
-async function fund(addr,approve){
+const tripQuote=()=>{
+ try{
+  const amount=units($('fundAmount').value.trim())
+  check(amount>totalFee,'Deposit more than '+fmt(totalFee)+' GH0ST to cover the fees.')
+  $('roundQuote').textContent='Return '+fmt(amount-totalFee)+' GH0ST after '+fmt(totalFee)+' wGH0ST in fees. Robinhood gas is paid separately in ETH.'
+  return amount
+ }catch(e){$('roundQuote').textContent=e.message}
+}
+$('fundAmount').oninput=tripQuote
+$('trip').ontoggle=tripQuote
+action('round',async addr=>{
+ const planned=tripQuote()
+ if(!planned)return
+ check(!localStorage.getItem(returnKey(addr)),'Check the previous return first.')
+ const start=performance.now()
+ const tick=()=>{$('elapsed').textContent=' · '+((performance.now()-start)/1000).toFixed(1)+' s'}
+ const timer=setInterval(tick,100)
+ $('elapsed').hidden=false
+ $('fundAmount').readOnly=true
+ try{
+  const [cfg,relay,tip,id,contract,capacity]=await Promise.all([arq('arq_bridgeConfig'),
+   read('/evm/payouts/status.json'),arq('eth_blockNumber'),rh('eth_chainId'),rh('eth_getCode',[box,'latest']),
+   rh('eth_call',[{to:box,data:abi.encodeFunctionData('available',[])},'latest'])])
+  check(cfg?.typedReturn&&!cfg.busy&&Math.abs(Date.now()-relay.at)<60000&&Math.abs(Number(tip)-relay.height)<10,'Wait for the return route to be ready.')
+  check(id===RH&&keccak256(contract)===escrowHash&&BigInt(capacity)>=(planned-totalFee)*fee,'Check the Robinhood reserve.')
+  await fund(addr,null,planned)
+ }finally{clearInterval(timer);tick();$('fundAmount').readOnly=false}
+})
+async function fund(addr,approve,planned){
  const amount=units($('fundAmount').value.trim())
+ check(!planned||amount===planned,'Deposit amount changed.')
  const value=amount*fee
  check(value<2n**128n,'Amount exceeds the bridge limit.')
  const [,code,policy,before,credit]=await Promise.all([head(true),arq('eth_getCode',[addr,'latest']),
@@ -167,6 +196,7 @@ async function fund(addr,approve){
  check(balance>=value,'Insufficient GH0ST on Robinhood.')
  // This pinned lockbox can pull only from msg.sender in deposit(). The
  // new allowance replaces any smaller amount. Never add or approve infinity.
+ if(approve===null)approve=allowance<value
  if(approve)check(allowance<value,'Already approved. Review the deposit.')
  else check(allowance>=value,'Approve the exact amount before depositing.')
  const tx={to:approve?token:box,value:'0x0',data:approve?abi.encodeFunctionData('approve',[box,value]):abi.encodeFunctionData('deposit',[value,destination(addr)])}
@@ -181,10 +211,11 @@ async function fund(addr,approve){
   say('Confirming the exact allowance on Robinhood…')
   const r=await wait(async()=>{await pin(RH,addr);return call('eth_getTransactionReceipt',[rh])})
   check(r.status==='0x1'&&r.transactionHash===rh&&getAddress(r.from)===addr&&getAddress(r.to)===token&&await readToken('allowance',[addr,box])===value,'Allowance mismatch. Check Robinhood activity.')
+  if(planned)return fund(addr,false,planned)
   say(fmt(amount)+' GH0ST approved. Review the deposit separately.')
   return
  }
- $('deposit').hidden=true
+ $('deposit').hidden=true;$('round').hidden=true
  say('Waiting for Robinhood to include your deposit.')
  const receipt=async()=>{await pin(RH,addr);return call('eth_getTransactionReceipt',[rh])}
  const r=await wait(receipt)
@@ -202,7 +233,13 @@ async function fund(addr,approve){
  const row=await wait(()=>read('/evm/blocks/'+Number(c.height)))
  check(row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===amount&&row.success&&new Set(row.seats).size>=3,'ARQ receipt mismatch.')
  check(await refresh(addr)===before+value,'Check the updated balance before sending.')
- $('fund').open=false;$('send').open=true;$('resume').hidden=false
+ $('fund').open=false;$('send').open=!planned
+ if(planned){
+  $('return').open=true
+  $('receive').value=fmt(planned-totalFee)
+  check(quote()===planned-totalFee,'Review the new credit before returning.')
+  return withdraw(addr)
+ }
  say(fmt(amount)+' wGH0ST credited in ARQ block '+c.height+'. Review the recipient before sending.')
 }
 action('transfer',async addr=>{
@@ -300,7 +337,8 @@ async function follow(addr,hash,expected){
  await refresh(addr)
 }
 action('resume',addr=>follow(addr,$('tx').textContent))
-action('withdraw',async addr=>{
+action('withdraw',withdraw)
+async function withdraw(addr){
  const n=quote()
  if(!n)return
  check(!localStorage.getItem(returnKey(addr)),'Check the previous return before signing again.')
@@ -343,4 +381,4 @@ action('withdraw',async addr=>{
  }
  check(submitted===undefined||submitted===hash,'Receipt hash mismatch. Check return status.')
  await follow(addr,hash,intent.burn)
-})
+}
