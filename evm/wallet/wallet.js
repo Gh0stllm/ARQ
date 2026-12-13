@@ -1,3 +1,4 @@
+import {locateMined,submitOnce} from './recover.mjs'
 import {review} from './typed.mjs'
 import {makeReturn,gas,totalFee,gateway} from './return.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
@@ -139,7 +140,9 @@ async function submit(id,addr,tx,cap,expected){
  if(expected!==undefined)check(BigInt(nonce)===expected,'Nonce changed. Check recent activity.')
  check(BigInt(nonce)===BigInt(await call('eth_getTransactionCount',[addr,'latest'])),'Pending transaction found. Wait before retrying.')
  await pin(id,addr)
- const hash=await call('eth_sendTransaction',[{...tx,from:addr,chainId:id,nonce}])
+ const request={...tx,from:addr,chainId:id,nonce}
+ const send=()=>call('eth_sendTransaction',[request])
+ const hash=id===RH ? await submitOnce(send,()=>locateMined(rh,request,token,box)) : await send()
  check(/^0x[0-9a-f]{64}$/i.test(hash),'Check your wallet activity before retrying.')
  $('tx').textContent=hash
  return hash
@@ -229,9 +232,14 @@ setInterval(()=>{if(!busy)head().then(()=>{$('connect').disabled=false;if(accoun
 let available=0n
 const returnKey=addr=>'arq.return.v1.'+addr
 const rh=async(method,params=[])=>{
- const r=await read('/evm/rh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
- check(r&&!r.error,'Robinhood RPC unavailable.')
- return r.result
+ const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const r=await read('/evm/rh',options,4500)
+   check(r?.id===1&&r.jsonrpc==='2.0'&&!r.error&&'result' in r,'Robinhood RPC unavailable.')
+   return r.result
+  }catch(e){if(attempt)throw e;await new Promise(resolve=>setTimeout(resolve,300))}
+ }
 }
 function quote(){
  try{
