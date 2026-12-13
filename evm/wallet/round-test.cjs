@@ -7,6 +7,7 @@ const account=Wallet.createRandom(),who=account.address
 const mapped='0x4152512d45564d2d30303031'+who.slice(2).toLowerCase()
 const chain='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 const abi=new Interface(['function approve(address,uint256)','function deposit(uint256,bytes32)',
+ 'event Approval(address indexed owner,address indexed spender,uint256 value)',
  'event Deposited(uint256 indexed nonce,address indexed payer,bytes32 indexed arqRecipient,uint256 tokenAmount,uint128 units)',
  'event Advanced(bytes32 indexed burnId,address indexed recipient,uint128 units)','event Transfer(address indexed from,address indexed to,uint256 value)'])
 const event=(address,name,values)=>({address,...abi.encodeEventLog(abi.getEvent(name),values)})
@@ -21,7 +22,7 @@ async function run(){
  const page=await browser.newPage({viewport:{width:390,height:844}})
  page.setDefaultTimeout(40000)
  const stages=[]
- let approved=false,credited=false,sent=false,raw,hash,burn
+ let staleReads=2,approved=false,credited=false,sent=false,raw,hash,burn
  await page.route('**/evm/**',async route=>{
   const req=route.request(),url=new URL(req.url()).pathname
   const ok=json=>route.fulfill({json})
@@ -62,7 +63,7 @@ async function run(){
    return (await res.json()).result
   }
   if(method==='eth_getCode')return '0x'
-  if(method==='eth_call')return hex(params[0].data.startsWith('0xdd62ed3e')&&!approved?0n:one)
+  if(method==='eth_call')return hex(params[0].data.startsWith('0xdd62ed3e')&&(!approved||staleReads-- > 0)?0n:one)
   if(method==='eth_estimateGas')return '0x12000'
   if(method==='eth_gasPrice')return '0x1312d00'
   if(method==='eth_blockNumber')return '0x20'
@@ -77,7 +78,7 @@ async function run(){
   }
   if(method==='eth_getTransactionReceipt'){
    const a=params[0]===approval;approved=true
-   return {transactionHash:params[0],from:who,to:a?token:box,blockNumber:'0x10',blockHash:hex(8),status:'0x1',logs:a?[]:[
+   return {transactionHash:params[0],from:who,to:a?token:box,blockNumber:'0x10',blockHash:hex(8),status:'0x1',logs:a?[event(token,'Approval',[who,box,one])]:[
     event(token,'Transfer',[who,box,one]),event(box,'Deposited',[12n,who,mapped,one,10n**9n])]}
   }
   assert.equal(method,'eth_signTypedData_v4')

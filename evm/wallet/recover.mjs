@@ -1,6 +1,6 @@
 // Reconcile a lost Robinhood wallet response using canonical, read-only RPC.
 // Never reissue eth_sendTransaction. Only an exact match may resume the route.
-import {id,zeroPadValue,toQuantity} from 'ethers'
+import {id,zeroPadValue,toQuantity,toBeHex} from 'ethers'
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const same=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.toLowerCase()===b.toLowerCase()
@@ -44,4 +44,22 @@ export async function submitOnce(send,lookup,delay=pause){
   return monitor
  })
  try{return await Promise.race([request,monitor])}finally{finished=true}
+}
+
+// A wallet can return a mined receipt while its latest allowance still
+// reflects the preceding block. Only repeat reads of the previous value.
+export async function confirmApproval(receipt,{hash,owner,token,box,amount,previous},readAllowance,delay=pause){
+ const events=receipt?.logs?.filter(l=>same(l.address,token)&&same(l.topics?.[0],id('Approval(address,address,uint256)')))
+ const event=events?.[0]
+ if(receipt?.status!=='0x1'||!same(receipt.transactionHash,hash)||!same(receipt.from,owner)||!same(receipt.to,token)||
+    events?.length!==1||event.removed||event.topics.length!==3||
+    !same(event.topics[1],zeroPadValue(owner,32))||!same(event.topics[2],zeroPadValue(box,32))||
+    !same(event.data,toBeHex(amount,32)))throw Error('Approval receipt mismatch. Check Robinhood activity.')
+ for(let attempt=0;attempt<10;attempt++){
+  if(attempt)await delay(450)
+  const current=await readAllowance()
+  if(current===amount)return
+  if(current!==previous)throw Error('Allowance changed. Check Robinhood activity.')
+ }
+ throw Error('Approval mined. Allowance still out of date. Check Robinhood activity before retrying.')
 }

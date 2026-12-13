@@ -43,6 +43,16 @@ Run `NODE_PATH=$PWD/evm/node_modules ops/rabby/node_modules/.bin/esbuild evm/ret
 
 The hosted standard-account route checks code on both chains and rejects contracts. Its receiver is always the connected address. On the funding path, approval is a separate exact-amount request when the current allowance is too small. The approval and deposit must each be reviewed. The relay monitors committed native burns independently of the tab.
 
+## Rabby deposit review, 13 December 2026
+
+A later 1 GH0ST run took **87 seconds** from Robinhood approval (137,024,830) to payout (137,025,578). The wallet stopped at its allowance check. A separate read verified the exact approval and unused deposit nonce. Resuming took 44.8 seconds on the wallet timer, which excludes the initial attempt. The deposit (137,025,281) to payout interval was 33 seconds.
+
+The individual recipient warning was acknowledged 1.23 seconds after opening the raw deposit review. The full destination was verified before and after that action. The read-only label matcher in `ops/rabby/review` is for testing. It does not sign, change Rabby settings or run in the hosted wallet.
+
+ARQ credited 1 wGH0ST at block 58,919, recorded the [typed return](https://explorer.arq.fyi/#evm/0x556f37a6587bc5c5673bbc6b6c5cd4945609668e7a80bb7e4497e8f90b29b7c5) at 58,922 and burned at 58,923. All four seats passed both signature checks at each height. The [reserve advance](https://wallet.arq.fyi/evm/payouts/3f73d00066f28af8e603b75d79546cc4735cf1728c23f6f3d47f7c4044fc7d1c.json) delivered 0.999857051 GH0ST. Final proof settlement was outside this measurement.
+
+After this run the wallet gained a separate approval event check. If the wallet provider still reports the previous allowance, it polls at 450 ms intervals up to nine more times. A different amount stops the flow. This check never sends another approval.
+
 ## Sequential round trip, 13 December 2026
 
 The hosted wallet returned 0.999857051 GH0ST from a 1 GH0ST deposit. Robinhood recorded **63 seconds from approval to payout**, three seconds over the 60-second target. The browser displayed 73.8 seconds from Start through delivery.

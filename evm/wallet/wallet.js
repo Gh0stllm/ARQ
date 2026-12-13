@@ -1,4 +1,4 @@
-import {locateMined,submitOnce} from './recover.mjs'
+import {confirmApproval,locateMined,submitOnce} from './recover.mjs'
 import {review} from './typed.mjs'
 import {makeReturn,gas,totalFee,gateway} from './return.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
@@ -177,7 +177,7 @@ action('round',async addr=>{
   await fund(addr,null,planned)
  }finally{clearInterval(timer);tick();$('fundAmount').readOnly=false}
 })
-async function fund(addr,approve,planned){
+async function fund(addr,approve,planned,justApproved=false){
  const amount=units($('fundAmount').value.trim())
  check(!planned||amount===planned,'Deposit amount changed.')
  const value=amount*fee
@@ -196,6 +196,7 @@ async function fund(addr,approve,planned){
  check(balance>=value,'Insufficient GH0ST on Robinhood.')
  // This pinned lockbox can pull only from msg.sender in deposit(). The
  // new allowance replaces any smaller amount. Never add or approve infinity.
+ if(justApproved)check(allowance===value,'Allowance changed after approval. Check Robinhood activity.')
  if(approve===null)approve=allowance<value
  if(approve)check(allowance<value,'Already approved. Review the deposit.')
  else check(allowance>=value,'Approve the exact amount before depositing.')
@@ -210,8 +211,11 @@ async function fund(addr,approve,planned){
  if(approve){
   say('Confirming the exact allowance on Robinhood…')
   const r=await wait(async()=>{await pin(RH,addr);return call('eth_getTransactionReceipt',[rh])})
-  check(r.status==='0x1'&&r.transactionHash===rh&&getAddress(r.from)===addr&&getAddress(r.to)===token&&await readToken('allowance',[addr,box])===value,'Allowance mismatch. Check Robinhood activity.')
-  if(planned)return fund(addr,false,planned)
+  await confirmApproval(r,{hash:rh,owner:addr,token,box,amount:value,previous:allowance},async()=>{
+   await pin(RH,addr)
+   return readToken('allowance',[addr,box])
+  })
+  if(planned)return fund(addr,false,planned,true)
   say(fmt(amount)+' GH0ST approved. Review the deposit separately.')
   return
  }
