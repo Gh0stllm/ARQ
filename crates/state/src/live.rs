@@ -1,6 +1,57 @@
 use super::*;
 use arq_evm::live;
 impl Ledger {
+    pub(super) fn apply_return(&mut self, height: u64, bytes: &[u8]) -> Result<Receipt> {
+        let (view, buffer, units) = live::consume_return(&self.evm, self.chain, bytes)?;
+        let mut asset = self
+            .fast
+            .as_ref()
+            .context("missing fast reserve")?
+            .asset
+            .clone();
+        let cost = units
+            .checked_add(live::BURN_GAS.into())
+            .context("cost overflow")?;
+        let remaining = asset
+            .balances
+            .get(&buffer)
+            .and_then(|v| v.checked_sub(cost))
+            .context("missing return funds")?;
+        if remaining == 0 {
+            asset.balances.remove(&buffer);
+        } else {
+            asset.balances.insert(buffer, remaining);
+        }
+        asset.fees = asset
+            .fees
+            .checked_add(live::BURN_GAS.into())
+            .context("fee overflow")?;
+        asset.supply = asset
+            .supply
+            .checked_sub(units)
+            .context("supply underflow")?;
+        ensure!(
+            asset
+                .balances
+                .values()
+                .try_fold(asset.fees, |a, b| a.checked_add(*b))
+                == Some(asset.supply),
+            "reserve mismatch"
+        );
+        self.fast.as_mut().context("missing fast reserve")?.asset = asset;
+        self.evm = view;
+        self.height = height;
+        Ok(Receipt {
+            height,
+            tx_id: hash(&[bytes]),
+            gas: live::BURN_GAS,
+            success: true,
+            root: self.root(),
+            output: vec![],
+            events: vec![],
+            deployed: None,
+        })
+    }
     pub fn live_view(&self, request: Option<&str>) -> Result<String> {
         ensure!(
             hex::encode(self.chain) == deposit::MAINNET,

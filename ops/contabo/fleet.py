@@ -199,6 +199,19 @@ def complete(rd, receipt):
     raise RuntimeError("Transaction remains pending; inspect the four services before retrying")
 
 
+def produce_return():
+    # Read the quorum-committed authorization under submit.lock, including after restart.
+    view = json.loads(run("arq-local-validator", "live-view", db(0)))
+    pending = view.get("pendingReturn")
+    if not pending:
+        return False
+    data = bytes.fromhex(pending)
+    if len(data) != 3481:
+        raise ValueError("invalid return size")
+    propose(data, hashlib.sha3_256(data).hexdigest())
+    return True
+
+
 def produce_idle():
     # One in-flight round. Skip missed ticks after downtime rather than making a backlog.
     units = [f"arq-validator@{i}.service" for i in range(4)]
@@ -209,9 +222,12 @@ def produce_idle():
         if ready.stdout.split() == ["active"]*4 and shutil.disk_usage(STATE).free > 10*1024**3:
             try:
                 with lock(STATE/"submit.lock"):
-                    propose()
+                    if not produce_return():
+                        propose()
             except BlockingIOError:
                 pass
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                print(f"block deferred: {error}", flush=True)
         time.sleep(max(.25, 5 - (time.monotonic()-start)))
 
 

@@ -245,7 +245,10 @@ impl Ledger {
         let t = &e.tx;
         #[cfg(feature="evm-mainnet")]
         if height > 53994 && hex::encode(self.chain)==deposit::MAINNET {
-            ensure!(!t.sender.starts_with(arq_evm::live::PREFIX),"reserved EVM sender");
+            if t.sender.starts_with(arq_evm::live::PREFIX) {
+                ensure!(single, "return requires its own block");
+                return self.apply_return(height,&e.encode()?);
+            }
         }
         let bytes = e.encode()?;
         ensure!(

@@ -1,0 +1,56 @@
+use super::*;
+
+#[test]
+#[ignore = "requires a public snapshot and disposable evm/return-fixtures.mjs vectors"]
+fn return_roundtrip() -> Result<()> {
+    let fixture = PathBuf::from(std::env::var("ARQ_TEST_VECTORS")?);
+    let db = fixture.join(format!("return-{}", std::process::id()));
+    fs::create_dir(&db)?;
+    let store = Store::open(&db)?;
+    let mut state = Store::read_snapshot(Path::new(&std::env::var("ARQ_TEST_SNAPSHOT")?))?;
+    let get = |name: &str| fs::read(fixture.join(name));
+    let mut payer = [0; 32];
+    payer[..12].copy_from_slice(arq_evm::live::PREFIX);
+    payer[12..].copy_from_slice(&get("owner")?);
+    let burn = Envelope::decode(&get("burn")?)?;
+    state
+        .fast
+        .as_mut()
+        .unwrap()
+        .credit([0x79; 32], payer, 999_979_000)?;
+    let initial = state.root();
+    let asset = &state.fast.as_ref().unwrap().asset;
+    store.write(&state)?;
+    assert!(store.submit(&burn).is_err());
+    for name in ["redirect", "short", "stale", "altered"] {
+        assert!(store.commit_batch(&get(name)?).is_err(), "{name}");
+        assert_eq!(store.load()?.root(), initial);
+    }
+    let body = get("return")?;
+    let receipt = store.commit_batch(&body)?;
+    assert_eq!(receipt.gas, 136968);
+    drop(store);
+    let store = Store::open(&db)?;
+    let mid = store.load()?;
+    assert_eq!(mid.root(), receipt.root);
+    assert_eq!(mid.wrapped_balance(&payer), 0);
+    assert!(mid.live_view(None)?.contains(&hex::encode(get("burn")?)));
+    assert!(store.commit_batch(&body).is_err());
+    let mut bad = burn.clone();
+    bad.tx.nonce += 1;
+    assert!(store.submit(&bad).is_err());
+    assert_eq!(store.load()?.root(), receipt.root);
+    let done = store.submit(&burn)?;
+    assert_eq!(done.gas, 5981);
+    assert_eq!(done.tx_id, burn.id()?);
+    assert!(store.submit(&burn).is_err());
+    assert!(store.commit_batch(&body).is_err());
+    let end = store.load()?;
+    assert_eq!(end.root(), done.root);
+    assert_eq!(end.wrapped_balance(&payer), 0);
+    let final_asset = &end.fast.as_ref().unwrap().asset;
+    assert_eq!(final_asset.supply, asset.supply - 999_836_051);
+    assert_eq!(final_asset.fees, asset.fees + 142949);
+    assert!(end.live_view(None)?.contains("\"pendingReturn\":null"));
+    Ok(())
+}

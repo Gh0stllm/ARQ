@@ -631,7 +631,9 @@ name = "arq-evm"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "arq-crypto",
  "arq-types",
+ "base64",
  "fips204",
  "fips205",
  "hex",

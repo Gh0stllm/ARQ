@@ -51,6 +51,8 @@ struct View {
     policies: BTreeMap<String, String>,
     history: BTreeMap<u64, String>,
     receipts: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_return: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

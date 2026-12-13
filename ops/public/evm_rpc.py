@@ -70,6 +70,10 @@ def dispatch(method,p,view,submit):
         return result
     def block(h):
         return read(view/"blocks"/f"{h}.json")
+    if method=="arq_bridgeConfig":
+        check(not p)
+        s=state()
+        return {"returnV1":s.get("returnV1",False),"busy":bool(s.get("pendingReturn"))}
     if method=="eth_blockNumber":
         return hex(height)
     if method in ("eth_getTransactionByHash","eth_getTransactionReceipt"):

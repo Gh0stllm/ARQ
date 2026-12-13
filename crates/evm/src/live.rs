@@ -1,6 +1,10 @@
 //! One signed EVM transaction per native consensus body. The only monetary
 //! state is the fast reserve ledger. Account records contain code and nonces.
 use super::*;
+mod returns;
+pub use returns::{BURN_GAS, consume_return};
+const RETURN: &str = "0x41525101000000000000000000000000000000fc";
+const RETURN_START: u64 = 54972;
 pub const TAG: &[u8] = b"ARQ_EVM_LIVE_V1";
 pub const PREFIX: &[u8; 12] = b"ARQ-EVM-0001";
 pub const NETWORK: u64 = 0x41525101;
@@ -49,8 +53,14 @@ pub fn read(
     if let Some(q) = request {
         return simulate_for(view, height, q, true);
     }
+    let pending = view
+        .pending_return
+        .as_deref()
+        .map(returns::wire)
+        .transpose()?
+        .map(hex::encode);
     Ok(
-        json!({"height":height,"root":hx(root),"accounts":view.accounts,"policies":view.policies})
+        json!({"returnV1":height>=RETURN_START,"pendingReturn":pending,"height":height,"root":hx(root),"accounts":view.accounts,"policies":view.policies})
             .to_string(),
     )
 }
@@ -116,6 +126,14 @@ pub fn execute(
         view.policies.get(&from),
         (!proof.is_empty()).then(|| hx(proof)).as_deref(),
     )?;
+    let returning = height >= RETURN_START && to.as_deref() == Some(RETURN);
+    if height >= RETURN_START {
+        ensure!(from != RETURN, "reserved bridge account");
+    }
+    if returning {
+        ensure!(view.pending_return.is_none(), "return in progress");
+        view.pending_return = Some(returns::authorize(chain, &tx)?);
+    }
     let recipient = if exit {
         let dest: Id = tx.data.as_ref().try_into()?;
         ensure!(
@@ -143,6 +161,18 @@ pub fn execute(
     );
     let gas = result.gas_used();
     view.store_balanced(db, total)?;
+    if height >= RETURN_START {
+        ensure!(
+            view.accounts.get(RETURN).is_none_or(|a| a.code == "0x"),
+            "reserved bridge account"
+        );
+    }
+    if returning {
+        ensure!(
+            result.is_success() && gas == returns::CALL_GAS,
+            "return call failed"
+        );
+    }
     debit(&mut view, BENEFICIARY, U256::from(gas) * fee)?;
     let mut next = balances.clone();
     next.retain(|id, _| !id.starts_with(PREFIX));
