@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch ARQ in Rabby</title>
+<link rel="icon" href="arq.png"><link rel="stylesheet" href="watch.css"><script defer src="watch.js"></script>
+</head><body><main>
+<header><a href="https://arq.fyi/"><img src="arq.png" width="40" height="40" alt=""> ARQ</a><span id="head">Checking finality…</span></header>
+<article><div class="field" aria-hidden="true"></div><small>RABBY WALLET &nbsp; / &nbsp; READ ONLY</small>
+<h1>Watch ARQ<br>in Rabby.</h1>
+<p>Follow native ARQ and wGH0ST balances. To send or receive, use the full 32-byte ARQ address in <a href="https://wallet.arq.fyi/">GH0ST Wallet</a>.</p></article>
+<section><small>01 / NETWORK</small><h2>Add a custom network</h2>
+<p>In Rabby, open More → Add Custom Network and enter these values. Select a row to copy it.</p>
+<div id="rows"></div>
+</section>
+<section><small>02 / WATCH ADDRESS</small><h2>Follow an ARQ account</h2>
+<p>Enter the public ARQ address from GH0ST Wallet. Rabby’s regular Ethereum address will show zero. Never enter a recovery phrase or private key.</p>
+<form><label for="native">Native ARQ address</label><div class="input"><input id="native" required autocomplete="off" spellcheck="false" maxlength="66" placeholder="64 hex characters"><button type="submit">Look up ↗</button></div></form>
+<div id="result" role="status"></div>
+<p class="warn">Use the result only with Rabby’s Watch Address option. Never send funds to a watch alias on any network.</p>
+<details><summary>Show wGH0ST in Rabby</summary><p>Choose the ARQ watch network and add this custom token with 9 decimals. This address exists only inside the read-only view.</p><div id="asset"></div></details>
+</section>
+<footer><a href="https://github.com/Gh0stllm/ARQ/tree/staging/rabby-evm/ops/rabby">Source &amp; tests ↗</a><span>ARQ / Category 5</span></footer>
+</main><output role="status" hidden></output></body></html>

@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-13",
+  "mode": "read-only projection, Contabo private network namespace and public ARQ data",
+  "certificate": {
+    "height": 53655,
+    "seats": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "accepted_quorums": [
+      3,
+      4
+    ],
+    "rejected": [
+      "changed body",
+      "legacy precommit",
+      "ML-DSA-87",
+      "SLH-DSA-SHAKE-256s",
+      "wrong root",
+      "wrong height",
+      "duplicate seat",
+      "two seats",
+      "trailing bytes",
+      "changed snapshot"
+    ]
+  },
+  "loopback": {
+    "batches": 1000,
+    "requests": 4000,
+    "clients": 8,
+    "median_ms": 3.585,
+    "p95_ms": 51.108,
+    "heights": [
+      53655,
+      53656,
+      53657,
+      53658
+    ],
+    "blocked_methods": 7,
+    "checks": "passed"
+  },
+  "https": {
+    "native_state_root_matches": [
+      53718,
+      53719
+    ],
+    "eth_sendRawTransaction_error": 4200,
+    "setup_page_widths": [
+      390,
+      1300
+    ]
+  },
+  "rabby": {
+    "mode": "v0.94.20 custom network service with in-memory storage and real public RPC, no extension UI import",
+    "chain_id": 4280913,
+    "added": true,
+    "rejected": [
+      "wrong id",
+      "duplicate"
+    ],
+    "matched_assets": [
+      "ARQ",
+      "wGH0ST"
+    ],
+    "account_height": 53711
+  },
+  "sha256": {
+    "verifier": "97d50b60d9d2fc520d929a5c784717f7eb22512148085d305afc326d40e44c4e",
+    "server": "121b26c2068c76b3fc247bbf5f0842330a661608786795ec5157b10a32ea88ca",
+    "watch_hex": "a2f88b2b969fbf57ffdd8cc29db3fb3727cac16e75b1f5e12c6e53ccb48917da"
+  }
+}

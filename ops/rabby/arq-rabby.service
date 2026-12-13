@@ -1,0 +1,40 @@
+[Unit]
+Description=ARQ read-only Rabby projection
+After=network.target
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=arq-rpc
+WorkingDirectory=/opt/arq-rabby
+StateDirectory=arq-rabby
+ExecStart=/usr/bin/node --max-old-space-size=192 server.cjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+PrivateTmp=true
+InaccessiblePaths=-/var/lib/arq-chain -/run/arq-admission -/var/lib/arq-cat5 -/var/lib/arq-bridge -/var/lib/arq-relayer
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+SocketBindDeny=any
+SocketBindAllow=ipv4:tcp:18792
+CPUQuota=100%
+MemoryMax=512M
+TasksMax=32
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
