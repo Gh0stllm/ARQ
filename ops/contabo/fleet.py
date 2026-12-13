@@ -109,6 +109,9 @@ def submit(path):
 
 
 def propose(data=None, tx=None, qwen=None):
+    # New rounds are private directories. The validator account must own them.
+    if os.geteuid() != ROUNDS.stat().st_uid:
+        raise PermissionError("Proposals must run as the validator service account")
     index = STATE / "receipts" / tx if tx else None
     if index and index.is_file():
         cached = json.loads(index.read_text())

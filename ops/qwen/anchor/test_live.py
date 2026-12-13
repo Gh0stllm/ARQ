@@ -1,4 +1,6 @@
 import json
+import os
+import time
 import sys
 from pathlib import Path
 import tempfile
@@ -69,6 +71,27 @@ class MainnetQueue(unittest.TestCase):
         (self.folder/'candidate.tx').write_bytes(data+b'ARQ_GPT2_RUN_V1')
         publish.announce()
         self.assertEqual(json.loads((self.state/'pending-ai.json').read_bytes())['kind'],'gpt2')
+
+    def test_delayed_vote(self):
+        self.test_gpt()
+        candidate=self.folder/'candidate.tx'
+        hint=self.state/'pending-ai.json'
+        hint.unlink()
+        old=time.time()-90
+        os.utime(candidate,(old,old))
+        publish.announce()
+        self.assertFalse(hint.exists())
+        marker=self.folder/'started-2'
+        marker.touch()
+        publish.announce()
+        event=json.loads(hint.read_bytes())
+        self.assertEqual((event['kind'],event['height']),('gpt2',self.h))
+        self.assertAlmostEqual(event['expires'],marker.stat().st_mtime+7)
+        hint.unlink()
+        os.utime(marker,(old,old))
+        publish.announce()
+        self.assertFalse(hint.exists())
+        self.assertAlmostEqual(candidate.stat().st_mtime,old,places=4)
 
     def test_published_only(self):
         (self.state/'qwen').mkdir()

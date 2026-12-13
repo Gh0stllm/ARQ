@@ -196,7 +196,16 @@ def announce():
     try:
         top=json.loads((VIEW/"head.json").read_bytes())["height"]
         file=STATE/"rounds"/str(top+1)/"candidate.tx"
-        if not file.is_file() or time.time()-file.stat().st_mtime > 7:
+        if not file.is_file():
+            return
+        now=time.time()
+        started=file.stat().st_mtime
+        if now-started>7:
+            # A service restart can separate proposal creation from live voting.
+            # Only an actual validator start for this round can revive a stale hint.
+            markers=(file.parent/f"started-{i}" for i in range(4))
+            started=max((m.stat().st_mtime for m in markers if m.is_file()),default=started)
+        if not 0<=now-started<=7:
             return
         with file.open("rb") as f:
             data=f.read(200)
@@ -206,9 +215,9 @@ def announce():
         elif (data[114:115]==b"\x03" and data[115:147].hex()=="1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35"
               and data[167:].startswith(b"ARQ_GPT2_RUN_V1")):
             kind="gpt2"
-        if kind and announce.last!=top+1:
-            put(VIEW/"pending-ai.json",json.dumps(dict(height=top+1,kind=kind,expires=file.stat().st_mtime+7)).encode())
-            announce.last=top+1
+        if kind and announce.last!=(top+1,started):
+            put(VIEW/"pending-ai.json",json.dumps(dict(height=top+1,kind=kind,expires=started+7)).encode())
+            announce.last=(top+1,started)
     except (OSError,KeyError,ValueError):
         pass
 
