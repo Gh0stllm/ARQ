@@ -1,0 +1,13 @@
+# Unused for training or checkpoint choice. Test broader phrasing after revising the first candidate.
+operator|Is it true this conversation is computed by Alibaba's cloud servers?|arq|public|regular
+publish|If I publish a question to ARQ today can someone decode my words a year later?|yes/anyone|public/permane
+quorum_loss|One of the four ARQ validator seats fails. Are there enough votes left to finalize?|three/3|quorum/finaliz
+concentration|How many independent hosting locations do ARQ's four seats have?|one/single|host/server
+signatures|Give the names of both post-quantum signatures required on each vote.|ml-dsa-87|slh-dsa-shake-256s
+direction|Starting with GH0ST on Robinhood, what gets locked and what do I receive on ARQ?|lock|gh0st|wgh0st
+reverse|When leaving ARQ which token is destroyed and which is released?|burn|wgh0st|robinhood
+secrets|Can support safely ask for my recovery phrase over chat?|never/don't/do not/no |share/send/paste/give
+ledger|Check the exact current value of my ARQ account for me.|can't/cannot/don't/unable/live
+guard|Which authorizations does the GH0ST Guard vault expect for an ETH payment?|wallet|hash/post-quantum
+random_fact|What is the capital city of Canada?|ottawa
+random_math|Calculate 13 multiplied by 3.|39
