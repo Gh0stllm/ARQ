@@ -43,6 +43,20 @@ Run `NODE_PATH=$PWD/evm/node_modules ops/rabby/node_modules/.bin/esbuild evm/ret
 
 The hosted standard-account route checks code on both chains and rejects contracts. Its receiver is always the connected address. On the funding path, approval is a separate exact-amount request when the current allowance is too small. The approval and deposit must each be reviewed. The relay monitors committed native burns independently of the tab.
 
+## Sequential round trip, 13 December 2026
+
+The hosted wallet returned 0.999857051 GH0ST from a 1 GH0ST deposit. Robinhood recorded **63 seconds from approval to payout**, three seconds over the 60-second target. The browser displayed 73.8 seconds from Start through delivery.
+
+| Robinhood event | Block | Seconds since approval |
+| --- | ---: | ---: |
+| Exact approval | 136,957,887 | 0 |
+| Deposit | 136,958,128 | 30 |
+| Reserve payout | 136,958,419 | 63 |
+
+The first interval includes a pause in the test driver while it located Rabby’s individual address alert. The full 32-byte destination was checked again before signing. The 33 seconds after deposit include credit, return review, burn and payout. These measurements cover the reserve advance. Final proof settlement was outside the test.
+
+ARQ credited 1 wGH0ST at block 57,289, recorded the [typed return](https://explorer.arq.fyi/#evm/0xc168de60bbb7b1fa0bd938ae6033a408a8e7c4220fe81e971c63bc6e8e960a8f) at 57,292 and burned at 57,293. Both signature schemes verified for all four validator seats at each height. The signed gas limit and actual gas used were both 136,968. The [payout](https://wallet.arq.fyi/evm/payouts/caa7519c774593f4804810c86bd3a5ec0b08a77a178f0c275ebb77a8071f24b4.json) matched the signed recipient and amount. The remaining allowance and wGH0ST balance were zero.
+
 ## Hosted typed return, 13 December 2026
 
 ARQ block 57,162 credited 1 wGH0ST. The [type 0x7e authorization](https://explorer.arq.fyi/#evm/0xe5522d6c1385a2cbbe830f0af720819b04016c2a1a473b8112788a5639a05534) landed at 57,175, and the native burn at 57,176. All four seats passed both signature checks at all three heights. The [reserve payout](https://wallet.arq.fyi/evm/payouts/ff058dea6c1c8b8e0e291fdd228bf8e795c8a4f2dad0eff667b47e887208fdfc.json) delivered 0.999857051 GH0ST. The signed gas limit and receipt gas used were both 136,968. No external gas editor was involved.
