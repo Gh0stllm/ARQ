@@ -2,6 +2,7 @@
 //! state is the fast reserve ledger. Account records contain code and nonces.
 use super::*;
 mod returns;
+mod typed;
 pub use returns::{BURN_GAS, consume_return};
 const RETURN: &str = "0x41525101000000000000000000000000000000fc";
 const RETURN_START: u64 = 54972;
@@ -60,7 +61,7 @@ pub fn read(
         .transpose()?
         .map(hex::encode);
     Ok(
-        json!({"returnV1":height>=RETURN_START,"pendingReturn":pending,"height":height,"root":hx(root),"accounts":view.accounts,"policies":view.policies})
+        json!({"typedReturn":height>=typed::START_HEIGHT,"returnV1":height>=RETURN_START,"pendingReturn":pending,"height":height,"root":hx(root),"accounts":view.accounts,"policies":view.policies})
             .to_string(),
     )
 }
@@ -95,7 +96,12 @@ pub fn execute(
     let (raw, proof) = input[4..]
         .split_at_checked(n)
         .context("truncated transaction")?;
-    let (tx, id) = wire::decode_for(&hx(raw), NETWORK)?;
+    let typed_return = raw.first() == Some(&0x7e);
+    let (tx, id) = if typed_return {
+        typed::decode(raw, chain, height)?
+    } else {
+        wire::decode_for(&hx(raw), NETWORK)?
+    };
     let from = hx(tx.caller);
     let to = tx.transact_to.to().map(hx);
     let (mut view, total) = overlay(old, balances)?;
@@ -149,7 +155,7 @@ pub fn execute(
     let mut db = view.db()?;
     let mut evm = machine(&mut db, height)?;
     let value = tx.value;
-    let fields = json!({"hash":hx(id),"from":from,"to":to,"nonce":format!("0x{:x}",tx.nonce.context("nonce")?),"value":format!("0x{value:x}"),"gas":format!("0x{:x}",tx.gas_limit),"gasPrice":format!("0x{FEE:x}"),"chainId":format!("0x{NETWORK:x}"),"input":hx(&tx.data),"type":if raw[0]==2{"0x2"}else{"0x0"}});
+    let fields = json!({"hash":hx(id),"from":from,"to":to,"nonce":format!("0x{:x}",tx.nonce.context("nonce")?),"value":format!("0x{value:x}"),"gas":format!("0x{:x}",tx.gas_limit),"gasPrice":format!("0x{FEE:x}"),"chainId":format!("0x{NETWORK:x}"),"input":hx(&tx.data),"type":if typed_return{"0x7e"}else if raw[0]==2{"0x2"}else{"0x0"}});
     evm.context.evm.env.tx = tx;
     let result = evm
         .transact_commit()

@@ -2,7 +2,9 @@
 const { chromium } = require('playwright-core')
 const {getAddress,Interface} = require('ethers')
 const assert=require('node:assert/strict')
-const who=getAddress(process.env.TEST_EOA)
+const {Wallet,keccak256}=require('ethers')
+const ephemeral=Wallet.createRandom()
+const who=ephemeral.address
 const box='0xda369b5a2109441e9d74d9e909c65d0a661ee609'
 const rh='https://rpc.mainnet.chain.robinhood.com'
 const arq='https://rpc.arq.fyi'
@@ -17,14 +19,30 @@ async function run(){
  page.setDefaultTimeout(24000)
  const requests=[]
  // Fixture account state stays independent of real funds and prior runs.
- await page.route('**/evm/rpc',route=>{
+ let writes=0,failures=0,raw,simulatedHash
+ await page.route('**/evm/rpc*',route=>{
+  const primary=new URL(route.request().url()).pathname==='/evm/rpc'
   const q=route.request().postDataJSON()
-  const result={eth_getBalance:'0x'+(10n**18n).toString(16),eth_getTransactionCount:'0x2',eth_estimateGas:'0x21708'}[q.method]
+  if(q.method==='arq_sendReturn'){
+   writes++
+   raw=q.params[0]
+   simulatedHash=keccak256(raw)
+   return route.abort('timedout')
+  }
+  if(primary){failures++;return route.abort('timedout')}
+  if(q.method==='eth_getTransactionReceipt'&&simulatedHash)return route.fulfill({json:{jsonrpc:'2.0',id:q.id,result:{status:'0x0',blockNumber:'0x1'}}})
+  const result={arq_bridgeConfig:{returnV1:true,typedReturn:true,busy:false},eth_getBalance:'0x'+(10n**18n).toString(16),eth_getTransactionCount:'0x2',eth_estimateGas:'0x21708'}[q.method]
   return result ? route.fulfill({json:{jsonrpc:'2.0',id:q.id,result}}) : route.continue()
  })
  await page.exposeFunction('testProvider',async (id,method,params)=>{
   if(method==='eth_requestAccounts'||method==='eth_accounts')return [who]
-  if(method==='eth_sendTransaction'){requests.push(params[0]);return 'stop'}
+  if(method==='eth_signTypedData_v4'){
+   assert.equal(params[0],who)
+   const typed=JSON.parse(params[1])
+   requests.push(typed)
+   return ephemeral.signTypedData(typed.domain,{ReturnToRobinhood:typed.types.ReturnToRobinhood},typed.message)
+  }
+  assert.notEqual(method,'eth_sendTransaction')
   if(method==='eth_getTransactionCount'&&id==='0x41525101')return '0x2'
   assert.ok(['eth_chainId','eth_getCode','eth_getBlockByNumber','eth_call','eth_getTransactionCount','eth_estimateGas','eth_gasPrice'].includes(method))
   const r=await page.request.post(id==='0x1237'?rh:arq,{data:{method,params,id:1,jsonrpc:'2.0'}})
@@ -50,7 +68,23 @@ async function run(){
  await page.click('#withdraw')
  await page.waitForFunction(()=>!document.querySelector('#withdraw').disabled)
  assert.equal(requests.length,1)
- const tx=requests[0],{getBytes}=require('ethers')
+ assert.ok(failures>=1)
+ assert.equal(writes,1)
+ assert.equal(await page.evaluate(addr=>localStorage.getItem('arq.return.v1.'+addr),who),simulatedHash)
+ const {domain,message,primaryType}=requests[0]
+ assert.equal(Number(domain.chainId),1095913729)
+ assert.equal(primaryType,'ReturnToRobinhood')
+ assert.equal(message.receiveGH0ST,'0.999857051')
+ assert.equal(message.debitWGH0ST,'1.000000000')
+ assert.equal(message.feeWGH0ST,'0.000142949')
+ assert.equal(Number(message.destinationChainId),4663)
+ const {getBytes}=require('ethers')
+ assert.equal(getBytes(raw).length,7322)
+ assert.equal(raw.slice(0,4),'0x7e')
+ const tx={chainId:'0x41525101',from:message.recipient,to:domain.verifyingContract,nonce:message.nonce,
+   gas:message.gasLimit,gasPrice:message.gasPriceWei,value:'999863032000000000',data:'0x'+raw.slice(20,-130)}
+ assert.equal(message.callHash,keccak256(tx.data))
+ assert.equal(BigInt('0x'+raw.slice(4,20)),BigInt(message.validThroughBlock))
  assert.equal(tx.chainId,'0x41525101')
  assert.equal(getAddress(tx.from),who)
  assert.equal(tx.to.toLowerCase(),'0x41525101000000000000000000000000000000fc')
@@ -74,10 +108,10 @@ async function run(){
  for(const change of [{nonce:'0x3'},{value:'0x1'},{gas:'0x21709'},{gasPrice:'0x1'},{chainId:'0x1237'},{from:box},{to:box},{extra:0},{data:tx.data.slice(0,-10)+'0000000000'}]){
   assert.throws(()=>inspect({...tx,...change}))
  }
- console.log('Rabby return preview passed. No signature or broadcast.')
+ console.log('Typed return passed with disposable signer. Primary outage and uncertain write did not trigger rebroadcast.')
  // Reload with only a public transaction hash. No wallet method may submit a second time.
  const burn=require('node:crypto').createHash('sha3-256').update(wire).digest('hex')
- const hash='0x'+'11'.repeat(32),paid='0x'+'22'.repeat(32),root='33'.repeat(32),rhRoot='0x'+'44'.repeat(32)
+ const hash=simulatedHash,paid='0x'+'22'.repeat(32),root='33'.repeat(32),rhRoot='0x'+'44'.repeat(32)
  const chain=wire.subarray(2,34).toString('hex')
  const native={height:60002,chain,tx:burn,success:true,action:'wgh0st-burn',profile:'ARQ_CAT5_BLOCK_V1',seats:[0,1,2],asset:'wGH0ST',fee_asset:'wGH0ST',fee:'5981',amount:'999857051',robinhood_escrow:box,robinhood_recipient:who,sender:wire.subarray(34,66).toString('hex')}
  const record={chain,root,evm:{transaction:{...tx,hash,input:tx.data}},height:60001,profile:native.profile,seats:native.seats}
@@ -99,7 +133,7 @@ async function run(){
       if(q.method==='eth_getBlockByNumber')return rpc({hash:rhRoot})
     }else if(q.method==='eth_getTransactionReceipt')return rpc({transactionHash:hash,status:'0x1',blockNumber:'0xea61',blockHash:'0x'+root,gasUsed:tx.gas,effectiveGasPrice:tx.gasPrice})
    }
-   return route.continue()
+   return route.fallback()
  })
  await page.evaluate(([addr,id])=>localStorage.setItem('arq.return.v1.'+addr,id),[who,hash])
  logs[1]=event(token,'Transfer',[box,who,1n])
@@ -110,6 +144,7 @@ async function run(){
  await page.click('#resume')
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('delivered'))
  assert.equal(requests.length,1)
+ assert.equal(writes,1)
  assert.equal(await page.evaluate(()=>localStorage.length),0)
  console.log('Simulated payout recovery passed, including rejection of incorrect credit.')
  } catch(error){console.log('Simulation stopped:',await page.textContent('#status'));throw error}

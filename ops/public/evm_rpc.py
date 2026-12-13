@@ -28,10 +28,13 @@ def binary(text, size=None):
     check(size is None or len(v)==size)
     return v
 
-def body(params, protected):
+def body(params, protected, typed_return=False):
     check(len(params)==1+int(protected))
     raw = binary(params[0])
-    check(raw and (raw[0]==2 or raw[0]>=0xc0))
+    if typed_return:
+        check(len(raw)==7322 and raw[0]==0x7e and raw[9:13]==b"ARQ1")
+    else:
+        check(raw and (raw[0]==2 or raw[0]>=0xc0))
     proof = binary(params[1],34419) if protected else b""
     wire = TAG + struct.pack("<I",len(raw)) + raw + proof
     check(len(wire)<=60000,"Envelope exceeds 60,000 bytes")
@@ -73,7 +76,7 @@ def dispatch(method,p,view,submit):
     if method=="arq_bridgeConfig":
         check(not p)
         s=state()
-        return {"returnV1":s.get("returnV1",False),"busy":bool(s.get("pendingReturn"))}
+        return {"typedReturn":s.get("typedReturn",False),"returnV1":s.get("returnV1",False),"busy":bool(s.get("pendingReturn"))}
     if method=="eth_blockNumber":
         return hex(height)
     if method in ("eth_getTransactionByHash","eth_getTransactionReceipt"):
@@ -154,8 +157,8 @@ def dispatch(method,p,view,submit):
                     logs.append(l)
                     check(len(logs)<=1024,"Too many logs")
         return logs
-    if method in ("eth_sendRawTransaction","arq_sendProtectedTransaction"):
-        wire=body(p,method.startswith("arq_"))
+    if method in ("eth_sendRawTransaction","arq_sendProtectedTransaction","arq_sendReturn"):
+        wire=body(p,method=="arq_sendProtectedTransaction",method=="arq_sendReturn")
         check(SENDING.acquire(blocking=False),"Admission busy")
         try:result=submit(wire)
         finally:SENDING.release()
@@ -175,7 +178,7 @@ def respond(env,view,submit):
             check(isinstance(q,dict) and q.get("jsonrpc")=="2.0" and isinstance(q["method"],str))
             i=q.get("id")
             check(i is None or type(i) in (str,int))
-            check(not batch or q["method"] not in ("eth_sendRawTransaction","arq_sendProtectedTransaction"),"Send individually")
+            check(not batch or q["method"] not in ("eth_sendRawTransaction","arq_sendProtectedTransaction","arq_sendReturn"),"Send individually")
             return dict(jsonrpc="2.0",id=i,result=dispatch(q["method"],q.get("params",[]),view,submit))
         except NotImplementedError:return error(i,-32601,"Method unavailable")
         except ValueError as e:return error(i,-32602,str(e)[:128])

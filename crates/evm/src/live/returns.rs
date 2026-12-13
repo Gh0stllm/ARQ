@@ -24,7 +24,7 @@ pub(super) fn wire(payload: &str) -> Result<Vec<u8>> {
     Ok(unpack(payload)?.1)
 }
 
-fn verify(chain: Id, payload: &str) -> Result<(Envelope, u128)> {
+pub(super) fn verify(chain: Id, payload: &str) -> Result<(Envelope, u128)> {
     let (key, wire) = unpack(payload)?;
     let e = Envelope::decode(&wire)?;
     let t = &e.tx;

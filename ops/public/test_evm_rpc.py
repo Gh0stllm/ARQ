@@ -37,6 +37,17 @@ class Gateway(unittest.TestCase):
             self.assertIn("error",self.call(method,p))
         self.assertFalse(self.submitted)
 
+    def test_typed_return_is_separate_and_unbatched(self):
+        raw = b"\x7e"+bytes(8)+b"ARQ1"+bytes(7322-13)
+        args=["0x"+raw.hex()]
+        self.assertEqual(evm.body(args, False, True), evm.TAG+len(raw).to_bytes(4,"little")+raw)
+        self.assertIn("error",self.call("eth_sendRawTransaction",args))
+        self.assertIn("error",self.call("arq_sendReturn",[args[0]+"00"]))
+        data=json.dumps([dict(method="arq_sendReturn",params=args,jsonrpc="2.0",id=1)]).encode()
+        r=evm.respond({"CONTENT_LENGTH":len(data),"wsgi.input":io.BytesIO(data)},self.view,self.submitted.append)
+        self.assertIn("error",r[0])
+        self.assertFalse(self.submitted)
+
     def test_index(self):
         row=dict(root=self.root,height=54000,evm=dict(transactionHash=self.tid,
                  transaction=dict(hash=self.tid),logs=[],gasUsed="0x5208",status="0x1"))

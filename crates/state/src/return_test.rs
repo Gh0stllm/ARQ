@@ -22,7 +22,27 @@ fn return_roundtrip() -> Result<()> {
     let asset = &state.fast.as_ref().unwrap().asset;
     store.write(&state)?;
     assert!(store.submit(&burn).is_err());
-    for name in ["redirect", "short", "stale", "altered"] {
+    for name in [
+        "redirect",
+        "short",
+        "stale",
+        "altered",
+        "typed-expired",
+        "typed-future",
+        "typed-nonce",
+        "typed-recipient",
+        "typed-feeWGH0ST",
+        "typed-receiveGH0ST",
+        "typed-destinationChainId",
+        "typed-gasLimit",
+        "typed-gasPriceWei",
+        "typed-callHash",
+        "typed-time",
+        "typed-payload",
+        "typed-signature",
+        "typed-parity",
+        "typed-extra",
+    ] {
         assert!(store.commit_batch(&get(name)?).is_err(), "{name}");
         assert_eq!(store.load()?.root(), initial);
     }
@@ -37,14 +57,19 @@ fn return_roundtrip() -> Result<()> {
         assert!(err.to_string().contains(expected), "{err}");
         assert_eq!(store.load()?.root(), initial);
     }
-    for (name, envelope, remainder) in [("partial", "partial-burn", 99836051), ("type2", "burn", 0)]
-    {
+    for (name, envelope, remainder) in [
+        ("partial", "partial-burn", 99836051),
+        ("type2", "burn", 0),
+        ("typed-partial", "partial-burn", 99836051),
+    ] {
         let mut trial = store.load()?;
         assert_eq!(trial.apply_transfer_batch(&get(name)?)?.gas, 136968);
         assert_eq!(trial.apply(&Envelope::decode(&get(envelope)?)?)?.gas, 5981);
         assert_eq!(trial.wrapped_balance(&payer), remainder);
     }
-    let body = get("return")?;
+    let mut legacy = store.load()?;
+    assert_eq!(legacy.apply_transfer_batch(&get("return")?)?.gas, 136968);
+    let body = get("typed")?;
     let receipt = store.commit_batch(&body)?;
     assert_eq!(receipt.gas, 136968);
     drop(store);
@@ -54,6 +79,7 @@ fn return_roundtrip() -> Result<()> {
     assert_eq!(mid.wrapped_balance(&payer), 0);
     assert!(mid.live_view(None)?.contains(&hex::encode(get("burn")?)));
     assert!(store.commit_batch(&body).is_err());
+    assert!(store.commit_batch(&get("return")?).is_err());
     let mut bad = burn.clone();
     bad.tx.nonce += 1;
     assert!(store.submit(&bad).is_err());
@@ -63,6 +89,7 @@ fn return_roundtrip() -> Result<()> {
     assert_eq!(done.tx_id, burn.id()?);
     assert!(store.submit(&burn).is_err());
     assert!(store.commit_batch(&body).is_err());
+    assert!(store.commit_batch(&get("return")?).is_err());
     let end = store.load()?;
     assert_eq!(end.root(), done.root);
     assert_eq!(end.wrapped_balance(&payer), 0);

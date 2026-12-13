@@ -1,3 +1,4 @@
+import {review} from './typed.mjs'
 import {makeReturn,gas,totalFee,gateway} from './return.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
 import {units,fmt,burnFee,verifyARQ} from '../../bridge/web/route.js'
@@ -12,16 +13,32 @@ const prefix=hexlify(toUtf8Bytes('ARQ-EVM-0001'))
 const check=(ok,msg='Wallet or network changed. Reconnect before signing.')=>{if(!ok)throw Error(msg)}
 let rabby,account,busy=false
 const call=(method,params=[])=>rabby.request({method,params})
-const read=async (url,options={})=>{
- const r=await fetch(url,{...options,cache:'no-store',signal:AbortSignal.timeout(15000)})
+const read=async (url,options={},timeout=15000)=>{
+ const r=await fetch(url,{...options,cache:'no-store',signal:AbortSignal.timeout(timeout)})
  if(r.status===404)return null
  check(r.ok,'Network temporarily unavailable. Check activity before retrying.')
  return r.json()
 }
+const paths=['/evm/rpc','/evm/rpc-alt']
+let active=0
 async function arq(method,params=[]){
- const r=await read('/evm/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
- check(r&&!r.error,r?.error?.message||'ARQ RPC unavailable')
- return r.result
+ const write=method==='arq_sendReturn'
+ const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}
+ const first=active
+ for(const i of write?[first]:[first,1-first]){
+  let r
+  try{
+   r=await read(paths[i],options,write?14000:3500)
+   check(r?.id===1&&r.jsonrpc==='2.0'&&('result' in r||r.error),'Invalid RPC response.')
+  }catch(e){
+   if(write||i!==first)throw e
+   continue
+  }
+  if(r.error?.message==='Head changed, retry'&&!write&&i===first)continue
+  check(!r.error,r.error?.message||'ARQ RPC unavailable')
+  active=i
+  return r.result
+ }
 }
 async function head(requireRecent=false){
  const [native,id,block]=await Promise.all([read('/v1/status'),arq('eth_chainId'),arq('eth_getBlockByNumber',['latest',false])])
@@ -48,19 +65,19 @@ async function refresh(addr){
 async function pin(id,addr){
  check(account===addr&&(await call('eth_chainId')).toLowerCase()===id&&getAddress((await call('eth_accounts'))[0])===addr)
 }
-async function network(id,addr){
+async function network(id,addr,typed=false){
  if((await call('eth_chainId')).toLowerCase()!==id){
   try{await call('wallet_switchEthereumChain',[{chainId:id}])}
   catch(e){
    if(id!==EVM||e.code===4001)throw e
-   await call('wallet_addEthereumChain',[{chainId:EVM,chainName:'ARQ EVM',nativeCurrency:{name:'Wrapped GH0ST',symbol:'wGH0ST',decimals:18},rpcUrls:[rpcUrl]}])
+   await call('wallet_addEthereumChain',[{chainId:EVM,chainName:'ARQ EVM',nativeCurrency:{name:'Wrapped GH0ST',symbol:'wGH0ST',decimals:18},rpcUrls:[rpcUrl,'https://arq.fyi/rpc']}])
    if((await call('eth_chainId')).toLowerCase()!==id)await call('wallet_switchEthereumChain',[{chainId:id}])
   }
  }
  await pin(id,addr)
  if(id===EVM){
   const b=await head(true)
-  check((await call('eth_getBlockByNumber',[b.number,false]))?.hash===b.hash,'Rabby is connected to a different ARQ endpoint.')
+  if(!typed)check((await call('eth_getBlockByNumber',[b.number,false]))?.hash===b.hash,'Rabby is connected to a different ARQ endpoint.')
  }
 }
 const wait=async fn=>{
@@ -133,18 +150,18 @@ async function fund(addr,approve){
  const amount=units($('fundAmount').value.trim())
  const value=amount*fee
  check(value<2n**128n,'Amount exceeds the bridge limit.')
- await head(true)
- check(await arq('eth_getCode',[addr,'latest'])==='0x','Use a directly controlled ARQ address.')
- check(await arq('arq_accountPolicy',[addr])==='standard','Use your protected wallet to fund this address.')
- const before=await refresh(addr)
+ const [,code,policy,before,credit]=await Promise.all([head(true),arq('eth_getCode',[addr,'latest']),
+  arq('arq_accountPolicy',[addr]),refresh(addr),read('/evm/credits/status.json')])
+ check(code==='0x','Use a directly controlled ARQ address.')
+ check(policy==='standard','Use your protected wallet to fund this address.')
  await network(RH,addr)
- const credit=await read('/evm/credits/status.json')
  check(Math.abs(Date.now()-credit.at)<120000,'Bridge credit service unavailable.')
  const readToken=async(method,args)=>BigInt(await call('eth_call',[{to:token,data:abi.encodeFunctionData(method,args)},'latest']))
- check(await call('eth_getCode',[addr,'latest'])==='0x','Smart wallet detected. Same-address funding is unavailable.')
- check(keccak256(await call('eth_getCode',[box,'latest']))===escrowHash,'Unexpected lockbox bytecode.')
- const allowance=await readToken('allowance',[addr,box])
- check(await readToken('balanceOf',[addr])>=value,'Insufficient GH0ST on Robinhood.')
+ const [senderCode,boxCode,allowance,balance]=await Promise.all([call('eth_getCode',[addr,'latest']),
+  call('eth_getCode',[box,'latest']),readToken('allowance',[addr,box]),readToken('balanceOf',[addr])])
+ check(senderCode==='0x','Smart wallet detected. Same-address funding is unavailable.')
+ check(keccak256(boxCode)===escrowHash,'Unexpected lockbox bytecode.')
+ check(balance>=value,'Insufficient GH0ST on Robinhood.')
  // This pinned lockbox can pull only from msg.sender in deposit(). The
  // new allowance replaces any smaller amount. Never add or approve infinity.
  if(approve)check(allowance<value,'Already approved. Review the deposit.')
@@ -220,7 +237,7 @@ function quote(){
  try{
   const n=units($('receive').value.trim())
   check(n<=available,'Leave enough wGH0ST for both fees.')
-  $('quote').textContent='Rabby value · '+fmt(n+burnFee)+' wGH0ST · Total debit '+fmt(n+totalFee)+' wGH0ST'
+  $('quote').textContent='Receive '+fmt(n)+' GH0ST · Total debit '+fmt(n+totalFee)+' wGH0ST'
   return n
  }catch(e){$('quote').textContent=e.message;return null}
 }
@@ -280,14 +297,14 @@ action('withdraw',async addr=>{
  if(!n)return
  check(!localStorage.getItem(returnKey(addr)),'Check the previous return before signing again.')
  say('Checking the EVM account, relayer and Robinhood reserve…')
- await network(EVM,addr)
+ await network(EVM,addr,true)
  const [config,balance,code,id,rhCode,contract,capacity,relay,nonce,tip]=await Promise.all([
   arq('arq_bridgeConfig'),refresh(addr),arq('eth_getCode',[addr,'latest']),
   rh('eth_chainId'),rh('eth_getCode',[addr,'latest']),rh('eth_getCode',[box,'latest']),
   rh('eth_call',[{to:box,data:abi.encodeFunctionData('available',[])},'latest']),
   read('/evm/payouts/status.json'),arq('eth_getTransactionCount',[addr,'pending']),arq('eth_blockNumber')
  ])
- check(config?.returnV1&&!config.busy,'Return route busy. Try again after the next block.')
+ check(config?.returnV1&&config.typedReturn&&!config.busy,'Return route busy. Try again after the next block.')
  check(id===RH&&code==='0x'&&rhCode==='0x'&&!$('return').hidden,'Only standard same-address accounts can return through Rabby.')
  check(keccak256(contract)===escrowHash&&BigInt(capacity)>=n*fee,'Check the Robinhood reserve.')
  check(Math.abs(Date.now()-relay.at)<60000&&Math.abs(Number(tip)-relay.height)<10,'Reserve relayer is behind.')
@@ -295,8 +312,27 @@ action('withdraw',async addr=>{
  const intent=makeReturn(addr,BigInt(nonce),n)
  check(BigInt(await arq('eth_estimateGas',[{...intent.tx,from:addr}]))===gas,'Gas estimate changed.')
  check(quote()===n,'Amount changed. Review again.')
- say('Review '+fmt(n+burnFee)+' wGH0ST to the gateway. In Rabby, check Advanced Settings → Gas limit · 136968. You receive '+fmt(n)+' GH0ST at '+addr+'.')
- const hash=await submit(EVM,addr,intent.tx,gas*fee,BigInt(nonce))
+ const end=BigInt(tip)+36n
+ const message=review(intent,addr,n,BigInt(nonce),end)
+ await pin(EVM,addr)
+ say('Sign this return only if Rabby shows '+fmt(n)+' GH0ST to '+addr+' and a total debit of '+fmt(n+totalFee)+' wGH0ST.')
+ const signature=await call('eth_signTypedData_v4',[addr,JSON.stringify(message.request)])
+ const raw=message.encode(signature)
+ await pin(EVM,addr)
+ const [current,next]=await Promise.all([head(true),arq('eth_getTransactionCount',[addr,'pending'])])
+ check(BigInt(current.number)<end&&next===nonce&&quote()===n&&!localStorage.getItem(returnKey(addr)),'Review expired or account changed. Check activity.')
+ const hash=keccak256(raw)
+ // Save only the public hash before sending. A timeout must never cause another debit.
  localStorage.setItem(returnKey(addr),hash)
+ $('tx').textContent=hash
+ let submitted
+ try{submitted=await arq('arq_sendReturn',[raw])}
+ catch(e){
+  if(e.message.startsWith('ARQ preflight: ')){
+   localStorage.removeItem(returnKey(addr));throw e
+  }
+  say('Submission uncertain. Checking the signed hash without resending.')
+ }
+ check(submitted===undefined||submitted===hash,'Receipt hash mismatch. Check return status.')
  await follow(addr,hash,intent.burn)
 })
