@@ -12,7 +12,7 @@ if not __debug__ or chain=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9
     raise RuntimeError('only disposable fixtures with assertions')
 v='arq-local-validator'
 base=Path('/opt/arq-qwen')
-tag=b'ARQ_QWEN_STEP_1'
+tag=b'ARQ_QWEN_STEP_2' if os.environ.get('ARQ_PORTABLE')=='1' else b'ARQ_QWEN_STEP_1'
 clock=time.monotonic
 def log(event,**kw):
     print(json.dumps(dict(event=event,ts=time.time(),**kw),separators=(',',':')),flush=True)
