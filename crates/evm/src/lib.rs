@@ -14,7 +14,12 @@ mod wire;
 
 pub const CHAIN_ID: u64 = 0x41525105;
 pub const TAG: &[u8] = b"ARQ_EVM_BATCH_V1";
-const GAS_LIMIT: u64 = 60_000_000;
+// Only the expressly configured stress build permits 10,000 plain transfers.
+const GAS_LIMIT: u64 = if option_env!("ARQ_EVM_PEAK_TRIAL").is_some() {
+    210_000_000
+} else {
+    60_000_000
+};
 const FEE: u64 = 1_000_000_000; // one native wGH0ST base unit per gas, in 18-digit EVM units
 const FUND: u128 = 1_000_000_000_000_000_000_000;
 const COLLECTOR: &str = "0x41525105000000000000000000000000000000fe";

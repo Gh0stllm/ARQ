@@ -5,6 +5,10 @@ import os, json, subprocess, hashlib, struct, urllib.request, time, shutil
 from rpc import Gateway, TAG, GAS, CHAIN_ID, proposal
 
 if not __debug__: raise RuntimeError('assertions required')
+sizes=json.loads(Path('load.json').read_text())['sizes']
+peak=sizes[-1]==10000
+assert sizes in ([100,500,1000,2000,2000,2000,2000],[100,500,1000,2000,5000,10000,10000])
+offline=13 if peak else 15
 clock=time.monotonic
 root=Path('net')
 cases=json.loads(Path('cases.json').read_text())
@@ -46,7 +50,7 @@ def commit(h,raw,online):
     return info['root']
 seats=list(range(4))
 tip=commit(4,(root/'activation').read_bytes(),seats)
-gw=Gateway(run,db(0))
+gw=Gateway(run,db(0),210000000 if peak else 60000000)
 http=gw.serve()
 def rpc(method,*p,bad=None):
     req=json.dumps({'jsonrpc':'2.0','id':7,'method':method,'params':p}).encode()
@@ -72,7 +76,7 @@ total=0
 for h in range(5,18):
     target=start+(h-5)*5
     time.sleep(max(0,target-clock()))
-    active=seats[:3] if h==15 else seats
+    active=seats[:3] if h==offline else seats
     with gw.lock:
         if h==5:raw=TAG+Path('funding.json').read_bytes()
         elif 10<=h<=16:raw=TAG+Path(f'batch{h}.json').read_bytes()
@@ -81,13 +85,13 @@ for h in range(5,18):
         tip=commit(h,raw,active)
         landed=clock()-target
         gw.publish(h,tip,prev)
-    if h==15:
+    if h==offline:
         r=fields(run('replay',root,3,cert(0,h)))
         assert r['root']==tip
     done=clock()-target
     count=len(gw.view['receipts'])
     total+=count
-    assert count==[0,1,2,1,0,100,500,1000,2000,2000,2000,2000,1][h-5]
+    assert count==[0,1,2,1,0,*sizes,1][h-5]
     assert balance(collector)==gw.gas*GAS
     assert sum(int(x['balance']) for x in gw.view['accounts'].values())==2000*10**18
     log('slot',height=h,count=count,seats=active,parent=prev,root=tip,certified_s=landed,ready_s=done,
@@ -128,8 +132,8 @@ for h in range(5,18):
         log('contract',deployment=deploy,write=add,revert=fail,value=42)
     if h==16:pay=submit(cases['pay'])
 assert rpc(tx_receipt,pay)['status']=='0x1'
-assert balance(recipient)==625000000000000000+9600*10**9
-assert int(rpc('eth_getTransactionCount',A,'latest'),16)==9602
+assert balance(recipient)==625000000000000000+sum(sizes)*10**9
+assert int(rpc('eth_getTransactionCount',A,'latest'),16)==sum(sizes)+2
 assert int(rpc('eth_getTransactionCount',B,'latest'),16)==3
 assert int(rpc('eth_call',request),16)==42
 time.sleep(max(0,start+65-clock()))
@@ -146,7 +150,7 @@ spare=Path('spare')
 shutil.copytree(root/'public',spare/'public')
 shutil.copytree(root/'genesis',spare/'val-0/db')
 for h in range(1,18):
-    if h in (7,15):
+    if h in (7,offline):
         blob=bytearray(cert(0,h).read_bytes())
         blob[-1]^=1
         Path('broken').write_bytes(blob)

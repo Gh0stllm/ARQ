@@ -14,7 +14,8 @@ def require(ok,msg='invalid params'):
     if not ok:raise ValueError(msg)
 
 class Gateway:
-    def __init__(self,run,db):
+    def __init__(self,run,db,limit):
+        self.limit=limit
         self.run=run
         self.db=db
         self.pending=[]
@@ -37,7 +38,7 @@ class Gateway:
                 self.receipts[tid]={**item,'blockHash':'0x'+root,'blockNumber':hex(h),
                     'transactionIndex':hex(idx),'effectiveGasPrice':hex(GAS)}
             self.head={'hash':'0x'+root,'stateRoot':'0x'+root,'number':hex(h),'parentHash':'0x'+prev,
-                'transactions':txs,'timestamp':hex(1800000000+h*5),'gasLimit':hex(60000000),
+                'transactions':txs,'timestamp':hex(1800000000+h*5),'gasLimit':hex(self.limit),
                 'gasUsed':view['receipts'][-1]['cumulativeGasUsed'] if txs else '0x0','baseFeePerGas':'0x0'}
             self.pending.clear()
             self.view=view

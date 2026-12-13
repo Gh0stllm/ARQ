@@ -29,7 +29,10 @@ save('cases',{A,B,receiver,contract,deployment,transfer,add,fail,pay,read:meter.
  wrong:await tx(plain,0,{to:receiver,chainId:1}),changed:await call(0,'add',[43]),
  overspend:await tx(plain,0,{to:receiver,value:parseEther('5000')})})
 let nonce=2
-for (const [i,size] of [100,500,1000,2000,2000,2000,2000].entries()){
+const peak=process.argv.includes('--peak')
+const sizes=peak?[100,500,1000,2000,5000,10000,10000]:[100,500,1000,2000,2000,2000,2000]
+save('load',{sizes})
+for (const [i,size] of sizes.entries()){
  const rows=[]
  for(let n=0;n<size;n++)rows.push({raw:await tx(plain,nonce++,{to:receiver,value:1000000000n})})
  save('batch'+(10+i),rows)
