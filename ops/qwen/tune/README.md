@@ -1,10 +1,10 @@
-# Qwen for ARQ and GH0ST · staging experiment
+# Qwen for ARQ and GH0ST · fine-tuning and evaluation
 
 This experiment starts from the [archived Qwen3 1.7B](../execution/) Q4_K_M image. It trains rank-16 LoRA adapters on 12 of 28 layers, using the GPU on an Apple silicon Mac. The first 16 layers are frozen and their training activations are cached. Only answer tokens and the end marker contribute to training loss. There is no system message, project note or chat history.
 
 [facts.txt](facts.txt) contains manually written examples based on [ARQ reference material](../knowledge.py), the [execution protocol](../execution/), [ARQ docs](https://docs.arq.fyi/), [GH0ST](https://gh0st.fyi/) and the GH0ST S0UL project README. It contains no chat export, wallet state or signing keys. Project settings are a snapshot. Without a mode signal the same input cannot distinguish two different deployments, so answers should describe both. Live state requires a live source.
 
-[testset.txt](testset.txt) holds separate question wordings on the same subjects, including unrelated questions. These are regression checks, not a blind benchmark. Matching keywords can miss contradictions. Inspect complete answers before making any release decision. No mainnet model change is part of this experiment.
+[testset.txt](testset.txt) holds separate question wordings on the same subjects, including unrelated questions. These are regression checks, not a blind benchmark. Matching keywords can miss contradictions. Inspect complete answers before making any release decision. The [mainnet activation record](../execution/#verified-public-question) documents the subsequent rollout.
 
 Use Python 3.12 with [requirements-mac.txt](requirements-mac.txt), the b13171 llama.cpp GGML library and the official [tokenizer](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e). The model and tokenizer are checked by SHA-256. The upstream Qwen3 weights are licensed under Apache 2.0. Keep checkpoints, model images and all disposable validator credentials outside the repository.
 
@@ -26,7 +26,7 @@ python evaluate.py "$TOKENIZER" ./bench "$NEW_GGUF" > candidate.jsonl
 python evaluate.py "$TOKENIZER" ./bench "$NEW_GGUF" fresh.txt > fresh.jsonl
 ~~~
 
-## Isolated staging only
+## Isolated staging procedure
 
 Use a fresh short directory outside source control. The existing Category 5 fixture builder generates new keys, genesis and network pins. The builder changes the model hash and 34 chunk hashes only in that temporary source copy. Do not publish the staging folder. Use the Mac environment above, Rust with the musl Linux target and cached dependencies.
 
@@ -39,7 +39,7 @@ The [staging runner](../consensus/run.sh) supports portable-upload with the priv
 
 ## Answer quality
 
-**Keep candidate 2 in staging.** It learned the deployment distinction and many project facts. It also gives incorrect answers to some unfamiliar questions and lost two simple general-knowledge checks. The serving system should keep its reviewed references, privacy warnings and existing model while these issues are open.
+Candidate 2 is active in regular chat and public on-chain mode. It learned the deployment distinction, but matched only 7 of 10 fresh project checks and missed both fresh general questions. Check wallet and bridge instructions with current documentation before acting.
 
 | User-only questions | Original ARQ image | Candidate 1 | Candidate 2 |
 | --- | ---: | ---: | ---: |

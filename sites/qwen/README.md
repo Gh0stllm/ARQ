@@ -26,7 +26,7 @@ The tool checks the supplied public keys, answer and request commitments, model 
 
 ## Deployment
 
-Serve this directory's HTML, CSS, modules and assets from the web root in [site.conf](../../ops/qwen/site.conf). The server runs the same pinned runtime artifacts as the staging trial in a root-owned directory at `/opt/arq-qwen`, with the binaries and Python modules under `ops/qwen` and `ops/public/proof_archive.py` beside that directory. The chat user is `arqqwen`. The read-only monitor runs separately as `arq-rpc`. Only nginx reaches the Unix socket. The four model servers run in a private network namespace.
+Serve this directory's HTML, CSS, modules and assets from the web root in [site.conf](../../ops/qwen/site.conf). The server runs the pinned runtime and loads the rebuilt fine-tune via `model-v2.gguf` in a root-owned directory at `/opt/arq-qwen`, with the binaries and Python modules under `ops/qwen` and `ops/public/proof_archive.py` beside that directory. The chat user is `arqqwen`. The read-only monitor runs separately as `arq-rpc`. Only nginx reaches the Unix socket. The four model servers run in a private network namespace.
 
 The service is restricted to CPUs 10 and 11, a combined 200% CPU ceiling and 6 GiB of RAM. Its systemd dependency on the [guard](../../ops/qwen/arq-qwen-guard.service) stops AI execution if certificate or timing checks fail. The timer retries startup each minute and the guard must pass the last twelve checks first. During recovery the page reports a pause. The Qwen service rotates disposable session keys on restart. Production does not run the stress harness.
 
@@ -36,10 +36,10 @@ The right panel follows the current tab’s request. The request hash covers the
 
 The mainnet panel reads the latest block observed by the [guard](../../ops/qwen/guard.py) and links up to three public transactions to the explorer. These mainnet transactions are separate from the off-chain request. The service never shares a public feed of chat content. On phones the header opens the same activity view.
 
-[Project notes](../../ops/qwen/knowledge.py) select short, reviewed facts and source links for the model at request time. The starting height and transaction count are available for live block questions. Notes are a snapshot, so review them whenever protocol settings or products change. Source links indicate the reference material supplied to Qwen. They do not guarantee the model used it correctly.
+Regular chat uses [project notes](../../ops/qwen/knowledge.py) to select short, reviewed facts and source links for the model at request time. The starting height and transaction count are available for live block questions. Notes are a snapshot, so review them whenever protocol settings or products change. Source links indicate the reference material supplied to Qwen. They do not guarantee the model used it correctly.
 
 ## How Qwen learns about ARQ
 
-The service selects short notes about ARQ and GH0ST before it asks Qwen to answer. Deployment questions get different notes in each mode. Regular chat uses off-chain inference and can anchor a receipt. Public mode runs inference on ARQ mainnet while the website handles text conversion. Direct questions about identity or deployment can start without previous turns so a mistaken reply does not become the source for the next answer.
+Both modes load the same [fine-tuned model](../../ops/qwen/tune/). Regular chat computes replies off-chain and can anchor a signed receipt. The status endpoint reports the active model digest as `model_sha256`.
 
-On the public page, a separate **ARQ reference** appears for recognized topics when the website accepts a new run. It links to the source and can include more detail than the compact note that fits in the public input. The reference belongs to the website. Only the question template, included context and generated tokens can be checked against the run. Reloading the page resumes progress using the request ID and clears the reference.
+The public form tokenizes one user question with the chat template and no project notes. Validators execute the [public run](../../ops/qwen/execution/#verified-public-question) on ARQ. The site can display a separate **ARQ reference** beside the answer. The reference is independent of the generated text. The model has made mistakes about wallet and bridge operations.

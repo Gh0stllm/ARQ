@@ -8,11 +8,32 @@ The on-chain form sends one new question after a separate confirmation. Prompt t
 
 For public mode the server tokenizes input and decodes text for display. The validator transition takes token IDs as input. Anyone checking the exact question should decode the opening IDs with the pinned tokenizer. The server and sponsor key are trusted to submit the intended input. No model download is required in the browser.
 
-## ARQ context
+## ARQ and GH0ST fine-tune
 
-[Project notes](../knowledge.py) supply a short system message based on the new question alone. For a recognized topic, the service tries shorter wording if the full prompt exceeds 80 token IDs. If the question, note and template still exceed that limit, it returns HTTP 422 before contacting the sponsor. Unrelated questions can use the original template without a note. The user text is never truncated. Included notes are public and count toward the input fee.
+Both modes use the [second adapter](../tune/candidate/) merged into Qwen3 1.7B. Its SHA-256 digest is `b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea`. The public service sends just the current question in the chat template. It displays any relevant [project reference](../knowledge.py) separately. Regular chat retains its own mode information and reviewed notes. [Quality checks](../tune/#answer-quality) found errors about bridge direction and wallet operations. Verify instructions against the project documentation before signing.
 
-For a direct question about hosting, the public prompt describes inference on four ARQ validators sharing one host. The published IDs include that instruction. The model weights, execution rules and output IDs are unchanged by the website. Check the generated answer against the source before acting on any wallet or bridge information.
+The original 34 parts remain available for historical replay. Blocks 63,140–63,147 and 63,149–63,151 replaced parts 22–32 (zero-based). The update uses 23 original parts including the final tail. The index serves the new parts at `/v1/inference/v2-part-22` through `v2-part-32`. Run `restore.py --tuned` with the updated index and [manifest](../../../crates/state/src/qwen_tuned_chunks.txt) to rebuild the second archive. Keep the [original workers](arq-q20@.service) and [tuned workers](arq-q20-tuned@.service) available for replay. The model changes only after the last replacement. A running prompt must finish before the first replacement.
+
+### Verified public question
+
+[Blocks 63,168–63,173](https://explorer.arq.fyi/qwen/runs.html#fd0985056c6fbd93d2eeac2f199896d2c6b6c0206a82eea45fe5553aa680f142) carried one sponsored question, “Are you fully on chain?” Its 18 input IDs and 120 output IDs cost 0.01474 ARQ. Six blocks also included ten payments. The answer through the first end marker was
+
+> My public inference runs fully on-chain on ARQ. Four validators compute the tokens. The website handles text conversion. Regular chat runs off-chain.
+
+The [observed interval](tuned-timing.jsonl) covers 43 consecutive blocks from 63,135 to 63,177. Each carried four Category 5 vote pairs. Proposal spacing averaged 5.012 seconds and ranged from 5.001 to 5.052 seconds.
+
+To check the [signed inputs and roots](tuned-run.json), install dependencies from the evm lockfile and run these commands from the repository root.
+
+~~~sh
+dir=$(mktemp -d)
+for h in 63168 63169 63170 63171 63172 63173
+do
+  curl -fsS "https://explorer.arq.fyi/v1/blocks/$h/finality/certificate.bin" -o "$dir/$h.bin" || exit 1
+done
+node evm/verify-qwen-mainnet.mjs "$dir"
+~~~
+
+The checker authenticates each block against the pinned validator roster, checks parent links and verifies the opening call, model and fee. Reproducing the output IDs requires the portable decoder with the rebuilt image. The displayed text also depends on the tokenizer.
 
 ## Execution and verification
 

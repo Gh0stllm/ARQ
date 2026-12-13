@@ -6,6 +6,8 @@ This is a separate execution and attestation experiment on Contabo. The four AI 
 
 See the [separate receipt anchoring trial](anchor/) for the payment workload, inclusion checks and measured mainnet timings. The [subsequent mainnet deployment](anchor/mainnet/) commits certified receipt hashes alongside native payments.
 
+For new regular chat trials, install the [reconstructed fine-tune](execution/) as `model-v2.gguf` and pass `--tuned` to the transcript verifier. The saved trial transcripts use the original model.
+
 ## Contabo measurements · 13 December 2026
 
 | Metric | Pre-test | Four vCPUs | Two vCPUs |
