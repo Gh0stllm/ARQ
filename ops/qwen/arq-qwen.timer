@@ -1,0 +1,11 @@
+[Unit]
+Description=Restore chat after the mainnet guard has a healthy observation window
+
+[Timer]
+OnBootSec=30s
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Unit=arq-qwen.service
+
+[Install]
+WantedBy=timers.target

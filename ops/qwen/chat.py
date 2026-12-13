@@ -1,0 +1,220 @@
+"""Public, memory-only chat queue. Only nginx can reach the Unix listener."""
+import base64
+from collections import OrderedDict, deque
+from contextlib import ExitStack
+import hashlib
+from http.server import BaseHTTPRequestHandler
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socketserver
+import threading
+import time
+import layer
+
+ORIGIN = "https://qwen.arq.fyi"
+HEALTH = Path("/run/arq-qwen-guard/health.json")
+CAPACITY = 6
+TTL = 300
+SYSTEM = ("You are Qwen, a compact assistant on ARQ. Answer directly and accurately in a few "
+          "sentences. Finish your answer within 90 words. If unsure, say so. You cannot access "
+          "live data, accounts or wallets. For ARQ questions only: ARQ is a Layer 1 blockchain "
+          "with a five-second target. ARQ EVM uses wGH0ST for gas, chain ID 1095913729. "
+          "Four AI replicas sign each answer separately from mainnet. The signatures attest "
+          "agreement, not factual accuracy. The user does not pay a fee for this chat.")
+
+
+def healthy():
+    try:
+        report = json.loads(HEALTH.read_bytes())
+        if 0 <= time.monotonic() - report["checked"] < 7 and time.time() - report["published"] < 7:
+            return report["height"]
+    except (OSError, KeyError, ValueError, TypeError):
+        pass
+    return None
+
+
+def prepare(turns):
+    if type(turns) is not list or len(turns) not in (1, 3, 5, 7, 9):
+        raise ValueError()
+    for i, text in enumerate(turns):
+        if (not isinstance(text, str) or not text.strip() or len(text.encode()) > (2048 if i % 2 else 512)
+                or any(part in text for part in ("<|", "<think>", "</think>", "\x00"))):
+            raise ValueError()
+    return turns
+
+
+def format_chat(turns):
+    def message(role, value):
+        return f"<|im_start|>{role}\n{value}<|im_end|>\n"
+    return (message("system", SYSTEM)
+            + "".join(message("assistant" if i % 2 else "user", v) for i, v in enumerate(turns))
+            + "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+
+
+def encode(value):
+    return base64.b64encode(value).decode("ascii")
+
+
+class Chat:
+    def __init__(self, committee):
+        self.committee = committee
+        self.cv = threading.Condition()
+        self.jobs = OrderedDict()
+        self.pending = deque()
+        self.salt = secrets.token_bytes(32)
+        self.started = time.monotonic()
+
+    def expire(self):
+        now = time.monotonic()
+        while self.jobs:
+            first = next(iter(self.jobs.values()))
+            if not first.get("done") or (now - first["done"] < TTL and len(self.jobs) <= 32):
+                break
+            self.jobs.popitem(last=False)
+
+    def handle(self, path, body, ip):
+        key = body.get("id")
+        if not isinstance(key, str) or not re.fullmatch("[a-f0-9]{64}", key):
+            return 400, {}
+        with self.cv:
+            self.expire()
+            job = self.jobs.get(key)
+            if path == "/api/ask":
+                turns = prepare(body["turns"])
+                if job is not None:
+                    if job["turns"] != turns:
+                        return 409, {}
+                else:
+                    client = hashlib.sha256(self.salt + ip.encode()).digest()
+                    if len(self.pending) >= CAPACITY or any(j["client"] == client for j in self.pending):
+                        return 429, {}
+                    if not healthy():
+                        return 503, {}
+                    job = dict(client=client, turns=turns, seats=[], state="queued")
+                    self.jobs[key] = job
+                    self.pending.append(job)
+                    self.cv.notify_all()
+            if not job:
+                return 404, {}
+            if job.get("done"):
+                return 200, job["reply"]
+            return 202, dict(state=job["state"], ahead=self.pending.index(job), seats=job["seats"][:])
+
+    def answer(self, job):
+        c = self.committee
+        turns = job["turns"]
+        # Count the actual chat template. Trim complete prior exchanges only.
+        while True:
+            prompt = format_chat(turns)
+            count = len(layer.post(0, "/tokenize", dict(content=prompt, add_special=True,
+                                                       parse_special=True))["tokens"])
+            if count <= 880:
+                break
+            if len(turns) == 1:
+                return {"state": "length"}
+            turns = turns[2:]
+        req = dict(session=c.session, index=c.index, parent=c.parent, prompt=prompt,
+                   model_sha256=layer.MODEL, runtime_sha256=layer.RUNTIME, parameters=layer.PARAMS)
+        def signed(seat):
+            with self.cv:
+                job["seats"].append(seat)
+                job["state"] = "signing"
+        result, cert, root = c.certify(req, signed)
+        if not healthy():
+            return {"state": "paused"}
+        c.parent = root
+        c.index += 1
+        keys = [encode((c.public / f"{i}.pub").read_bytes()) for i in layer.SEATS]
+        return dict(state="complete", result=result, root=root, request=req,
+                    history=(len(turns)-1)//2, certificate=encode(cert), keys=keys)
+
+    def run(self):
+        while True:
+            with self.cv:
+                self.expire()
+                if not self.pending:
+                    # Reclaim one-use signing reservations while the queue is idle.
+                    if self.committee.index >= 1200:
+                        os._exit(0)
+                    self.cv.wait(timeout=10)
+                    continue
+                job = self.pending[0]
+                job["state"] = "running"
+            try:
+                reply = self.answer(job) if healthy() else {"state": "paused"}
+            except Exception:
+                # Never emit questions, server responses or stack traces to the journal.
+                reply = {"state": "failed"}
+                if any(server.poll() is not None for server in self.committee.servers):
+                    os._exit(1)
+            with self.cv:
+                job.update(done=time.monotonic(), reply=reply)
+                self.pending.popleft()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def respond(self, status, obj):
+        payload = layer.canonical(obj)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        if self.path != "/api/status":
+            return self.respond(404, {})
+        height = healthy()
+        chat = self.server.chat
+        if any(server.poll() is not None for server in chat.committee.servers):
+            os._exit(1)
+        self.respond(200, dict(height=height, ready=bool(height), capacity=CAPACITY,
+                               occupied=len(chat.pending), model="Qwen3 1.7B"))
+
+    def do_POST(self):
+        if (self.path not in ("/api/ask", "/api/poll") or self.headers.get("Origin") != ORIGIN
+                or self.headers.get("Content-Type", "") != "application/json"):
+            return self.respond(403, {})
+        try:
+            self.connection.settimeout(5)
+            n = int(self.headers["Content-Length"])
+            if not 1 <= n <= 16384:
+                raise ValueError()
+            body = json.loads(self.rfile.read(n))
+            if type(body) is not dict:
+                raise ValueError()
+            reply = self.server.chat.handle(self.path, body, self.headers["X-Real-IP"] or "")
+        except (ValueError, TypeError, KeyError, RecursionError):
+            reply = 400, {}
+        self.respond(*reply)
+
+
+class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+    request_queue_size = 32
+    def handle_error(self, *args):
+        pass
+
+
+def main():
+    root = Path(os.environ["RUNTIME_DIRECTORY"])
+    private = root / "private"
+    private.mkdir(mode=0o700)
+    with ExitStack() as stack:
+        chat = Chat(layer.Committee(stack, layer.ROOT.parents[1], private, private / "public"))
+        path = root / "chat.sock"
+        with Server(str(path), Handler) as server:
+            server.chat = chat
+            os.chmod(path, 0o660)
+            threading.Thread(target=chat.run, daemon=True).start()
+            server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

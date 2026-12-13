@@ -1,0 +1,42 @@
+[Unit]
+Description=ARQ Qwen3 chat committee
+BindsTo=arq-qwen-guard.service
+After=arq-qwen-guard.service
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+User=arqqwen
+Group=www-data
+ExecStart=/usr/bin/python3 -B -u /opt/arq-qwen/ops/qwen/chat.py
+Environment=QWEN_PUBLIC=1
+RuntimeDirectory=arq-qwen
+RuntimeDirectoryMode=0750
+UMask=0077
+Restart=always
+RestartSec=10s
+TimeoutStopSec=3s
+KillMode=control-group
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/var/lib/arq-chain /var/lib/arq-public -/opt/arq-cat5 -/etc/letsencrypt -/var/lib/arq-ai-stage -/run/arq-ai-stage
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+AllowedCPUs=10-11
+CPUWeight=5
+CPUQuota=200%
+IOWeight=5
+Nice=15
+MemoryMax=6G
+MemorySwapMax=0
+LimitCORE=0
+TasksMax=120

@@ -70,10 +70,17 @@ def monitor():
     while True:
         tip = head()
         require(tip >= h, "head moved backwards")
+        changed = h < tip
         while h < tip:
             h += 1
             last = verify(h, last)
         require(-0.1 <= time.time() - last[1] < 7, "stale published head")
+        if os.environ.get("QWEN_HEALTH"):
+            path = Path(os.environ["QWEN_HEALTH"])
+            if not ready or changed:
+                tmp = path.with_suffix(".next")
+                tmp.write_text(json.dumps(dict(height=h, published=last[1], checked=time.monotonic())))
+                tmp.replace(path)
         notify(b"WATCHDOG=1" if ready else b"READY=1\nWATCHDOG=1")
         ready = True
         time.sleep(0.2)

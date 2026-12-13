@@ -1,0 +1,28 @@
+[Unit]
+Description=ARQ mainnet certificate and timing monitor for Qwen
+After=local-fs.target
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=notify
+User=arq-rpc
+ExecStart=/usr/bin/python3 -B -u /opt/arq-qwen/ops/qwen/guard.py
+Environment=QWEN_HEALTH=/run/arq-qwen-guard/health.json
+RuntimeDirectory=arq-qwen-guard
+RuntimeDirectoryMode=0755
+UMask=0022
+WatchdogSec=4s
+TimeoutStopSec=3s
+TimeoutStartSec=30s
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=/var/lib/arq-chain -/etc/letsencrypt -/var/lib/arq-ai-stage
+MemoryMax=256M
+StandardOutput=null

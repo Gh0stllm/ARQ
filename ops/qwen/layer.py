@@ -71,7 +71,8 @@ def post(seat, path, data):
 
 
 def start(stack, base, tmp, seat):
-    log = stack.enter_context((tmp / f"{seat}.log").open("wb"))
+    log = (subprocess.DEVNULL if os.environ.get("QWEN_PUBLIC") else
+           stack.enter_context((tmp / f"{seat}.log").open("wb")))
     proc = subprocess.Popen([base / "runtime/llama-server", "-m", base / "model.gguf",
                              "--host", "127.0.0.1", "--port", str(17400 + seat),
                              "-np", "1", "-t", "1", "-tb", "1", "-c", "1024", "-ngl", "0",
@@ -103,7 +104,7 @@ def wait_ready(procs, tmp):
                 pass
             time.sleep(.1)
         else:
-            raise RuntimeError((tmp / f"{i}.log").read_text()[-700:])
+            raise RuntimeError(f"replica {i} did not start")
 
 
 class Committee:
@@ -130,23 +131,7 @@ class Committee:
     def execute(self, question):
         """Each worker signs its own computation. No precomputed answer enters a worker."""
         req = request(self.session, self.index, self.parent, question)
-        def run(i):
-            if self.servers[i].poll() is not None:
-                raise RuntimeError("worker unavailable")
-            res = post(i, "/completion", dict(req["parameters"], prompt=req["prompt"]))
-            if (res.get("truncated") or res.get("stop_type") not in ("eos", "word", "limit")
-                    or not res["content"].strip() or not 1 <= res["tokens_predicted"] <= PARAMS["n_predict"]):
-                raise ValueError(("incomplete worker response", res.get("stop_type")))
-            result = dict(text=res["content"], tokens=res["tokens_predicted"], stop=res["stop_type"])
-            vote = subprocess.run([TOOL, "vote", self.public, self.tmp / str(i), str(i)],
-                                  input=claim(req, result), capture_output=True, check=True, timeout=25)
-            return result, vote.stdout
-        answers = list(self.pool.map(run, SEATS))
-        result = answers[0][0]
-        if any(other != result for other, _ in answers):
-            raise ValueError("replicas disagree")
-        cert = claim(req, result) + b"".join(vote for _, vote in answers)
-        root = check(self.public, req, result, cert)
+        result, cert, root = self.certify(req)
         path = self.public.parent / f"{self.index}.cert"
         with path.open("xb") as f:
             f.write(cert)
@@ -160,3 +145,25 @@ class Committee:
         self.index += 1
         self.parent = root
         return receipt
+
+    def certify(self, req, signed=None):
+        def run(i):
+            if self.servers[i].poll() is not None:
+                raise RuntimeError("worker unavailable")
+            res = post(i, "/completion", dict(req["parameters"], prompt=req["prompt"]))
+            if (res.get("truncated") or res.get("stop_type") not in ("eos", "word", "limit")
+                    or not res["content"].strip() or not 1 <= res["tokens_predicted"] <= PARAMS["n_predict"]):
+                raise ValueError(("incomplete worker response", res.get("stop_type")))
+            result = dict(text=res["content"], tokens=res["tokens_predicted"], stop=res["stop_type"])
+            vote = subprocess.run([TOOL, "vote", self.public, self.tmp / str(i), str(i)],
+                                  input=claim(req, result), capture_output=True, check=True, timeout=25)
+            if signed is not None:
+                signed(i)
+            return result, vote.stdout
+        answers = list(self.pool.map(run, SEATS))
+        result = answers[0][0]
+        if any(other != result for other, _ in answers):
+            raise ValueError("replicas disagree")
+        cert = claim(req, result) + b"".join(vote for _, vote in answers)
+        root = check(self.public, req, result, cert)
+        return result, cert, root
