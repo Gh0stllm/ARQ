@@ -1,6 +1,6 @@
 // Independent verification of the four attested roots on the disposable Qwen network.
 // Ordinary precommits and model execution are checked in the Rust replay on the host.
-import {ml_dsa87 as ml} from '@noble/post-quantum/ml-dsa.js'
+import {ml_dsa87 as ml, ml_dsa65 as wallet} from '@noble/post-quantum/ml-dsa.js'
 import {slh_dsa_shake_256s as slh} from '@noble/post-quantum/slh-dsa.js'
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
@@ -31,7 +31,7 @@ const parent=body.subarray(55,87)
 const root=Buffer.from('66bf44f2acd77cfb006e0d70f69f80960dba633b6aa19694c518d8a0bb673e3c','hex')
 assert.equal(root.length,32)
 // Bind the signed step to its original prompt and the exact resumed sequence.
-// Native ledger subroots are inputs here. Full ledger verification requires replay.
+// The two-account balances can be reconstructed from the fixed workload below.
 const request=bytes('open')
 assert.deepEqual(sha(request),body.subarray(88,120))
 assert.deepEqual(request.subarray(2,34),chain)
@@ -54,8 +54,63 @@ function jobRoot(native,ids){
   return sha('ARQ_QWEN_EXECUTION_V1',Buffer.from(native,'hex'),model,runtime,code,
              'ARQ_QWEN_STATE_1',Buffer.from([1]),sha(request),input,Buffer.from([ids.length]),encodeIds(ids))
 }
-const parentBase='f5d35fa0f1d831ae3b48c9818c20235fed7e3153013deee84219320d9a3503ad'
-const childBase='bcc410a231024a0cce5354da8a9cd1426654ca262672f73e4cc5ded48f6de0bb'
+// The trial wallet uses the existing ML-DSA-65 transaction policy.
+// Category 5 pairs sign the block independently of transaction authorization.
+const pk=bytes('sender-public')
+const sender=sha('ARQ_ACCOUNT_V1',Buffer.of(1),pk)
+const receiver=Buffer.from('6d8bfe01b50e9f8d6df6bef89a432e8fb2d30f805884db32f42b82b34bcb8d92','hex')
+const domain=Buffer.from('ARQ_TX_V1')
+function checkWallet(raw,nonce,h,gas,action){
+  assert.equal(raw.readUInt16LE(0),1)
+  assert.deepEqual(raw.subarray(2,34),chain)
+  assert.deepEqual(raw.subarray(34,66),sender)
+  assert.equal(raw.readBigUInt64LE(66),BigInt(nonce))
+  assert.equal(raw.readBigUInt64LE(74),0n)
+  assert.equal(raw.readBigUInt64LE(82),BigInt(h))
+  assert.equal(raw.readBigUInt64LE(90),BigInt(gas))
+  assert.deepEqual(raw.subarray(98,114),le(1,16))
+  assert.equal(raw[114],action)
+  assert.equal(raw.at(-3310),1)
+  const message=Buffer.concat([domain,raw.subarray(0,-3310)])
+  assert(wallet.verify(raw.subarray(-3309),message,pk,{context:domain}))
+}
+function le(value,width=8){
+  const b=Buffer.alloc(width)
+  b.writeUIntLE(value,0,Math.min(width,6))
+  return b
+}
+checkWallet(request,50,43,4980000,3)
+assert.deepEqual(request.subarray(147,163),le(0,16))
+assert.equal(request.readUInt32LE(163),request.length-3310-167)
+assert.equal(body.readUInt32LE(122),body.length-126)
+assert.equal(body.subarray(126,147).toString(),'ARQ_TRANSFER_BATCH_V1')
+assert.equal(body[147],3)
+let cursor=148
+for(let i=0;i<3;i++){
+  const length=body.readUInt32LE(cursor)
+  assert.equal(length,3473)
+  const raw=body.subarray(cursor+4,cursor+4+length)
+  checkWallet(raw,57+i,45,7000,1)
+  assert.deepEqual(raw.subarray(115,147),receiver)
+  assert.deepEqual(raw.subarray(147,163),le(1,16))
+  cursor+=4+length
+}
+assert.equal(cursor,body.length)
+// Registration, three bootstrap transfers, 34 uploads, three payments per
+// later block, and one fixed-cost inference call at height 43.
+function nativeRoot(height){
+  const supply=1000000000000
+  const transfers=3+34+3*(height-38)
+  const fees=7978+5773*transfers+4980000
+  const a=sha('ARQ_LEAF_V1',sender,le(supply-fees-transfers,16),le(transfers+2),
+              le(0),Buffer.of(1,1),pk)
+  const b=sha('ARQ_LEAF_V1',receiver,le(transfers,16),le(0),le(0),Buffer.of(0))
+  assert(Buffer.compare(sender,receiver)<0)
+  return sha('ARQ_STATE_V1',chain,le(height),le(supply,16),le(fees,16),le(2,4),
+             sha('ARQ_BRANCH_V1',a,b)).toString('hex')
+}
+const parentBase=nativeRoot(44)
+const childBase=nativeRoot(45)
 const ids=[220,17,11,220,18,11,220,20]
 assert.deepEqual(jobRoot(parentBase,ids.slice(0,4)),parent)
 assert.deepEqual(jobRoot(childBase,ids),root)
