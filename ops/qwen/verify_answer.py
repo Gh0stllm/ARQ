@@ -13,6 +13,9 @@ def verify(record, tool):
     if (req["model_sha256"] != layer.MODEL or req["runtime_sha256"] != layer.RUNTIME
             or req["parameters"] != layer.PARAMS or len(record["keys"]) != 4):
         raise ValueError("Unexpected model, runtime or committee")
+    if "anchor" in req and (req["anchor"] != record["anchor"] or
+                            record["requestHash"] != layer.digest(b"ARQ_QWEN_REQUEST_V1", req).hex()):
+        raise ValueError("Block reference or request hash mismatch")
     with tempfile.TemporaryDirectory() as tmp:
         for i, key in enumerate(record["keys"]):
             (Path(tmp) / f"{i}.pub").write_bytes(b64decode(key, validate=True))

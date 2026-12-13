@@ -63,6 +63,14 @@ def head():
     return state["height"]
 
 
+def public_block(last):
+    d = last[0]
+    entries = d.get("transactions", []) if d.get("tx") is None else [d]
+    return dict(height=d["height"], root=d["root"], archive=d["archive_sha256"],
+                count=d["transaction_count"], votes=d["votes"],
+                txs=[dict(hash=e["tx"], action=e["action"]) for e in entries[:3] if e.get("tx")])
+
+
 def monitor():
     h = head() - 12
     last = row(h)
@@ -79,7 +87,8 @@ def monitor():
             path = Path(os.environ["QWEN_HEALTH"])
             if not ready or changed:
                 tmp = path.with_suffix(".next")
-                tmp.write_text(json.dumps(dict(height=h, published=last[1], checked=time.monotonic())))
+                tmp.write_text(json.dumps(dict(height=h, published=last[1], checked=time.monotonic(),
+                                               block=public_block(last))))
                 tmp.replace(path)
         notify(b"WATCHDOG=1" if ready else b"READY=1\nWATCHDOG=1")
         ready = True

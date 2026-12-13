@@ -13,6 +13,7 @@ import socketserver
 import threading
 import time
 import layer
+import knowledge
 
 ORIGIN = "https://qwen.arq.fyi"
 HEALTH = Path("/run/arq-qwen-guard/health.json")
@@ -22,33 +23,28 @@ SYSTEM = ("You are Qwen, a concise assistant. Answer directly in one or two sent
           "within 70 words. If unsure, say so. You cannot read live data, accounts or wallets.")
 
 
-def instructions(turns):
-    # Keep network consensus, gas and AI execution in separate reference passages.
-    subject = " ".join(turns[::2]).casefold()
-    notes = []
-    if any(term in subject for term in ("arq", "gh0st", "wghost")):
-        notes.append("ARQ (Authorization, Rotation, and Quorums) is a Layer 1 blockchain in "
-                     "the GH0ST ecosystem. Four network validators vote on blocks. "
-                     "They use post-quantum signatures and target a block every five seconds.")
-    if any(term in subject for term in ("gas", "fee", "evm", "rpc", "token", "chain id", "wgh0st")):
-        notes.append("On ARQ EVM, wGH0ST is the currency for transaction fees. "
-                     "The chain ID is 1095913729 and RPC URL is https://rpc.arq.fyi.")
-    if any(term in subject for term in ("qwen", "ai validator", "this chat", "your answer", "ai replica")):
-        notes.append("Qwen chat runs on four replicas on one server off the blockchain. "
-                     "The AI signatures attest agreement only. This chat is free.")
+def instructions(turns, block=None):
+    notes, _ = knowledge.reference(turns, block)
     if not notes:
         return SYSTEM
-    return SYSTEM + " For ARQ or Qwen questions, use only these project facts: " + " ".join(notes)
+    return (SYSTEM + " Use these verified project notes to answer. If the requested detail "
+            "is missing, say you don't know. Do not invent addresses, financial data, or names. "
+            + " ".join(notes))
 
 
-def healthy():
+def snapshot():
     try:
         report = json.loads(HEALTH.read_bytes())
         if 0 <= time.monotonic() - report["checked"] < 7 and time.time() - report["published"] < 7:
-            return report["height"]
+            return report.get("block")
     except (OSError, KeyError, ValueError, TypeError):
         pass
     return None
+
+
+def healthy():
+    block = snapshot()
+    return block["height"] if block else None
 
 
 def prepare(turns):
@@ -61,10 +57,10 @@ def prepare(turns):
     return turns
 
 
-def format_chat(turns):
+def format_chat(turns, block=None):
     def message(role, value):
         return f"<|im_start|>{role}\n{value}<|im_end|>\n"
-    return (message("system", instructions(turns))
+    return (message("system", instructions(turns, block))
             + "".join(message("assistant" if i % 2 else "user", v) for i, v in enumerate(turns))
             + "<|im_start|>assistant\n<think>\n\n</think>\n\n")
 
@@ -107,7 +103,7 @@ class Chat:
                         return 429, {}
                     if not healthy():
                         return 503, {}
-                    job = dict(client=client, turns=turns, seats=[], state="queued")
+                    job = dict(client=client, turns=turns, seats=[], state="queued", trace={})
                     self.jobs[key] = job
                     self.pending.append(job)
                     self.cv.notify_all()
@@ -115,14 +111,20 @@ class Chat:
                 return 404, {}
             if job.get("done"):
                 return 200, job["reply"]
-            return 202, dict(state=job["state"], ahead=self.pending.index(job), seats=job["seats"][:])
+            return 202, dict(state=job["state"], ahead=self.pending.index(job), seats=job["seats"][:], **job["trace"])
 
     def answer(self, job):
         c = self.committee
         turns = job["turns"]
+        started = time.monotonic()
+        block = snapshot()
+        if block is None:
+            return {"state": "paused"}
+        anchor = {k: block[k] for k in ("height", "root", "archive")}
+
         # Count the actual chat template. Trim complete prior exchanges only.
         while True:
-            prompt = format_chat(turns)
+            prompt = format_chat(turns, block)
             count = len(layer.post(0, "/tokenize", dict(content=prompt, add_special=True,
                                                        parse_special=True))["tokens"])
             if count <= 880:
@@ -132,6 +134,13 @@ class Chat:
             turns = turns[2:]
         req = dict(session=c.session, index=c.index, parent=c.parent, prompt=prompt,
                    model_sha256=layer.MODEL, runtime_sha256=layer.RUNTIME, parameters=layer.PARAMS)
+        _, sources = knowledge.reference(turns, block)
+        req.update(anchor=anchor, sources=sources, nonce=secrets.token_hex(32))
+        trace = dict(anchor=anchor, inputTokens=count,
+                     requestHash=layer.digest(b"ARQ_QWEN_REQUEST_V1", req).hex())
+        with self.cv:
+            job["trace"] = trace
+
         def signed(seat):
             with self.cv:
                 job["seats"].append(seat)
@@ -143,7 +152,8 @@ class Chat:
         c.index += 1
         keys = [encode((c.public / f"{i}.pub").read_bytes()) for i in layer.SEATS]
         return dict(state="complete", result=result, root=root, request=req,
-                    history=(len(turns)-1)//2, certificate=encode(cert), keys=keys)
+                    history=(len(turns)-1)//2, certificate=encode(cert), keys=keys,
+                    elapsed=round(time.monotonic() - started, 2), **trace)
 
     def run(self):
         while True:
@@ -185,11 +195,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/api/status":
             return self.respond(404, {})
-        height = healthy()
+        block = snapshot()
+        height = block["height"] if block else None
         chat = self.server.chat
         if any(server.poll() is not None for server in chat.committee.servers):
             os._exit(1)
-        self.respond(200, dict(height=height, ready=bool(height), capacity=CAPACITY,
+        self.respond(200, dict(block=block, height=height, ready=bool(height), capacity=CAPACITY,
                                occupied=len(chat.pending), model="Qwen3 1.7B"))
 
     def do_POST(self):
