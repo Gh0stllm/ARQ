@@ -55,7 +55,7 @@ def package(work, base, candidate, record, tokpath, *, questions=None, cases=CAS
     lines = ['120 '+' '.join(map(str,prompt(tok, questions[key]))) for key in cases]
     with tarfile.open(work/'check.tgz','x:gz') as bundle:
         bundle.add(CONSENSUS/'workers.py','workers.py')
-        for name in ('gate.py','portable.py'):
+        for name in ('gate.py','portable.py','faults.py'):
             bundle.add(SAFETY/name, name)
         bundle.add(work/'kernel','kernel')
         add(bundle, 'inputs.txt', ('\n'.join(lines)+'\n').encode())

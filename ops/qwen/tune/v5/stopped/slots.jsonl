@@ -1,0 +1,5 @@
+{"event":"start","ts":1797185891.8566146,"chain":"350af5a47c25641e34e9cdb9b478e43de0af2e49e61c3675b5375190532f5e7c","model":"f1df1c43b49badcac1fea4dc1d745aef45427413e2c5ddcc8cce039b92cc4f66"}
+{"event":"reconstructed","ts":1797185897.8735032,"bytes":1107409472,"model":"f1df1c43b49badcac1fea4dc1d745aef45427413e2c5ddcc8cce039b92cc4f66","seconds":6.016779002035037}
+{"event":"ready","ts":1797185910.818795,"workers":4}
+{"event":"slot","ts":1797185916.2628005,"height":39,"job":0,"started":1797185910.8356385,"drift":0.0041,"seconds":5.42715181701351,"decision":"deadline","selected":0.04493452201131731,"root":"a076562e71ac60ef4eb2f356c7aa6fa03ab70d572cf1de9157c12e619199be1a","output":[],"payments":3,"votes":4}
+{"event":"slot","ts":1797185919.0970628,"height":40,"job":0,"started":1797185916.2630599,"drift":0.4315,"seconds":2.833994193933904,"decision":"deadline","selected":0.4135563860181719,"root":"5089f8718250ff8ec77836c4b36b668cd906e9fb91f8797187d0c78dbee96b9d","output":[],"payments":3,"votes":4}

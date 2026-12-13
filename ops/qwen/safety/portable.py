@@ -7,6 +7,7 @@ from trial import (run,clock,log,blob,sha,prefix,chain,net,meta,account,check_ti
                    pay,commit,wait_slot,db,parallel,audit,v,MODEL,tag)
 from workers import reconstruct,stop
 from gate import Gate,decode
+from faults import Schedule
 
 if not __debug__ or tag!=b'ARQ_QWEN_STEP_2':
     raise RuntimeError('portable disposable chain required')
@@ -60,9 +61,9 @@ def test(folder):
     balance=int(account(meta['receiver'])['balance'])
     cases=[list(map(int,line.split()))[1:] for line in Path('inputs.txt').read_text().splitlines()]
     # A real deadline miss, then a corrupt result and a missing worker response.
-    fault=[None]
+    fault=Schedule()
     def compute(path,seat,ids,n):
-        mode=fault[0]
+        mode=fault.mode
         if seat==3 and mode=='unavailable':
             raise OSError('injected unavailable seat')
         result=decode(path,seat,ids,n)
@@ -76,7 +77,6 @@ def test(folder):
     late=0
     ordinal=0
     start=clock()
-    fault[0]='deadline'
     gate.prepare(cases[0],20)
     try:
         while job<len(cases):
@@ -87,7 +87,7 @@ def test(folder):
             # No proposal, signing journal or height reservation before the decision.
             ids,decision=gate.select(prompt+generated,20,begin+(.001 if ordinal==0 else .40))
             if ordinal==0:assert decision=='deadline'
-            if ordinal in (2,4):assert decision in ('deadline','disagreement','unavailable')
+            fault.observe(decision)
             if ids is not None:
                 opening=not generated
                 if opening:
@@ -129,11 +129,10 @@ def test(folder):
                 job+=1
                 generated=[]
                 if job==len(cases):break
-            if decision!='deadline':
-                fault[0]={2:'disagreement',4:'unavailable'}.get(ordinal)
             gate.prepare(cases[job]+generated,20)
     finally:
         gate.close()
+    assert fault.completed==len(cases)*6+2
     assert int(account(meta['receiver'])['balance'])==balance+paid
     assert int(account(meta['sender'])['nonce'])==nonce
     return int(tip['height']),tip['root'],late,paid
