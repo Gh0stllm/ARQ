@@ -11,26 +11,49 @@ def serve(root,meta,model,run,fields,db,commit,blob,sha,log):
     key=root/'sender1.arqkey'
     sponsor=meta['signers'][1]
     assert sponsor!=meta['sender'] and run('arq-wallet','address',key)==sponsor
-    h=4
-    parent=commit(h,(root/'activation').read_bytes())
+    tips={run('arq-node','status',db(i)) for i in range(4)}
+    assert len(tips)==1
+    tip=fields(tips.pop())
+    assert tip['chain']==chain
+    h=int(tip['height'])
+    assert h>=3
+    if h==3:
+        h=4
+        parent=commit(h,(root/'activation').read_bytes())
+    else:
+        parent=tip['root']
+        assert not (root/str(h+1)).exists(), 'Inspect interrupted consensus before signing'
+        # Resume any fully committed intermediate checkpoint. Never issue a second charge.
+        view=fields(run('arq-local-validator','ai-view',db(0)))
+        while view.get('active')=='true':
+            offset=len(view['tokens'].split(','))
+            h+=1
+            prefix=b'ARQ_AI_STEP_'+domain+bytes.fromhex(chain)+struct.pack('<Q',h)+bytes.fromhex(parent)
+            parent=commit(h,prefix+b'\1'+bytes.fromhex(view['request'])+bytes([offset])+blob(b''))
+            view=fields(run('arq-local-validator','ai-view',db(0)))
+        assert view['root']==parent
     def account(i):return fields(run('arq-node','account',db(i),sponsor))
     budget=Budget(root/'sponsor.db')
-    log('ready',chain=chain,sponsor=sponsor,cap=CAP,chunk=chunk)
+    log('ready',chain=chain,sponsor=sponsor,cap=CAP,chunk=chunk,height=h)
     next_start=time.monotonic()
     for line in sys.stdin:
         try:
             req=json.loads(line)
+            if req=={'ping':True}:
+                log('pong')
+                continue
             prompt,count,identity=req['prompt'],req['count'],req['request']
             if not isinstance(identity,str) or len(identity)!=32:raise ValueError()
             bytes.fromhex(identity)
+            previous=account(0)
+            from ai_budget import quote
+            if int(previous['balance'])<quote(prompt,count,fast=fast):raise ValueError()
             fee=budget.reserve(identity,prompt,count,fast=fast)
         except (KeyError,ValueError,TypeError,sqlite3.IntegrityError):
             log('declined')
             continue
-        previous=account(0)
-        assert int(previous['balance'])>=fee
         args=b'ARQ_AI_OPEN_'+domain+bytes([count,len(prompt)])+struct.pack('<%dI'%len(prompt),*prompt)
-        path=Path('open-'+str(h))
+        path=Path('open-'+identity)
         run('arq-wallet','sign',key,chain,sponsor,previous['nonce'],0,h+1,fee,1,path,'call',model,0,args.hex())
         raw=path.read_bytes()
         job=sha(raw)

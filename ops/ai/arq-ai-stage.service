@@ -1,0 +1,38 @@
+[Unit]
+Description=ARQ GPT-2 isolated public staging network
+After=local-fs.target
+StartLimitBurst=3
+StartLimitIntervalSec=120
+
+[Service]
+User=arqgpt2
+Group=www-data
+WorkingDirectory=/var/lib/arq-ai-stage
+RuntimeDirectory=arq-ai-stage
+RuntimeDirectoryMode=0750
+UMask=0077
+ExecStart=/usr/bin/python3 -B -u /opt/arq-ai-stage/portal.py
+Restart=on-failure
+RestartSec=5
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/arq-ai-stage /run/arq-ai-stage
+InaccessiblePaths=/var/lib/arq-chain -/opt/arq-cat5 -/etc/letsencrypt -/var/lib/arq-public
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+CPUQuota=700%
+CPUWeight=20
+IOWeight=20
+Nice=10
+MemoryMax=3G
+TasksMax=96
+
+[Install]
+WantedBy=multi-user.target

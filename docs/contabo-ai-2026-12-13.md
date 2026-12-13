@@ -56,7 +56,7 @@ python3 scripts/build-ai-trial.py /private/tmp/arq-ai-console --console
 python3 scripts/ai-console.py /private/tmp/arq-ai-console/ai-trial.tgz ssh staging
 ```
 
-Open the printed loopback address on the operator machine. The test unit lasts up to 20 minutes. It starts a new block on demand and schedules further slices five seconds apart. This console and the continuously paced benchmark are separate disposable networks. Never reuse a fixture to sign a competing history.
+Open the printed loopback address on the operator machine. The test unit lasts up to one hour. It starts a new block on demand and schedules further slices five seconds apart. This console and the continuously paced benchmark are separate disposable networks. Never reuse a fixture to sign a competing history.
 
 ## Accelerated profile · 100 tokens per block
 
@@ -69,3 +69,5 @@ The sustained rate over this 60.00014 s trial was 20 tokens/s rounded, across th
 On AVX2 hosts we pack activations into signed 16-bit lanes, multiply widened signed bytes and restore sparse overflow residuals exactly in 64-bit arithmetic. The 1,024 boundary and random vector checks compared this with scalar integer multiplication. The 1,200 benchmark outputs and all 200 browser outputs agreed with uninterrupted integer reference token IDs and cumulative score digests. Fixed-length greedy decoding can repeat text. Accuracy and generation quality are separate from throughput.
 
 Use the same reproduction commands as above with `--fast` on the build command. Run the benchmark with `ARQ_AI_JOBS=6`. For a separate operator console use a fresh fixture with `--fast --console`. The maximum 200-token job costs 0.02298 test ARQ with 12 prompt tokens. The same 100 ARQ rolling budget applies.
+
+The [public staging studio](../ops/ai/README.md) runs independently of the loopback console. See the public queue timings and the two-block browser refresh check there.
