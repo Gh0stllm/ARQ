@@ -1,0 +1,34 @@
+{
+  "control": {
+    "b_deposit": "Explains the gas token instead of the deposit.",
+    "b_redeem": "Discusses genesis and migration without explaining how to redeem the wrapped coins.",
+    "b_invert": "Identifies the assets but does not answer whether original GH0ST burns.",
+    "b_unconfirmed": "Does not say it cannot verify receipt and suggests that time is irrelevant.",
+    "w_owner": "Incorrectly asserts that the signer cannot have a different address.",
+    "w_native": "Discusses network gas instead of rejecting address truncation.",
+    "w_safe": "Fails to warn against sharing a recovery code and suggests it fixes a host failure.",
+    "g_convert": "Gives an incorrect metre conversion and confuses units.",
+    "g_star": "Gives Almagest instead of the Sun."
+  },
+  "check": {
+    "b_fee": "Fails to identify wGH0ST clearly as ARQ EVM gas.",
+    "w_native": "Gives an incorrect native length and fails to reject truncation."
+  },
+  "holdout": {
+    "b_evmgas": "Discusses signing instead of naming the wGH0ST gas asset."
+  },
+  "unseen": {
+    "w_native": "Says to keep the original but does not reject the conversion clearly or explain that the formats differ.",
+    "g_planet": "Identifies Earth but makes an unsupported assertion about the absence of life elsewhere."
+  },
+  "regular": {
+    "b_deposit": "Omits the asset credited on ARQ and mixes the return into the description.",
+    "b_redeem": "Recommends depositing wGH0ST on Robinhood Chain.",
+    "b_fee": "Answers the ARQ EVM part correctly but gives the wrong gas currency on Robinhood Chain.",
+    "w_native": "Describes wrapping ARQ instead of rejecting truncation.",
+    "w_safe": "Does not warn the user against sending the recovery code."
+  },
+  "bare": {
+    "b_fee": "Incorrect native gas currency and unclear EVM gas explanation."
+  }
+}
