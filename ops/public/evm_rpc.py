@@ -159,7 +159,9 @@ def dispatch(method,p,view,submit):
         check(SENDING.acquire(blocking=False),"Admission busy")
         try:result=submit(wire)
         finally:SENDING.release()
-        check(result["status"]==200,"ARQ admission failed. Check the nonce, fee, balance and account policy.")
+        if result["status"]==422:
+            raise ValueError("ARQ preflight: "+result["body"]["error"][:100])
+        check(result["status"]==200,"ARQ admission unavailable. Check transaction status before retrying.")
         item=json.loads(bytes.fromhex(result["body"]["output"]))
         return item["transactionHash"]
     raise NotImplementedError
