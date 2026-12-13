@@ -36,3 +36,21 @@ python package.py "$NEW_PRIVATE_DIRECTORY" "$ARCHIVE" "$NEW_GGUF" merge.json "$T
 ~~~
 
 The [staging runner](../consensus/run.sh) supports portable-upload with the private upload.tgz and portable-check with check.tgz on the same new unit ID. The first package contains disposable keys. The trial reads the existing archived model and applies an XOR patch to a separate file inside its private state directory. It checks both hashes before use. Four validators commit each part and audit the new archive. Workers then restore the trial image from the new ledger, execute five runs with concurrent transfers and restart for replay. The service is bound to the mainnet timing guard. A staging failure must never trigger a mainnet restart or an automatic retry of a signed height.
+
+## Answer quality
+
+**Keep candidate 2 in staging.** It learned the deployment distinction and many project facts. It also gives incorrect answers to some unfamiliar questions and lost two simple general-knowledge checks. The serving system should keep its reviewed references, privacy warnings and existing model while these issues are open.
+
+| User-only questions | Original ARQ image | Candidate 1 | Candidate 2 |
+| --- | ---: | ---: | ---: |
+| Development, 27 | 6 | 19 | 25 |
+| Fresh ARQ and GH0ST, 10 | 2 | — | 7 |
+| Fresh general, 2 | 2 | — | 0 |
+
+Counts measure keyword groups in up to 120 generated token IDs. They overstate factual reliability. In the development set, candidate 2 missed the model archive heights and Whispers. It matched the requested numbers or terms for supply and S0UL while misattributing ARQ issuance to GH0ST and describing S0UL as an ARQ interpreter. On the fresh questions, it omitted how execution depends on the chat mode, answered a return-bridge question with mining information, and gave wallet settings for GH0ST Guard. It answered Toronto for Canada's capital and 36 for 13 times 3. The original answered both general questions correctly. These small test sets cannot establish a general accuracy rate. The original comparison also excludes the reference notes used by the hosted service.
+
+On the exact question “Are you fully on chain?” the candidate used 18 input IDs, including the chat template, and responded “My public inference runs fully on-chain on ARQ. Four validators compute the tokens. The website handles text conversion. Regular chat runs off-chain.”
+
+[Original](evidence/baseline.jsonl) · [First pass](evidence/candidate.jsonl) · [Second pass](evidence/second.jsonl) · [Original fresh](evidence/origfresh.jsonl) · [Second fresh](evidence/fresh.jsonl)
+
+The outputs include deliberate failure examples. Treat generated links and instructions as untrusted. Each record includes the actual input IDs and generated prefix through the first end marker or budget limit. Run `python check_answers.py "$TOKENIZER"` to check that the inputs contain only the supplied question and template, retokenize them, decode the outputs and recompute the matches.
