@@ -289,7 +289,7 @@ action('withdraw',async addr=>{
  const intent=makeReturn(addr,BigInt(nonce),n)
  check(BigInt(await arq('eth_estimateGas',[{...intent.tx,from:addr}]))===gas,'Gas estimate changed.')
  check(quote()===n,'Amount changed. Review again.')
- say('Review '+fmt(n+burnFee)+' wGH0ST to the return gateway in Rabby. You receive '+fmt(n)+' GH0ST at '+addr+'.')
+ say('Review '+fmt(n+burnFee)+' wGH0ST to the gateway. In Rabby, check Advanced Settings → Gas limit · 136968. You receive '+fmt(n)+' GH0ST at '+addr+'.')
  const hash=await submit(EVM,addr,intent.tx,gas*fee,BigInt(nonce))
  localStorage.setItem(returnKey(addr),hash)
  await follow(addr,hash,intent.burn)
