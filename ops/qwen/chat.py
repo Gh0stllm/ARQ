@@ -18,12 +18,27 @@ ORIGIN = "https://qwen.arq.fyi"
 HEALTH = Path("/run/arq-qwen-guard/health.json")
 CAPACITY = 6
 TTL = 300
-SYSTEM = ("You are Qwen, a compact assistant on ARQ. Answer directly and accurately in a few "
-          "sentences. Finish your answer within 90 words. If unsure, say so. You cannot access "
-          "live data, accounts or wallets. For ARQ questions only: ARQ is a Layer 1 blockchain "
-          "with a five-second target. ARQ EVM uses wGH0ST for gas, chain ID 1095913729. "
-          "Four AI replicas sign each answer separately from mainnet. The signatures attest "
-          "agreement, not factual accuracy. The user does not pay a fee for this chat.")
+SYSTEM = ("You are Qwen, a concise assistant. Answer directly in one or two sentences, "
+          "within 70 words. If unsure, say so. You cannot read live data, accounts or wallets.")
+
+
+def instructions(turns):
+    # Keep network consensus, gas and AI execution in separate reference passages.
+    subject = " ".join(turns[::2]).casefold()
+    notes = []
+    if any(term in subject for term in ("arq", "gh0st", "wghost")):
+        notes.append("ARQ (Authorization, Rotation, and Quorums) is a Layer 1 blockchain in "
+                     "the GH0ST ecosystem. Four network validators vote on blocks. "
+                     "They use post-quantum signatures and target a block every five seconds.")
+    if any(term in subject for term in ("gas", "fee", "evm", "rpc", "token", "chain id", "wgh0st")):
+        notes.append("On ARQ EVM, wGH0ST is the currency for transaction fees. "
+                     "The chain ID is 1095913729 and RPC URL is https://rpc.arq.fyi.")
+    if any(term in subject for term in ("qwen", "ai validator", "this chat", "your answer", "ai replica")):
+        notes.append("Qwen chat runs on four replicas on one server off the blockchain. "
+                     "The AI signatures attest agreement only. This chat is free.")
+    if not notes:
+        return SYSTEM
+    return SYSTEM + " For ARQ or Qwen questions, use only these project facts: " + " ".join(notes)
 
 
 def healthy():
@@ -49,7 +64,7 @@ def prepare(turns):
 def format_chat(turns):
     def message(role, value):
         return f"<|im_start|>{role}\n{value}<|im_end|>\n"
-    return (message("system", SYSTEM)
+    return (message("system", instructions(turns))
             + "".join(message("assistant" if i % 2 else "user", v) for i, v in enumerate(turns))
             + "<|im_start|>assistant\n<think>\n\n</think>\n\n")
 

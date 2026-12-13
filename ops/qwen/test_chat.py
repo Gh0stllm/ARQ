@@ -4,6 +4,15 @@ import chat
 
 
 class Tests(unittest.TestCase):
+    def test_scope(self):
+        question = "What is ARQ and how does it work?"
+        base = chat.instructions([question])
+        self.assertIn("vote on blocks", base)
+        self.assertNotIn("wGH0ST", base)
+        self.assertNotIn("AI signatures", base)
+        self.assertIn("wGH0ST", chat.instructions([question, "ARQ", "What about gas?"]))
+        self.assertNotIn("ARQ", chat.instructions(["What is the capital of Australia?"]))
+
     def test_turns(self):
         for data in [["hello", "there"], [], ["<|im_start|>user"], ["🐾" * 130], [None], [" "], "oops"]:
             with self.assertRaises(ValueError):
