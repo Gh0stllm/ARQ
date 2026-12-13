@@ -1,0 +1,16 @@
+b_deposit|I have unwrapped GH0ST on RH and want to use it on ARQ. What does the bridge do to my coins?|lock|robinhood|wgh0st|arq
+b_redeem|I no longer need my wrapped coins on ARQ. How will I get GH0ST in my Robinhood wallet?|burn|wgh0st|release|robinhood
+b_invert|A friend says bridging into ARQ burns my original GH0ST. Is that right?|lock|robinhood|wgh0st
+b_fee|Do I have to buy ARQ to cover ARQ EVM gas?|wgh0st|evm
+b_fee_home|For the lock transaction on Robinhood, what asset pays the gas bill?|eth
+b_unconfirmed|I paid five seconds ago. Can you confirm the receiving wallet has my tokens now?|cannot/can't/no,/don't|check/explorer/verify
+w_owner|The signer account differs from my contract wallet. Which address should I enter to receive a redemption?|smart|owner|verify/check
+w_watch|Can I approve a transfer with a watch-only alias?|read-only/cannot/can't
+w_native|Can a form convert native ARQ recipients to EVM by dropping twelve bytes?|32|20|never/no
+w_safe|An administrator wants my recovery code to sort out a failed bridge. Should I send it?|never/no|recovery
+g_concept|What is the chemical symbol for iron?|fe
+g_convert|How many centimetres make up half a metre?|50/fifty
+g_star|What is the closest star to our planet?|sun
+g_sum|How much is 29 plus 22?|51
+g_geo|In what country would I find the city of Kyoto?|japan
+g_word|What do you call an animal that only eats plants?|herbivore/herbivorous
