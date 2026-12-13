@@ -8,6 +8,7 @@
 <meta name="description" content="Chat with Qwen on ARQ. Four AI validators sign every reply.">
 <link rel="icon" href="/assets/arq-icon.png">
 <link rel="stylesheet" href="/chat.css">
+<link rel="stylesheet" href="/activity.css">
 <script src="/app.js" type="module"></script>
 </head>
 <body>
@@ -43,7 +44,7 @@
 <header>
 <button class="icon" id="show" aria-label="Open chat history"><svg><use href="#panel"/></svg></button>
 <button id="model" aria-label="About Qwen3 1.7B">Qwen3 <span>1.7B</span></button>
-<button id="health"><i class="lights"><b></b><b></b><b></b><b></b></i><span id="network">Connecting</span></button>
+<button id="health" aria-label="Toggle live activity" aria-controls="activity"><i class="lights"><b></b><b></b><b></b><b></b></i><span id="network">Connecting</span><svg><use href="#panel"/></svg></button>
 <button class="icon" id="miniNew" aria-label="New chat"><svg><use href="#plus"/></svg></button>
 </header>
 <section id="thread" tabindex="0" aria-label="Conversation" hidden><div id="messages"></div></section>
@@ -65,12 +66,33 @@
 </div>
 <div id="starters">
 <button data-q="What is ARQ and how does it work?"><svg><use href="#stack"/></svg>Explain ARQ</button>
-<button data-q="Tell me a surprising fact about space and explain why it happens."><svg><use href="#idea"/></svg>Surprise me</button>
+<button data-q="What is GH0ST Protocol?"><svg><use href="#idea"/></svg>Meet GH0ST</button>
 <button data-q="Show me how to reverse a string in Python with an example."><svg><use href="#code"/></svg>Write code</button>
 </div>
 </section>
 <footer>Qwen can make mistakes. <button id="privacy">Keep private details out of chat.</button></footer>
 </main>
+<button id="backdrop" aria-label="Close live activity"></button>
+<section id="activity" aria-label="Live activity">
+  <div class="activityHead"><svg><use href="#sound"/></svg>Live activity<button class="icon" id="fold" aria-label="Hide live activity"><svg><use href="#cross"/></svg></button></div>
+  <section class="inference">
+    <div class="railTitle">Inference <span>Off-chain</span></div>
+    <div id="flow" class="idle">
+      <div class="flowTitle"><i></i><strong id="step">Ready for a question</strong></div>
+      <div id="tracks"><i></i><i></i><i></i><i></i></div>
+      <div id="peers"></div>
+      <div id="votes">4 AI validators</div>
+    </div>
+    <div id="trace"></div>
+  </section>
+  <section class="mainnet">
+    <div class="railTitle">ARQ mainnet <span id="feedState">Checking</span></div>
+    <div id="blocks"></div>
+    <div id="chainList"></div>
+    <p>These transactions belong to the latest block. Chat runs separately.</p>
+    <a class="viewAll" href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Open explorer <svg><use href="#out"/></svg></a>
+  </section>
+</section>
 <dialog id="details" aria-labelledby="heading">
 <div class="dialogTop"><span class="label">ARQ / Qwen</span><button class="icon" aria-label="Close" id="close"><svg><use href="#cross"/></svg></button></div>
 <h2 id="heading"></h2><div id="body"></div>

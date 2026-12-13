@@ -1,0 +1,53 @@
+#activity{flex:none;width:clamp(278px,21vw,340px);border-left:1px solid var(--stroke);background:#0e0e0d;padding:0 22px 24px;height:100dvh;overflow:auto;scrollbar-width:thin;z-index:4}
+#backdrop,.activityClosed #activity{display:none}
+.activityHead,.railTitle,.flowTitle,#peers,.peer,.currentBlock,.transfer,.kv,.viewAll,.sources{display:flex;align-items:center}
+.activityHead{height:74px;font-size:16px;gap:10px;font-weight:500;letter-spacing:-.03em}
+.activityHead>svg,.viewAll,#trace a,.hash:hover,.transfer i,.railTitle .live{color:var(--gold)}
+.activityHead .icon{margin-left:auto;margin-right:-8px}
+#health svg{width:16px;transform:scaleX(-1)}
+#activity section{padding:21px 0;border-top:1px solid var(--stroke)}
+.railTitle{justify-content:space-between;font-weight:500;letter-spacing:-.025em;font-size:15px}
+.railTitle span,.peer,#votes,.kv>:last-child,.currentBlock span,.transfer code,.sources a{font:11px Plex,monospace}
+.railTitle span{letter-spacing:.01em;color:var(--muted)}
+.railTitle .live:before{content:"";display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;margin:0 6px 1px;box-shadow:0 0 9px #ffb94577}
+#flow{margin:17px 0;padding:15px 13px;border:1px solid #33312b;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#ffc0650d,transparent 75%),#191815}
+.flowTitle{justify-content:center;gap:7px;font-size:13px}
+.flowTitle strong{font-weight:500}
+.flowTitle i{width:7px;height:7px;background:#908473;transform:rotate(45deg)}
+:is(.busy,.done) .flowTitle i{background:var(--gold)}
+#tracks{height:24px;display:flex;justify-content:space-between;position:relative;padding:0 12%;margin:10px auto 6px}
+#tracks::before{position:absolute;content:"";left:12%;width:76%;top:4px;height:1px;background:#544530}
+#tracks i{height:20px;margin-top:4px;width:1px;background:#544530;position:relative}
+.busy #tracks i:after{content:"";position:absolute;top:0;left:-1px;background:var(--gold);width:3px;height:4px;animation:travel 1.2s linear infinite}
+#tracks i:nth-child(even):after{animation-delay:-.55s}
+.done #tracks i,.done #tracks:before{background:#9b713e}
+.peer{flex:1;flex-direction:column;gap:6px;color:var(--muted)}
+.peer i{width:25px;height:25px;border:1px solid #544530;display:grid;place-items:center;border-radius:7px;background:#25221d;font-style:normal}
+.peer i:before{content:"";width:7px;height:7px;border:1px solid #746856;transform:rotate(45deg)}
+.peer.signed i{color:#24190c;background:var(--gold);border-color:var(--gold);box-shadow:0 0 15px #ffad202e;transition:.28s}
+.peer.signed i:before{width:5px;height:10px;border:none;border-bottom:2px solid;border-right:2px solid;margin-top:-3px}
+#votes{text-align:center;margin-top:15px;color:#bbb4a8;font-size:10px}
+#activity p{font-size:13px;color:var(--muted);line-height:1.55;margin:12px 0 0}
+.kv{font-size:13px;color:var(--muted);justify-content:space-between;padding:5px 0;gap:5px}
+.kv>:last-child{color:#ddd6cb}
+#blocks{font-size:13px;color:var(--muted);margin:14px 0}
+.currentBlock{justify-content:space-between;color:var(--fg)}
+.currentBlock strong{font-size:24px;font-weight:500;letter-spacing:-.055em;animation:arrive .4s}
+.currentBlock span{color:var(--muted)}
+.transfer{gap:8px;font-size:12px;animation:arrive .25s ease-out;text-transform:capitalize;padding:8px 0}
+.transfer i{font-style:normal}
+.transfer code{margin-left:auto;background:none;padding:0;color:#bdb6ac;text-transform:none}
+.transfer:hover code,.currentBlock:hover,.viewAll:hover,.sources a:hover{color:#ffda9f}
+.viewAll{font-size:13px;gap:6px;margin-top:15px}
+.viewAll svg{width:13px}
+.sources{gap:7px;flex-wrap:wrap;margin-top:12px}
+.sources:empty{display:none}
+.sources a{padding:5px 9px;border-radius:8px;background:#252420;color:#d6c6ab}
+@keyframes travel{from{transform:translateY(0);opacity:0}30%{opacity:1}to{transform:translateY(18px);opacity:.15}}
+@media(min-width:1161px) and (max-width:1350px){aside{width:212px}h1{font-size:clamp(42px,4vw,54px)}:root{--pad:28px}}
+@media(max-width:1160px){
+ #activity{display:none;position:fixed;right:0;top:0;width:min(340px,94vw)}
+ .activityOpen #activity{display:block;animation:arrive .2s ease-out}
+ .activityOpen #backdrop{display:block;position:fixed;inset:0;background:#0009;z-index:3}
+}
+@media(max-width:400px){#health svg{width:14px}.sidehead,header{gap:5px}}

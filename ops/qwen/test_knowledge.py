@@ -12,7 +12,8 @@ class Notes(unittest.TestCase):
             ("What is ARQ EVM gas?", "wGH0ST"),
             ("What is ARQ's genesis supply?", "100,000,000"),
             ("What is Category 5 security on ARQ?", "SLH-DSA"),
-            ("How do I bridge GH0ST?", "locks GH0ST"),
+            ("How do I bridge GH0ST?", "locks original GH0ST"),
+            ("How does wGH0ST move between Robinhood and ARQ?", "burns wGH0ST"),
             ("Is Qwen inference on chain?", "off-chain"),
             ("What is GH0ST Forge?", "classifiers"),
         ]:

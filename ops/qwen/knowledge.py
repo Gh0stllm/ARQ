@@ -23,8 +23,8 @@ PROJECT = {
                "The wrapped asset route uses wGH0ST, and network gas on Robinhood Chain is ETH."),
     "wrapped": (DOCS, "wGH0ST is wrapped GH0ST on ARQ. GH0ST locked in escrow on Robinhood Chain backs "
                 "it. Native wrapped balances have nine decimal places. ARQ EVM displays 18 decimals."),
-    "bridge": (BRIDGE, "The GH0ST Bridge at https://bridge.arq.fyi/ locks GH0ST on Robinhood Chain and "
-               "credits wGH0ST on ARQ after receipt checks. Returning burns wGH0ST and releases GH0ST "
+    "bridge": (BRIDGE, "The GH0ST Bridge locks original GH0ST in escrow on Robinhood Chain and "
+               "credits wrapped wGH0ST on ARQ after receipt checks. The return trip burns wGH0ST on ARQ and releases GH0ST "
                "to the specified Robinhood address. A reserve advance can arrive before settlement."),
     "votes": (CAT5, "ARQ consensus needs three of four distinct network validators to agree. Each "
               "Category 5 vote requires both ML-DSA-87 (lattice based) and SLH-DSA-SHAKE-256s "
@@ -78,9 +78,11 @@ def reference(turns, block=None):
     if has("forge|synapse|projects|tools"):
         if has("ghost|arq|synapse|forge") or "ghost" in prior:
             add("projects")
-    if has("bridge|bridging|bridged|lockbox|escrow|wrap|unwrap"):
+    if (has("bridge|bridging|bridged|lockbox|escrow|wrap|unwrap")
+            or (has("move|transfer|convert|deposit|withdraw|send|return|burn|redeem") and
+                has("wghost|ghost|robinhood"))):
         add("bridge")
-    if has("wallet|wallets"):
+    if has("wallet|wallets") and "bridge" not in topics:
         add("wallet")
     if has("rabby|metamask|protected account|watch alias"):
         add("rabby")
@@ -92,7 +94,7 @@ def reference(turns, block=None):
             add("gas")
             if not has("evm|rpc|chain ?id"):
                 add("native")
-    if has("wghost|wrapped|wrapping"):
+    if has("wghost|wrapped|wrapping") and "bridge" not in topics:
         add("wrapped")
     if has("genesis|allocation|supply|tokenomics") and (has("arq") or ("arq" in prior and not has("ghost"))):
         add("supply")
@@ -100,7 +102,7 @@ def reference(turns, block=None):
         add("votes")
     if has("explorer|height|blocks?|tps|transactions?") and not topics:
         add("explorer")
-    if has("robinhood|rh"):
+    if has("robinhood|rh") and "bridge" not in topics:
         add("rh")
     if has("arq") and (not topics or has("stand for|meaning|ecosystem|related|relation|difference|what is arq")):
         add("arq")

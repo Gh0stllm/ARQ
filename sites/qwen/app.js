@@ -1,3 +1,4 @@
+import {trace,live,sources} from './activity.js';
 import {animate} from './ghost.js';
 const $=id=>document.getElementById(id);
 const dom=(tag,cls='',text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el};
@@ -54,7 +55,7 @@ function newChat(){select('');input.focus()}
 $('new').onclick=$('miniNew').onclick=newChat;
 if(!navigator.platform.includes('Mac'))$('kbd').textContent='Ctrl K';
 document.addEventListener('keydown',e=>{
-  if($('details').open)return;
+  if($('details').open||document.body.classList.contains('activityOpen'))return;
   if(e.key==='Escape'&&mobile())toggle(false);
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();newChat()}
 });
@@ -87,9 +88,10 @@ function dialog(title,lines){
 $('close').onclick=()=>$('details').close();
 $('details').onclick=e=>{const d=$('details'),b=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()};
-$('health').onclick=$('model').onclick=$('about').onclick=()=>{
+$('model').onclick=$('about').onclick=()=>{
   dialog('How it works',[
     'Four copies of Qwen3 1.7B answer independently on one server. The service checks that the replies match and verifies two Category 5 signatures per validator before showing an answer.',
+    'The starting block is the latest verified ARQ block when generation begins. The AI validators include its reference in your signed receipt. Your message stays off-chain.',
     'The signatures confirm agreement. Qwen can still be wrong. Chat runs separately from ARQ mainnet and uses no wallet or gas.',
     'A monitor checks the four mainnet validators and their five-second block target. If it loses a signature or blocks fall behind, chat pauses.',
     profile?.ready?'Last checked block #'+profile.height+' · '+profile.occupied+' of '+profile.capacity+' request slots in use.':'Chat is reconnecting.'
@@ -131,6 +133,7 @@ async function status(){
     const r=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});
     if(!r.ok)throw Error();profile=await r.json();
   }catch{profile=null}
+  live(profile);
   $('health').classList.toggle('online',!!profile?.ready);
   $('network').textContent=profile?.ready?'4 validators':profile?'Paused':'Reconnecting';
   $('health').title=profile?.ready?'ARQ block #'+profile.height:'Chat pauses if mainnet checks are unavailable.';
@@ -158,7 +161,7 @@ function assistant(){
 }
 function drawReply(r){
   const {row,canvas}=assistant();
-  row.append(rich(r.text));
+  row.append(rich(r.text),sources(r.sources||r.proof?.request?.sources));
   if(r.clipped)row.append(dom('small','','Answer limit reached. Ask Qwen to continue.'));
   const tools=dom('div','tools');
   const copy=button('copy','Copy',async()=>{
@@ -171,6 +174,7 @@ function drawReply(r){
 }
 function showProgress(d){
   const bar=$('progress');if(!bar)return;
+  trace(d,receipt);
   const steps=[0,1,2,3].map(i=>dom('b',d.seats?.includes(i)?'lit':''));
   const label=d.ahead?d.ahead+' ahead in queue':d.state==='signing'?'Checking signatures · '+d.seats.length+'/4':
     d.state==='retry'?'Reconnecting…':'Generating on four validators…';
@@ -181,6 +185,7 @@ function render(){
   for(const stop of stopAnimations)stop();
   stopAnimations=[];sidebar();$('messages').replaceChildren();
   const chat=active();
+  trace(chat?.rows.findLast(r=>!r.mine),receipt);
   document.body.classList.toggle('talking',!!chat);
   thread.hidden=!chat;
   if(!chat)return;
@@ -204,7 +209,8 @@ function finish(data,message){
     if(chat.id===current){input.value=chat.draft;notice(message)}
   }else{
     chat.rows.push({at:Date.now(),text:data.result.text,history:data.history,tokens:data.result.tokens,
-      clipped:data.result.stop==='limit',proof:data,root:data.root});
+      clipped:data.result.stop==='limit',proof:data,root:data.root,anchor:data.request.anchor,
+      sources:data.request.sources,requestHash:data.requestHash,inputTokens:data.inputTokens,elapsed:data.elapsed});
     if(chat.rows.length>80)chat.rows.splice(0,2);
   }
   save();render();update();
@@ -264,6 +270,6 @@ for(const b of $('starters').children)b.onclick=()=>{
 };
 input.value=active()?.draft||'';
 render();update();status();
-setInterval(()=>{if(!document.hidden)status()},10000);
+setInterval(()=>{if(!document.hidden)status()},2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)status()});
 if(pending)follow(false);
