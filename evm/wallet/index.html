@@ -31,7 +31,7 @@
 <p>Use the same address on both chains. Compare all 32 bytes of the deposit destination.</p>
 <code id="destination"></code>
 <p>Only a directly controlled address can use this route. Compare the complete destination and the lockbox in Rabby. Stop if the preview differs.</p>
-<code id="box"></code><p>With zero allowance, approve the exact amount first. Approval and deposit are separate requests. Maximum ETH fees · 0.00001 for approval and 0.00004 for deposit.</p>
+<code id="box"></code><p>If your allowance is too small, approve the exact amount first. This replaces any leftover allowance. Approval and deposit are separate requests. Maximum ETH fees · 0.00001 for approval and 0.00004 for deposit.</p>
 <button id="approve">Review token approval ↗</button>
 <button id="deposit">Review GH0ST deposit ↗</button></details>
 <details id="send"><summary>Send wGH0ST</summary>

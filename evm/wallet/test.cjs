@@ -20,7 +20,7 @@ async function run(){
  await page.exposeFunction('testProvider',async (id,method,params)=>{
   if(method==='eth_requestAccounts'||method==='eth_accounts')return [who]
   if(method==='eth_sendTransaction'){requests.push(params[0]);return 'stop'}
-  if(method==='eth_call'&&params[0].data.startsWith('0xdd62ed3e'))return '0x'+(allowed?10n**18n:0n).toString(16).padStart(64,'0')
+  if(method==='eth_call'&&params[0].data.startsWith('0xdd62ed3e'))return '0x'+(allowed?10n**18n:5981000000000n).toString(16).padStart(64,'0')
   if(method==='eth_estimateGas'&&params[0].to.toLowerCase()===box)return '0x20000'
   assert.ok(['eth_chainId','eth_getCode','eth_getBlockByNumber','eth_call','eth_getTransactionCount','eth_estimateGas','eth_gasPrice'].includes(method))
   const r=await page.request.post(id==='0x1237'?rh:arq,{data:{method,params,id:1,jsonrpc:'2.0'}})

@@ -64,7 +64,7 @@ const wait=async fn=>{
  for(let i=0;i<100;i++){
   const result=await fn()
   if(result)return result
-  await new Promise(resolve=>setTimeout(resolve,2500))
+  await new Promise(resolve=>setTimeout(resolve,i<12?750:2750))
  }
  throw Error('Still waiting. Keep the transaction hash and check its status before retrying.')
 }
@@ -130,7 +130,7 @@ async function fund(addr,approve){
  const amount=units($('fundAmount').value.trim())
  const value=amount*fee
  check(value<2n**128n,'Amount exceeds the bridge limit.')
- await network(EVM,addr)
+ await head()
  check(await arq('eth_getCode',[addr,'latest'])==='0x','Use a directly controlled ARQ address.')
  check(await arq('arq_accountPolicy',[addr])==='standard','Use your protected wallet to fund this address.')
  const before=await refresh(addr)
@@ -142,14 +142,17 @@ async function fund(addr,approve){
  check(keccak256(await call('eth_getCode',[box,'latest']))===escrowHash,'Unexpected lockbox bytecode.')
  const allowance=await readToken('allowance',[addr,box])
  check(await readToken('balanceOf',[addr])>=value,'Insufficient GH0ST on Robinhood.')
- if(approve)check(allowance===0n,allowance>=value?'Already approved. Review the deposit.':'An existing partial allowance must be cleared in your wallet first.')
+ // This pinned lockbox can pull only from msg.sender in deposit(). The
+ // new allowance replaces any smaller amount. Never add or approve infinity.
+ if(approve)check(allowance<value,'Already approved. Review the deposit.')
  else check(allowance>=value,'Approve the exact amount before depositing.')
  const tx={to:approve?token:box,value:'0x0',data:approve?abi.encodeFunctionData('approve',[box,value]):abi.encodeFunctionData('deposit',[value,destination(addr)])}
  const estimate=BigInt(await call('eth_estimateGas',[{from:addr,...tx}]))
  tx.gas=toQuantity((estimate*12n+9n)/10n)
  tx.gasPrice=toQuantity(BigInt(await call('eth_gasPrice'))*2n)
  check(units($('fundAmount').value.trim())===amount,'Amount changed. Review again.')
- say('Review '+fmt(amount)+' GH0ST '+(approve?'approval':'deposit')+' in Rabby. Maximum gas cost is '+formatEther(BigInt(tx.gas)*BigInt(tx.gasPrice))+' ETH.')
+ if(approve)check(await readToken('allowance',[addr,box])===allowance,'Allowance changed. Review again.')
+ say((approve?'Replace the '+formatEther(allowance)+' GH0ST allowance. ':'')+'Review '+fmt(amount)+' GH0ST '+(approve?'approval':'deposit')+' in Rabby. Maximum gas cost is '+formatEther(BigInt(tx.gas)*BigInt(tx.gasPrice))+' ETH.')
  const rh=await submit(RH,addr,tx,approve?10000000000000n:40000000000000n)
  if(approve){
   say('Confirming the exact allowance on Robinhood…')
@@ -176,7 +179,7 @@ async function fund(addr,approve){
  const row=await wait(()=>read('/evm/blocks/'+Number(c.height)))
  check(row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===amount&&row.success&&new Set(row.seats).size>=3,'ARQ receipt mismatch.')
  check(await refresh(addr)===before+value,'Check the updated balance before sending.')
- $('fund').open=false;$('send').open=true
+ $('fund').open=false;$('send').open=true;$('resume').hidden=false
  say(fmt(amount)+' wGH0ST credited in ARQ block '+c.height+'. Review the recipient before sending.')
 }
 action('transfer',async addr=>{
