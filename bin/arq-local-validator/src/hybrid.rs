@@ -2,6 +2,7 @@
 //! block. Both the legacy certificate and the Category 5 certificate commit
 //! to it. No changes to the transaction ledger or to mainnet admission.
 use super::*;
+mod enrollment;
 use arq_cat5::{SEAT_PK_LEN, Statement, VOTE_SIZE};
 use arq_types::Scheme;
 use category5::Authority;
@@ -92,6 +93,7 @@ fn possession(chain: Id, h: u64, parent: Id, id: Id, proof: Id) -> Statement {
 }
 
 struct State {
+    operators: enrollment::Operators,
     peers: Vec<Policy>,
     votes: Vec<Policy>,
     keys: Vec<u8>,
@@ -131,7 +133,10 @@ impl State {
                 "duplicate Category 5 key"
             )
         }
+        let operators = enrollment::Operators::bootstrap(chain)?;
+        let history = hash(&[b"ARQ_ENROLL_V1", &history, &operators.commitment()]);
         Ok(Self {
+            operators,
             peers,
             votes,
             keys,
@@ -148,6 +153,7 @@ impl State {
         let id = hash(&[
             b"ARQ_HYBRID_ROSTER_V1",
             &self.history,
+            &self.operators.commitment(),
             &members(&self.peers, &self.votes, &self.keys),
             &h.to_le_bytes(),
             &hash(&[ticket]),
@@ -164,6 +170,7 @@ impl State {
             return Ok(());
         }
         if ticket.is_empty() {
+            self.operators.clear();
             self.ready = None;
             self.pending = None;
             return Ok(());
@@ -179,6 +186,7 @@ impl State {
             let statement = self.ready.as_ref().context("missing third challenge")?;
             arq_cat5::trial_verify(statement, i as u8, &c.cat, r.take(VOTE_SIZE)?)?;
             r.finish()?;
+            self.operators.activate(i)?;
             self.used.extend(c.ids());
             self.peers[i] = c.peer.clone();
             self.votes[i] = c.vote.clone();
@@ -208,6 +216,10 @@ impl State {
         let proof = hash(&[WORK, &seed, &nonce.to_le_bytes()]);
         for p in [&c.wallet, &c.peer, &c.vote] {
             arq_crypto::verify(p, &proof, WORK, &Signatures::read(&mut r)?)?;
+        }
+        if h % 4 == 1 {
+            self.operators
+                .start(chain, h, c.id(), r.take(40 + VOTE_SIZE)?)?;
         }
         // The nominee can sign while the third work block is being finalized.
         // Admission requires that very block in the certified history and a
@@ -454,6 +466,9 @@ pub fn cli(args: &[String]) -> Result<bool> {
     let parent = ledger.root();
     let h = ledger.height().checked_add(1).context("height overflow")?;
     let mut state = State::load(root, &dir, chain, h, parent)?;
+    if enrollment::command(args, &state, &dir, chain, h, out)? {
+        return Ok(true);
+    }
     match mode.as_str() {
         "hybrid-check" => {
             state.advance(chain, h, parent, &read(out)?)?;
@@ -534,6 +549,11 @@ pub fn cli(args: &[String]) -> Result<bool> {
             ticket.extend(nonce.to_le_bytes());
             for k in &keys {
                 k.sign(&proof, WORK)?.encode(&mut ticket)
+            }
+            if h % 4 == 1 {
+                let permit = read(&dir.join("operator.credential"))?;
+                ensure!(permit.len() == 40 + VOTE_SIZE, "invalid credential length");
+                ticket.extend(permit);
             }
             state.advance(chain, h, parent, &ticket)?;
             write_new(out, &ticket)?;

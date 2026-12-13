@@ -84,6 +84,12 @@ for i in range(2):
     for h in range(1,5):assert replay(r,i,h)
     assert status(root,i)['vote']!=info['vote']
     log('standby',seat=i,**info)
+import enroll
+for i in range(32):
+    r=Path('extra')/str(i)
+    copy_public(r)
+    shutil.copytree(root/'genesis',db(r,0))
+registry=enroll.prepare(val,root,candidates,standby,run,log)
 saved(Path('before'),2)
 # Candidate has synchronized the chain but is not allowed to vote yet.
 (root/'4/admission').write_bytes(b'')
@@ -142,6 +148,8 @@ for h in range(5,19):
     if h in (9,13):
         i=(h-9)//4
         assert status(root,i)['vote']==candidates[i]['vote']
+        registry.finish(h-4,candidates[i]['candidate'],True)
+        assert registry.status(candidates[i]['candidate'])['status']=='active'
     durations.append(finish-target)
     log('block',height=h,n=n,active=list(active),miners=list(promoted),root=tip,prep_s=ready-t,
         commit_s=end-ready,landed_s=end-target,synced_s=finish-target,offset_s=t-start,
@@ -175,7 +183,10 @@ def flip(raw,idx):
     data=bytearray(raw);data[idx]^=1;return data
 bad('premature handoff','invalid ticket tag',ticket(8))
 bad('forged work','invalid work',flip(ticket(5),1+3*1953+2656))
-bad('wrong voting signature','verification',flip(ticket(5),-1))
+bad('wrong voting signature','verification',flip(ticket(5),-34663))
+bad('operator proof omitted','truncated encoding',ticket(5)[:-34662])
+bad('operator proof altered','SLH-DSA',flip(ticket(5),-1))
+bad('substituted applicant','vote statement mismatch',ticket(5)[:-34662]+ticket(9)[-34662:])
 bad('duplicate identity','key reuse',ticket(5)[:1954]+ticket(5)[1:1954]+ticket(5)[3907:])
 for h in range(5,19):
     if h==6: bad('replayed share','invalid work',ticket(5))
@@ -184,6 +195,11 @@ for h in range(5,19):
         bad('invalid ML possession','ML-DSA',flip(ticket(8),-29793))
         bad('absent proof','truncated encoding',ticket(8)[:33])
         bad('other nominee proof','vote statement mismatch',ticket(8)[:33]+ticket(12)[33:])
+    if h==9:
+        # Valid miner keys and work, fresh credential from the trusted issuer,
+        # but the first miner already holds a seat under this same identity.
+        bad('second seat under active operator ID','operator already seated',
+            ticket(9)[:-34662]+Path('conflict.credential').read_bytes())
     if h==9:bad('retired candidate resubmission','key reuse',ticket(5))
     if h==8:bad('wrong successor','handoff mismatch',flip(ticket(8),1))
     if h==16:bad('missing work window','incomplete work window',ticket(8))
