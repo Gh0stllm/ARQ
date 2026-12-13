@@ -44,6 +44,10 @@ def commit(h,body):
         offset=39+size
         assert raw[offset]==4 and raw[offset+1+4*3312]==4
     return row['root']
+if sys.argv[1]=='console':
+    from ai_session import serve
+    serve(root,meta,model,run,fields,db,commit,blob,sha,log)
+    sys.exit()
 nonce=4
 def sign(h,gas,*args):
     global nonce

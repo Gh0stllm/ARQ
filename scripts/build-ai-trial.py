@@ -18,9 +18,13 @@ def pack(d):
                 prefix+str(i) for prefix in ['val-','cat'] for i in range(4)]:
             out.add(d/'net'/item,'net/'+item)
         out.add(scripts/'ai-contabo.py','run.py')
+        if (d/'net/sender1.arqkey').exists():
+            for filename in ('ai_budget.py','ai_session.py'):
+                out.add(scripts/filename,filename)
+            out.add(d/'net/sender1.arqkey','net/sender1.arqkey')
 if __name__=='__main__':
     os.umask(0o077)
     dest=Path(sys.argv[1]).resolve()
     dest.mkdir(mode=0o700)
-    runpy.run_path(str(scripts/'stress-category5.py'))['bench'](dest,0,export=True)
+    runpy.run_path(str(scripts/'stress-category5.py'))['bench'](dest,0,export=True,multi="--console" in sys.argv)
     pack(dest)

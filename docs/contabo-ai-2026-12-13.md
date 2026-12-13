@@ -35,3 +35,25 @@ sh scripts/run-ai-trial.sh /private/tmp/arq-ai-test/ai-trial.tgz ssh staging
 ```
 
 Use fresh fixtures for new histories. The log records the unique chain and roster for each run. For the once-through checkpoint test set ARQ_TRIAL_MODEL to the recovered binary and run `cargo test --locked -p arq-state --features ai-trial`.
+
+## Sponsored browser runs
+
+A second isolated chain used a dedicated test wallet for AI calls. Chrome submitted “Once upon a time” twice. The [sponsored job log](contabo-ai-sponsored-2026-12-13.jsonl) shows two different request hashes. Each generated 41 tokens over three blocks (20, 20, 1). The sponsor paid 0.004850 test ARQ once per job. The checks read the new balance and nonce on all four seats, and both responses matched the independent 41-token prefix and score digests.
+
+The first job took 3.639, 3.683 and 3.076 seconds per block. The second took 4.184, 3.984 and 3.339 seconds. These timings include state readback. Output appears in groups when a block commits. The short run supports roughly four tokens per second for the whole chain at the configured slot target. A queue of users would share that capacity.
+
+The client sends token IDs and receives the committed outputs through a loopback server and SSH. It downloads a pinned tokenizer and UI assets only. The server reads the four validator results and counts dual votes. The browser trusts this operator endpoint. A public deployment would need persistent sponsor storage, abuse controls, authenticated receipt verification and a separately authorized mainnet upgrade and funding.
+
+The trial sponsor enforces a single 100 ARQ rolling 24-hour budget in SQLite. It reserves the entire fixed quote before signing. Confirmed jobs count for 24 hours after acknowledgment and unresolved reservations keep counting. This protects a single service with one persistent database. The disposable test database disappears when the transient chain ends. The cap neither grants funding nor authorizes spending wGH0ST. The test suite checks a 48-way race for one remaining reservation, restart, duplicates, rolling expiry and invalid bounds.
+
+### Operator preview
+
+Use a new fixture for each console session. Obtain the [pinned tokenizer](https://huggingface.co/openai-community/gpt2/blob/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json) at `sites/explorer/ai/tokenizer.json`. The operator script checks its SHA-256. Leave the validator model on the test host. The SSH command must accept a remote shell command and stream standard input and output.
+
+```sh
+python3 scripts/test_ai_budget.py
+python3 scripts/build-ai-trial.py /private/tmp/arq-ai-console --console
+python3 scripts/ai-console.py /private/tmp/arq-ai-console/ai-trial.tgz ssh staging
+```
+
+Open the printed loopback address on the operator machine. The test unit lasts up to 20 minutes. It starts a new block on demand and schedules further slices five seconds apart. This console and the continuously paced benchmark are separate disposable networks. Never reuse a fixture to sign a competing history.
