@@ -54,3 +54,27 @@ On the exact question “Are you fully on chain?” the candidate used 18 input 
 [Original](evidence/baseline.jsonl) · [First pass](evidence/candidate.jsonl) · [Second pass](evidence/second.jsonl) · [Original fresh](evidence/origfresh.jsonl) · [Second fresh](evidence/fresh.jsonl)
 
 The outputs include deliberate failure examples. Treat generated links and instructions as untrusted. Each record includes the actual input IDs and generated prefix through the first end marker or budget limit. Run `python check_answers.py "$TOKENIZER"` to check that the inputs contain only the supplied question and template, retokenize them, decode the outputs and recompute the matches.
+
+## Contabo stress test
+
+The two measured stages use a disposable ledger and four validator processes on one Contabo host. The staging unit had a six-core CPU quota, low scheduling priority, no public network and a dependency on the live timing monitor. It did not use the production ledger, keys or sponsor. These timings describe this workload on one server. They are not a measure of geographic decentralization, maximum throughput or guaranteed response time.
+
+1. The validators signed [34 model blocks](evidence/upload.jsonl) at heights 5 through 38, with one test transfer per block. All four replayed the archive and agreed on its root. The [chunk hashes](evidence/chunks.txt) pin the exact model.
+2. [Heights 39 through 73](evidence/slots.jsonl) included three signed test transfers per block. The trial generated 120 IDs each for hosting, public disclosure, Category 5, deposits and withdrawals. Thirty blocks carried 20 IDs. Five blocks carried payments alone, with three deadlines, one mismatched worker result and one unavailable seat. The fault tests included an intentionally short deadline and injected failures in the producer. The validators never accepted a mismatched preview. All 600 IDs matched a separate [Apple silicon run](evidence/mac-full.jsonl) through the full 120-ID limit, including IDs after the displayed answer.
+3. The workers shut down, reconstructed the image again and restarted for full ledger replay. The staging upload, inference and replay phases are separate. The five-second cadence applies within each measured block-production phase. The mainnet guard ran across the phase boundaries.
+
+The [independent checker](../../../evm/verify-qwen-tune.mjs) uses the public trial roster, [signed block records](evidence/certificates.bin) and token traces. It rebuilds state commitments for all 34 upload heights using the declared chunk manifest. It checks the payment and opening signatures, both signatures per seat and the terminal root for the 35 inference-phase blocks. The archive upload signatures, ordinary precommits and actual model computation were checked by the host ledger replay. The JavaScript check does not independently execute Qwen or attest the clock. Mainnet timing comes from replaying the public block certificates with [observe.py](observe.py) on the RPC host.
+
+From the checkout root, use the pinned source revision, the Python environment above and Node.js with the EVM dependencies installed.
+
+~~~sh
+npm ci --prefix evm --ignore-scripts
+node evm/test-qwen-tune.mjs
+python ops/qwen/tune/check_trial.py
+~~~
+
+### Measured result
+
+The [report](evidence/report.json) records zero missed slots across the 34 model uploads and 35 test blocks. Mean spacing during the inference phase was 4.99985 seconds. Work including start drift took at most 3.646 seconds per inference-phase block. Replay took 65.21 seconds and all four seats returned the same height-73 root. The independent check verified 140 Category 5 signature pairs, five signed openings and 105 signed test transfers. Separate in-memory mutations to each signature type, the generated IDs and the end of the record were rejected.
+
+The [public guard observations](evidence/guard.jsonl) span mainnet heights 62,873–62,974 during this experiment. The RPC host checked all four signature pairs for each of 102 consecutive blocks. The mean proposal interval was 5.00192 seconds, ranging from 5.00101 to 5.00901. No production model, consensus setting or sponsor balance was changed by this test. Timing success does not resolve the answer-quality issues above.
