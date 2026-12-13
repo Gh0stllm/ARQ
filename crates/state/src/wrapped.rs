@@ -92,6 +92,17 @@ impl Wrapped {
 }
 
 impl Ledger {
+    /// Enumerate both assets in this snapshot, including wrapped-only addresses.
+    pub fn public_balances(&self) -> impl Iterator<Item = (Id, u128, u128)> + '_ {
+        let mut ids = self.accounts.keys().copied().collect::<std::collections::BTreeSet<_>>();
+        if let Some(asset) = self.fast.as_ref().map(|f| &f.asset).or(self.wrapped.as_ref()) {
+            ids.extend(asset.balances.keys().copied());
+        }
+        ids.into_iter().map(|id| {
+            (id, self.account(&id).map_or(0, |a| a.balance), self.wrapped_balance(&id))
+        })
+    }
+
     pub(super) fn apply_wrapped(
         &mut self,
         e: &Envelope,
