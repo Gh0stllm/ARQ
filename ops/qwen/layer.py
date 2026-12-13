@@ -17,7 +17,7 @@ MODEL = "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
 RUNTIME = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
 SYSTEM = ("Answer briefly in one or two sentences. If unsure, say you don't know. "
           "ARQ targets one block every five seconds. ARQ EVM gas is paid in wGH0ST.")
-PARAMS = dict(n_predict=64, temperature=0, top_k=1, seed=42, repeat_penalty=1,
+PARAMS = dict(n_predict=128, temperature=0, top_k=1, seed=42, repeat_penalty=1,
               cache_prompt=False, stream=False, stop=["<|im_start|>", "<|im_end|>"])
 SEATS = range(4)
 
@@ -38,9 +38,11 @@ def prompt_for(question):
             "<|im_start|>assistant\n<think>\n\n</think>\n\n")
 
 
-def request(session, index, parent, question):
+def request(session, index, parent, question, limit=128):
+    if limit not in (64, 128):
+        raise ValueError("unsupported staging profile")
     return dict(session=session, index=index, parent=parent, prompt=prompt_for(question),
-                model_sha256=MODEL, runtime_sha256=RUNTIME, parameters=PARAMS)
+                model_sha256=MODEL, runtime_sha256=RUNTIME, parameters=dict(PARAMS, n_predict=limit))
 
 
 def claim(req, result):
