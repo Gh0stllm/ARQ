@@ -3,6 +3,7 @@ use arq_crypto::verify;
 use arq_types::{Action, Envelope, Id, Policy, ROTATE_DOMAIN, Reader, Scheme, TX_DOMAIN, hash};
 use std::collections::BTreeMap;
 #[cfg(feature = "ai-trial")]
+#[cfg_attr(feature="qwen-execution-trial",path="qwen_execution.rs")]
 pub mod ai;
 #[cfg(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial"))]
 mod ai_dot;

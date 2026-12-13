@@ -20,6 +20,7 @@ optional = true
 qwen-mainnet = ["evm-mainnet"]
 qwen-trial = []
 ai-trial = []
+qwen-execution-trial = ["ai-trial"]
 ai-fast-trial = ["ai-trial"]
 evm-mainnet = ["dep:arq-evm"]
 evm-trial = ["dep:arq-evm"]

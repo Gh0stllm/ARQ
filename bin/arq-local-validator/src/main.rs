@@ -247,6 +247,8 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
     let k = key(&dir.join("vote.arqkey"))?;
     let net = key(&dir.join("peer.arqkey"))?;
     let store = Store::open(&dir.join("db"))?;
+    #[cfg(feature = "qwen-execution-trial")]
+    arq_state::ai::set_seat(me)?;
     let mut candidate = store.load()?;
     let parent = candidate.root();
     let chain = candidate.chain();
@@ -572,6 +574,8 @@ fn main() -> Result<()> {
     if let [cmd, root, seat] = args.as_slice()
         && cmd == "audit-seat"
     {
+        #[cfg(feature = "qwen-execution-trial")]
+        arq_state::ai::set_seat(seat.parse()?)?;
         return archive::audit_seat(Path::new(root), seat.parse()?);
     }
     if let [cmd, root, height] = args.as_slice()
