@@ -1,0 +1,26 @@
+"""Build a fresh, disposable fixture. The private output contains test keys."""
+from pathlib import Path
+import os,runpy,subprocess,sys,tarfile
+if not __debug__:raise RuntimeError('assertions required')
+scripts=Path(__file__).resolve().parent
+def pack(d):
+    target='x86_64-unknown-linux-musl'
+    env=dict(os.environ,CARGO_TARGET_DIR=str(d/'target'),
+             CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER='rust-lld',
+             CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='-C target-cpu=x86-64-v3')
+    subprocess.run(['cargo','build','--locked','--offline','--release','--target',target,
+                    '-p','arq-local-validator','-p','arq-node','-p','arq-wallet',
+                    '--features','arq-local-validator/ai-trial'],cwd=d,env=env,check=True)
+    with tarfile.open(d/'ai-trial.tgz','w:gz') as out:
+        for binary in ['arq-node','arq-local-validator','arq-wallet']:
+            out.add(d/'target'/target/'release'/binary,binary)
+        for item in ['public','genesis','fixture.json','activation','sender.arqkey']+[
+                prefix+str(i) for prefix in ['val-','cat'] for i in range(4)]:
+            out.add(d/'net'/item,'net/'+item)
+        out.add(scripts/'ai-contabo.py','run.py')
+if __name__=='__main__':
+    os.umask(0o077)
+    dest=Path(sys.argv[1]).resolve()
+    dest.mkdir(mode=0o700)
+    runpy.run_path(str(scripts/'stress-category5.py'))['bench'](dest,0,export=True)
+    pack(dest)

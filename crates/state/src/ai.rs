@@ -290,3 +290,107 @@ impl Ledger {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use arq_crypto::Keys;
+    use arq_types::Transaction;
+
+    fn request(limit: u8, token: u32, fee: u64) -> Result<(Ledger, Vec<u8>)> {
+        let key = Keys::generate(Scheme::Ml)?;
+        let sender = key.policy().address();
+        let mut ledger = Ledger::genesis([1; 32], &[(sender, 20_000_000)])?;
+        ledger.accounts.get_mut(&sender).unwrap().policy = Some(key.policy());
+        ledger.height = 4;
+        let args = [BEGIN, &[limit, 1], &token.to_le_bytes()].concat();
+        let tx = Transaction {
+            chain: ledger.chain,
+            sender,
+            nonce: 0,
+            policy_version: 0,
+            expiry: 5,
+            gas_limit: fee,
+            max_fee_per_gas: 1,
+            action: Action::Call {
+                contract: hex::decode(SHA3)?.try_into().unwrap(),
+                value: 0,
+                args,
+            },
+        };
+        let auth = key.sign(&tx.signing_input()?, TX_DOMAIN)?;
+        Ok((ledger, Envelope { tx, auth }.encode()?))
+    }
+
+    #[test]
+    fn bounds_prepaid_once_and_replay() -> Result<()> {
+        for (limit, token, fee) in [
+            (0, 0, 100000),
+            (101, 1, 11210000),
+            (1, VOCAB, 210000),
+            (1, 0, 209999),
+        ] {
+            let (mut l, signed) = request(limit, token, fee)?;
+            let before = l.root();
+            assert!(l.open_ai(&signed, 5).is_err());
+            assert_eq!(l.root(), before);
+        }
+        let (mut l, signed) = request(1, 42, 210000)?;
+        assert!(l.open_ai(&signed, 6).is_err());
+        assert_eq!(l.open_ai(&signed, 5)?.1, 210000);
+        assert!(l.open_ai(&signed, 5).is_err());
+        assert_eq!(l.fees(), 210000);
+        Ok(())
+    }
+
+    #[test]
+    fn payment_failure_rolls_back_job_and_mainnet_refuses_trial() -> Result<()> {
+        let (mut l, raw) = request(1, 42, 210000)?;
+        let before = l.root();
+        let mut body = TAG.to_vec();
+        body.extend(l.chain);
+        body.extend(5u64.to_le_bytes());
+        body.extend(before);
+        body.push(0);
+        body.extend((raw.len() as u32).to_le_bytes());
+        body.extend(raw);
+        body.extend(1u32.to_le_bytes());
+        body.push(1);
+        assert!(
+            l.apply_transfer_batch(&body)
+                .unwrap_err()
+                .to_string()
+                .contains("V1 payments")
+        );
+        assert_eq!(l.root(), before);
+        assert_eq!(l.fees(), 0);
+        l.chain = hex::decode(deposit::MAINNET)?.try_into().unwrap();
+        assert_eq!(
+            l.apply_transfer_batch(&body).unwrap_err().to_string(),
+            "staging only"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn partial_tail_and_disk_resume() -> Result<()> {
+        let Ok(path) = std::env::var("ARQ_TRIAL_MODEL") else {
+            return Ok(());
+        };
+        let bytes = std::fs::read(path)?;
+        let (mut l, raw) = request(21, 464, 2410000)?;
+        let (mut job, _) = l.open_ai(&raw, 5)?;
+        let first = job.advance(&bytes)?;
+        assert_eq!(first.len(), 20 * 36);
+        let mut snapshot = vec![];
+        job.write(&mut snapshot);
+        let mut reloaded = Job::read(&mut Reader(&snapshot))?;
+        assert_eq!(reloaded.root(l.root()), job.root(l.root()));
+        assert_eq!(reloaded.advance(&bytes)?.len(), 36);
+        assert!(reloaded.finished() && reloaded.kv.is_empty());
+        let mut altered = bytes;
+        altered[1000] ^= 1;
+        assert!(job.advance(&altered).is_err());
+        Ok(())
+    }
+}
