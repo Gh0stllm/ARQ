@@ -1,0 +1,66 @@
+{
+  "assumption": "12 eligible keys, uniform draw without replacement, all winners qualify",
+  "simulated_draws": 100000,
+  "results": [
+    {
+      "entries": 1,
+      "seat_counts": [
+        66760,
+        33240,
+        0,
+        0,
+        0
+      ],
+      "at_least_two": 0.0,
+      "at_least_three": 0.0
+    },
+    {
+      "entries": 2,
+      "seat_counts": [
+        42644,
+        48341,
+        9015,
+        0,
+        0
+      ],
+      "at_least_two": 0.09090909090909091,
+      "at_least_three": 0.0
+    },
+    {
+      "entries": 3,
+      "seat_counts": [
+        25594,
+        50893,
+        21650,
+        1863,
+        0
+      ],
+      "at_least_two": 0.23636363636363636,
+      "at_least_three": 0.01818181818181818
+    },
+    {
+      "entries": 4,
+      "seat_counts": [
+        14252,
+        45481,
+        33572,
+        6493,
+        202
+      ],
+      "at_least_two": 0.4060606060606061,
+      "at_least_three": 0.06666666666666667
+    },
+    {
+      "entries": 6,
+      "seat_counts": [
+        3126,
+        24415,
+        45217,
+        24170,
+        3072
+      ],
+      "at_least_two": 0.7272727272727273,
+      "at_least_three": 0.2727272727272727
+    }
+  ]
+}

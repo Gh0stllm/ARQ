@@ -27,6 +27,9 @@ def benchmark(f):
     assert len(entries)==12
     names = sorted(entries)
     log('applicants',candidates=names)
+    # Exercise the active signer before the draw. The replay copy has no keys.
+    run(val,'hybrid-reveal',root,2,'early',reject='not reveal phase')
+    log('rejected',test='early reveal')
     f.saved(Path('before'),2)
     keys=','.join(['net/sender.arqkey']+[f'net/sender{i}.arqkey' for i in (1,2,3)])
     winners, replicas = [], {}
@@ -144,8 +147,6 @@ def benchmark(f):
     for h in range(5,31):
         if h==5:
             reject('duplicate candidate','duplicate application',bytes([3,2])+ticket(5)[2:18512]*2)
-            run(val,'hybrid-reveal',r,2,'early',reject='not reveal phase')
-            log('rejected',test='early reveal')
         if h==9:
             reject('forged commitment','verification',flip(ticket(h)))
             reject('late entrant','expected commitments',ticket(8))
