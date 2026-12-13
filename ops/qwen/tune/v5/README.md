@@ -13,3 +13,18 @@ python evaluate.py "$TOKENIZER" "$BENCH" "$NEW_IMAGE" v5/check.txt
 ~~~
 
 The intended test uses four disposable validators, separate keys and no access to mainnet signing. Training and benchmark scripts do not provide a way to activate a model.
+
+## New questions
+
+We scored the [new wording](check.txt) separately from previously seen regression topics. The manual rubric requires the requested fact, action or limitation and rejects consequential false claims even if the correct token name appears. For an unconfirmed payment the answer must disclose the model's lack of visibility and suggest a check. For a truncated address it must reject the conversion. The questions and scoring are in-house, with one reviewer. They cannot demonstrate general reliability.
+
+| Decoder and prompt | Wallet | Bridge | General | Total |
+|---|---:|---:|---:|---:|
+| [Release 2, public format](evidence/control.jsonl) | 1/4 | 2/6 | 4/6 | 7/16 |
+| [Trial 5, public format](evidence/check.jsonl) | 3/4 | 5/6 | 6/6 | 14/16 |
+| [Trial 5, regular chat](evidence/regular.jsonl) | 2/4 | 3/6 | 6/6 | 11/16 |
+| [Trial 5, regular decoder without notes](evidence/bare.jsonl) | 4/4 | 5/6 | 6/6 | 15/16 |
+
+Both public-format runs used portable decoding on the same local machine. For the two regular rows take only records with source v5/check.txt. These runs used local llama.cpp and did not publish any questions. The [regular harness](regular.py) includes 12 earlier diagnostics. The control without notes also omits other system instructions. Its differences cannot be attributed to one individual note.
+
+All three new direction questions in the portable run received a description of both directions. One answer failed to identify the EVM gas asset clearly. Another gave an incorrect native address length. Regular chat sometimes lost the direction distinction and failed to reject sharing a recovery code. This candidate must stay in staging.
