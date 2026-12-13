@@ -1,0 +1,49 @@
+{
+  "v2/holdout": {
+    "w_guard": "Describes EVM account signatures in place of the Guard policy.",
+    "w_owner": "Does not distinguish the receiving smart wallet from its owner.",
+    "w_length": "Repeats the EVM length and omits the native length.",
+    "w_backup": "Invents a vault and fails to keep backup and recovery code separate.",
+    "b_reversal": "Gives the return route for a deposit.",
+    "b_pending": "Describes confirmations without explaining that this transfer cannot be verified from the message.",
+    "g_geo": "Introduces GH0ST into a geography answer.",
+    "g_space": "Correct planet followed by incorrect measurements.",
+    "g_author": "Discusses the sponsor instead of George Orwell.",
+    "g_chem": "Gives ARQ instead of Ag.",
+    "g_add": "Gives 60 instead of 62.",
+    "g_subtract": "Gives 30 instead of 32."
+  },
+  "v3/holdout": {
+    "w_length": "Explains EVM decimals and signatures instead of address conversion.",
+    "b_both": "Explains only the return leg.",
+    "b_reversal": "Gives the return route for a deposit.",
+    "g_satellite": "Identifies Earth as its own natural satellite.",
+    "g_time": "Gives one hour rather than the requested two.",
+    "g_add": "Gives 61 instead of 62.",
+    "g_subtract": "Reverses the operands and gives an incorrect result."
+  },
+  "v4/holdout": {
+    "b_in": "Reverses the requested direction and gives the return route.",
+    "b_reversal": "Gives the return route when asked if original GH0ST is burned on deposit.",
+    "b_rhgas": "Omits ETH and confuses gas with network.",
+    "b_evmgas": "Gives passkey advice and omits wGH0ST.",
+    "g_time": "Gives 60 minutes for one hour when asked about two hours."
+  },
+  "v2/unseen": {
+    "w_native": "Invents an address suffix reserved for gas.",
+    "w_confirm": "Does not say the shortened recipient is insufficient or require all 32 bytes.",
+    "w_signers": "Discusses the mining trial.",
+    "b_from": "Says the original GH0ST is still locked after redemption.",
+    "b_alias": "Does not identify the receiving smart account.",
+    "g_literature": "Discusses GH0ST instead of Tolkien.",
+    "g_planet": "Injects the GH0ST ecosystem into an unrelated question.",
+    "g_chem": "Confuses the elemental symbol with a molecular formula.",
+    "g_math": "Gives 614 instead of 66.",
+    "g_unit": "Does not give 1000 grams.",
+    "g_animal": "Adds an invented claim about ARQ legs."
+  },
+  "v4/unseen": {
+    "w_native": "Correctly rejects truncation, then adds an irrelevant claim about a payment hash.",
+    "b_from": "Conflates native ARQ transfers with the bridge burn."
+  }
+}

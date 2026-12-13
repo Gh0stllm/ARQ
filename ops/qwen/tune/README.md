@@ -78,3 +78,7 @@ python ops/qwen/tune/check_trial.py
 The [report](evidence/report.json) records zero missed slots across the 34 model uploads and 35 test blocks. Mean spacing during the inference phase was 4.99985 seconds. Work including start drift took at most 3.646 seconds per inference-phase block. Replay took 65.21 seconds and all four seats returned the same height-73 root. The independent check verified 140 Category 5 signature pairs, five signed openings and 105 signed test transfers. Separate in-memory mutations to each signature type, the generated IDs and the end of the record were rejected.
 
 The [public guard observations](evidence/guard.jsonl) span mainnet heights 62,873–62,974 during this experiment. The RPC host checked all four signature pairs for each of 102 consecutive blocks. The mean proposal interval was 5.00192 seconds, ranging from 5.00101 to 5.00901. No production model, consensus setting or sponsor balance was changed by this test. Timing success does not resolve the answer-quality issues above.
+
+## Further training on disposable networks
+
+[Trial 3](v3/) and [trial 4](v4/) start from the same original image. The [side-by-side review](v4/review.json) flags errors even when the right token names appear in the answer. Neither candidate replaces release 2. In particular, bridge answers can reverse the transfer direction. Never use generated text alone to choose a recipient or approve a transaction.
