@@ -25,17 +25,23 @@ def tokens(question):
         return result
     finally:c.close()
 
-def main():
+def main(initial_budget=32):
+    assert initial_budget in (24,32)
     trial=Trial()
     assert trial.tip['parts']=='34' and trial.tip['active']=='false'
-    log('start',height=int(trial.tip['height']),chain=chain,model=MODEL)
+    log('start',budget=initial_budget,height=int(trial.tip['height']),chain=chain,model=MODEL)
     with workers():
         prompts=[tokens(q) for q in QUESTIONS]
         log('workload',lengths=list(map(len,prompts)),prompts=prompts)
-        budget=32
+        budget=initial_budget
         # Charge prompt positions against the opening slot. Leave time for four signatures.
         for i,prompt in enumerate(prompts):
-            first=max(1,budget-len(prompt))
+            # Do not open a new job that exceeds the reduced slot budget.
+            if len(prompt)>=budget:
+                log('deferred',index=i,budget=budget)
+                trial.measure('payments')
+                continue
+            first=budget-len(prompt)
             limit=first+6*budget
             remaining=limit
             while remaining:

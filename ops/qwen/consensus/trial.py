@@ -108,4 +108,7 @@ if __name__=='__main__':
     elif sys.argv[1]=='endurance':
         import endurance
         endurance.main()
+    elif sys.argv[1]=='confirm':
+        import endurance
+        endurance.main(24)
     else:raise ValueError('unknown mode')

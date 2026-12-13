@@ -6,7 +6,7 @@ case "$id" in ''|*[!a-z0-9]*) exit 2;; esac
 test "${#id}" -le 14
 case "$mode" in
   upload) check='test ! -e net';;
-  stress|endurance) check='test -d net';;
+  stress|endurance|confirm) check='test -d net';;
   *) exit 2;;
 esac
 name=arq-qexec-$id
