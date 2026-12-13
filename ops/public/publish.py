@@ -271,7 +271,8 @@ def refresh():
                 out.mkdir(exist_ok=True)
                 step=dict(info_q,height=height,body_id=row["body_id"],root=row["root"])
                 if info_q["kind"]=="archive":
-                    put(out/f"part-{info_q['part']}.json",json.dumps(step).encode())
+                    prefix="v2-" if info_q.get("revision")==2 else ""
+                    put(out/f"{prefix}part-{info_q['part']}.json",json.dumps(step).encode())
                 else:
                     put(out/(info_q["request"]+'-'+str(info_q['cursor'])+'.json'),json.dumps(step).encode())
                 put(out/"latest.json",json.dumps(step).encode())

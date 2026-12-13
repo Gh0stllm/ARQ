@@ -3,7 +3,7 @@ from pathlib import Path
 import sys, hashlib, json, os, struct, subprocess
 sys.path.insert(0,'/opt/arq-public')
 from proof_archive import unpack, read_cert
-from qwen_execution import SIZE,WIDTH,MODEL,split
+from qwen_execution import SIZE,WIDTH,MODEL,TUNED,split
 
 ROOT=Path('/opt/arq-q20')
 VIEW=Path('/var/lib/arq-public/view')
@@ -28,19 +28,24 @@ def verify(h):
                    input=expected+b''.join(votes[i] for i in range(4)),check=True,timeout=5)
     return row,body
 
-def restore():
-    manifest=(ROOT/'qwen_chunks.txt').read_text().splitlines()
+def restore(tuned=False):
+    dest=Path('/opt/arq-q20-v2') if tuned else ROOT
+    target=TUNED if tuned else MODEL
+    manifest=(dest/('qwen_tuned_chunks.txt' if tuned else 'qwen_chunks.txt')).read_text().splitlines()
     if len(manifest)!=34:raise ValueError('manifest size')
-    path=ROOT/'archive.gguf.next'
+    path=dest/'archive.gguf.next'
     prev=0
     with path.open('xb') as output:
         for part,digest in enumerate(manifest):
-            record=read(f'inference/part-{part}.json')
+            replacement=tuned and 22<=part<=32
+            prefix='v2-' if replacement else ''
+            record=read(f'inference/{prefix}part-{part}.json')
             h=record['height']
+            if tuned and part==33:prev=0  # inherited base tail predates the replacement range
             if h<=prev or h>read('head.json')['height']:raise ValueError('order')
             row,data=verify(h)
             _,info=split(data,CHAIN,h,{})
-            if (info!=row['qwen_execution'] or info['part']!=part or info['sha3']!=digest
+            if (info['model']!=(TUNED if replacement else MODEL) or info!=row['qwen_execution'] or info['part']!=part or info['sha3']!=digest
                 or info['kind']!='archive' or record['body_id']!=hashlib.sha3_256(data).hexdigest()):
                 raise ValueError('wrong signed image')
             output.write(memoryview(data)[89:89+info['size']])
@@ -49,9 +54,9 @@ def restore():
         output.flush()
         os.fsync(output.fileno())
     with path.open('rb') as f:
-        if path.stat().st_size!=SIZE or hashlib.file_digest(f,'sha256').hexdigest()!=MODEL:
+        if path.stat().st_size!=SIZE or hashlib.file_digest(f,'sha256').hexdigest()!=target:
             raise ValueError('model digest mismatch')
     path.chmod(0o444)
-    path.replace(ROOT/'archive.gguf')
-    print('verified',MODEL,SIZE,flush=True)
-if __name__=='__main__':restore()
+    path.replace(dest/'archive.gguf')
+    print('verified',target,SIZE,flush=True)
+if __name__=='__main__':restore(sys.argv[1:]==['--tuned'])

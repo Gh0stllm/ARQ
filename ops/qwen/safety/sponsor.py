@@ -7,7 +7,7 @@ import struct
 
 CAP=1_000*10**9
 WINDOW=86_400
-MODEL=bytes.fromhex('b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897')
+MODEL=bytes.fromhex('b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea')
 CONSENT='publish-this-prompt-and-output-v1'
 
 def public_call(tokens,consent,limit=120):

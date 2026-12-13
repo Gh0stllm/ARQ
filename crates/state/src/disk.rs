@@ -262,7 +262,7 @@ fn qwen_snapshot_binds_evm_and_progress() -> Result<()> {
     let previous = hash(&[b"ARQ_EVM_STATE_V1", &native, &l.evm]);
     assert_eq!(l.root(), previous);
     l.ai = Some(ai::Job::Run {
-        request: [33; 32], limit: 20, prompt: vec![42], generated: vec![10],
+        tuned: false, request: [33; 32], limit: 20, prompt: vec![42], generated: vec![10],
     });
     let root = l.root();
     assert_ne!(root, previous);

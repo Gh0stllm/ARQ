@@ -107,7 +107,7 @@ def application(environ, start_response):
         if path=="/evm/rpc" and method=="POST":
             import evm_rpc
             return _json(start_response,200,evm_rpc.respond(environ,VIEW,_submit_tx))
-        m=re.fullmatch(r"/v1/inference/(latest|part-[0-9]{1,2}|[0-9a-f]{64}-[0-9]{1,3})",path)
+        m=re.fullmatch(r"/v1/inference/(latest|(?:v2-)?part-[0-9]{1,2}|[0-9a-f]{64}-[0-9]{1,3})",path)
         if m and method=="GET":
             try:
                 step=_read_view("inference/"+m.group(1)+".json")

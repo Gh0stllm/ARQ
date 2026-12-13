@@ -5,10 +5,11 @@ import socket
 import struct
 import time
 
-def decode(directory, seat, prefix, count):
+def decode(directory, seat, prefix, count, *, tuned=False):
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as c:
         c.settimeout(60)
-        c.connect(str(Path(directory)/f'seat-{seat}'))
+        socket_name = f'tuned-{seat}' if tuned else f'seat-{seat}'
+        c.connect(str(Path(directory)/socket_name))
         c.sendall(bytes([count])+struct.pack('<%dI'%len(prefix),*prefix))
         c.shutdown(socket.SHUT_WR)
         out=bytearray()

@@ -2,7 +2,7 @@
 import hashlib, json, os, struct, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from gate import Gate
+from gate import Gate,decode
 
 ROOT=Path('/var/lib/arq-chain')
 BIN=Path('/opt/arq-chain/bin/arq-local-validator')
@@ -14,6 +14,8 @@ GUARD=Path('/run/arq-qwen-guard/health.json')
 CHAIN='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 SPONSOR='4c00029774a2205b4a37dabcd6ab9c54f4542a1692df284e3f63214b479dbcef'
 WIDTH=33554432
+V2=Path('/opt/arq-q20-v2')
+TUNED='b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea'
 gate=None
 
 def blob(raw):return struct.pack('<I',len(raw))+raw
@@ -42,15 +44,26 @@ def prepare(payments,tip):
         if hashlib.sha3_256(data).hexdigest()!=(CONFIG/'qwen_chunks.txt').read_text().splitlines()[part]:
             raise ValueError('wrong model image')
         return header+bytes([2,part])+data+blob(payments),None
-    if not (CONFIG/'execute').is_file():return None
+    updated=int(state.get('updated',0))
+    if updated<11 and (V2/'upgrade').is_file() and state.get('active')!='true':
+        if (ROOT.parent/'arq-qwen-sponsor/pending').exists():return None
+        index=22+updated
+        with (V2/'candidate.gguf').open('rb') as f:
+            f.seek(WIDTH*index)
+            data=f.read(WIDTH)
+        if hashlib.sha3_256(data).hexdigest()!=(V2/'qwen_tuned_chunks.txt').read_text().splitlines()[index]:
+            raise ValueError('wrong tuned chunk')
+        return header+bytes([2,34+updated])+data+blob(payments),None
+    if updated not in (0,11) or not (CONFIG/'execute').is_file():return None
     return job(header,state,payments)
 
 def job(header,state,payments):
     global gate
+    tuned=state.get('updated')=='11'
     if state.get('active')=='true':
         prompt=list(map(int,state['prompt'].split(',')))
         prior=list(map(int,state['tokens'].split(',')))
-        op=bytes([1])+bytes.fromhex(state['request'])+bytes([len(prior)])
+        op=bytes([5 if tuned else 1])+bytes.fromhex(state['request'])+bytes([len(prior)])
         n=min(20,int(state['limit'])-len(prior))
     else:
         path=Path('/var/lib/arq-qwen-sponsor/pending')
@@ -58,11 +71,15 @@ def job(header,state,payments):
         call=path.read_bytes()
         if (not 3480<=len(call)<=3900 or call[34:66].hex()!=SPONSOR or call[167:182]!=b'ARQ_QWEN_OPEN_1'
             or hashlib.sha3_256(call).hexdigest()==state.get('request')):return None
+        if (call[115:147].hex()==TUNED)!=tuned:return None
         prompt=list(struct.unpack_from('<%dI'%call[183],call,184))
         prior=[]
         op=bytes([0])+blob(call)
         n=min(20,call[182])
-    if gate is None:gate=Gate(RUNTIME)
+    if gate is None or gate.tuned!=tuned:
+        if gate is not None:gate.close()
+        gate=Gate(RUNTIME,lambda d,i,ids,n:decode(d,i,ids,n,tuned=tuned))
+        gate.tuned=tuned
     gate.prepare(prompt+prior,n)
     tokens,status=gate.select(prompt+prior,n,time.monotonic()+.03)
     if status!='ready':return None

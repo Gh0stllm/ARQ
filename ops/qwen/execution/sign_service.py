@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,hashlib,subprocess,socketserver,re,time,tempfile,shutil,sqlite3
 from sponsor import Budget,public_call
-from restore import CHAIN,VIEW,MODEL,verify
+from restore import CHAIN,VIEW,TUNED as MODEL,verify
 from qwen_execution import split
 
 HOME=Path('/var/lib/arq-qwen-sponsor')
@@ -48,7 +48,7 @@ def update():
     # Check body identity, seat signatures, output lengths, call digest and cursor.
     output=b''.join(t.to_bytes(4,'little') for t in info['tokens'])
     _,decoded=split(body,CHAIN,h,dict(output=output.hex()))
-    if (decoded!=info or info['request']!=request or info['cursor']!=cursor or info['count']!=20
+    if (info['model']!=MODEL or decoded!=info or info['request']!=request or info['cursor']!=cursor or info['count']!=20
         or hashlib.sha3_256(body).hexdigest()!=index['body_id'] or (cursor==0)!=(info['kind']=='open')):
         raise ValueError('unexpected execution step')
     if not cursor:
@@ -89,14 +89,14 @@ def answer(req):
     tokens=req['tokens']
     args,fee=public_call(tokens,req['consent'])
     if (not (Path('/opt/arq-q20/execute')).is_file()
-        or not all(Path(f'/run/arq-q20/seat-{i}').is_socket() for i in range(4))):
+        or not all(Path(f'/run/arq-q20/tuned-{i}').is_socket() for i in range(4))):
         return 503,dict(state='paused')
     with tempfile.TemporaryDirectory(dir=HOME) as d:
         shutil.copyfile(VIEW/'snapshot',Path(d)/'snapshot')
         fields=lambda text:dict(t.split('=',1) for t in text.split() if '=' in t)
         acct=fields(cmd('arq-node','account',d,ADDRESS))
         tip=fields(cmd('arq-local-validator','ai-view',d))
-        if (tip.get('active')=='true' or tip['parts']!='34' or int(acct['balance'])<fee
+        if (tip.get('updated')!='11' or tip.get('active')=='true' or tip['parts']!='34' or int(acct['balance'])<fee
             or acct['policy']!='Some(Ml)' or cmd('arq-wallet','address',KEY)!=ADDRESS):
             return 503,dict(state='paused')
         budget.reserve(bytes.fromhex(key),tokens,req['consent'])

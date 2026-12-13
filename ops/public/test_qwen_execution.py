@@ -8,6 +8,20 @@ import qwen_execution as q
 
 def blob(b):return struct.pack('<I',len(b))+b
 class Projection(unittest.TestCase):
+    def test_transition(self):
+        def step(h, op):
+            data=q.TAG+bytes.fromhex(p.CHAIN)+struct.pack('<Q',h)+bytes(32)+op+blob(b'ARQ_TRANSFER_BATCH_V1')
+            return q.split(data,p.CHAIN,h,dict(output='00'*80))[1]
+        for index in (34,44):
+            with patch.object(q,'WIDTH',128):
+                item=step(63044,bytes([2,index])+bytes(128))
+                self.assertEqual((item['model'],item['part'],item['revision']),(q.TUNED,index-12,2))
+        for op in [bytes([2,34]),bytes([5])+bytes(32)+bytes([20,20])]:
+            with self.assertRaises(ValueError):step(63043,op)
+        self.assertEqual(step(63044,bytes([5])+bytes(32)+bytes([20,20]))['model'],q.TUNED)
+        self.assertEqual(step(63044,bytes([1])+bytes(32)+bytes([20,20]))['model'],q.MODEL)
+        with self.assertRaises(ValueError):step(63044,bytes([2,45]))
+
     def test_records(self):
         c=bytes.fromhex(p.CHAIN)
         h=62060
