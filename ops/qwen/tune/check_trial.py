@@ -20,7 +20,7 @@ def timing(rows):
 
 
 def check(revision='v2'):
-    if revision not in ('v2','v3','v4'):
+    if revision not in ('v2','v3','v4','v5'):
         raise ValueError(revision)
     folder = HERE if revision=='v2' else HERE/revision
     E = folder/'evidence'

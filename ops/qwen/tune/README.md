@@ -82,3 +82,5 @@ The [public guard observations](evidence/guard.jsonl) span mainnet heights 62,87
 ## Further training on disposable networks
 
 [Trial 3](v3/) and [trial 4](v4/) start from the same original image. The [side-by-side review](v4/review.json) flags errors even when the right token names appear in the answer. Neither candidate replaces release 2. In particular, bridge answers can reverse the transfer direction. Never use generated text alone to choose a recipient or approve a transaction.
+
+[Trial 5](v5/) teaches both legs of the bridge together. It improves the portable results on a small set of new questions. Remaining gas, address and signing errors block promotion. The [first attempt](v5/stopped/) is included alongside the clean-ledger rerun.
