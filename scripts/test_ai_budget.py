@@ -33,6 +33,9 @@ class BudgetTests(unittest.TestCase):
         with ThreadPoolExecutor(12) as pool:
             self.assertEqual(sum(pool.map(attempt,range(48))),1)
         with self.assertRaises(ValueError):Budget(self.path).reserve('new',[0],1)
+    def test_fast_quote(self):
+        self.assertEqual(quote(self.prompt,200,fast=True),22980000)
+        with self.assertRaises(ValueError):quote(self.prompt,201,fast=True)
     def test_bad_request(self):
         for prompt,limit in [([],2),([50257],1),([-1],1),([True],1),([0],101),([1]*13,3)]:
             with self.assertRaises(ValueError):self.b.reserve('bad',prompt,limit)

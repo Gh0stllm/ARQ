@@ -60,11 +60,16 @@ impl<'a> Net<'a> {
             .collect()
     }
     pub(super) fn linear(&self, x: &[i64], n: usize) -> Vec<i64> {
+        #[cfg(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial"))]
+        let packed = crate::ai_dot::Packed::new(x);
         let offset = if n == 0 { 4 } else { 8 };
         self.t[n]
             .chunks_exact(x.len() + offset)
             .map(|row| {
                 let bias = if n == 0 { 0 } else { word(row) };
+                #[cfg(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial"))]
+                let dot = packed.dot(&row[offset..]);
+                #[cfg(not(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial")))]
                 let dot = row[offset..]
                     .iter()
                     .zip(x)

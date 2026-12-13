@@ -48,6 +48,9 @@ if sys.argv[1]=='console':
     from ai_session import serve
     serve(root,meta,model,run,fields,db,commit,blob,sha,log)
     sys.exit()
+fast = Path('fast-mode').exists()
+chunk = 100 if fast else 20
+domain = b'H1' if fast else b'V1'
 nonce=4
 def sign(h,gas,*args):
     global nonce
@@ -56,7 +59,7 @@ def sign(h,gas,*args):
     nonce+=1
     return p.read_bytes()
 def prefix(h,parent):
-    return b'ARQ_AI_STEP_V1'+bytes.fromhex(chain)+struct.pack('<Q',h)+bytes.fromhex(parent)
+    return b'ARQ_AI_STEP_'+domain+bytes.fromhex(chain)+struct.pack('<Q',h)+bytes.fromhex(parent)
 def negative(label,raw):
     Path('invalid').write_bytes(raw)
     err=run(val,'preview-batch',db(0),'invalid',fail=True)
@@ -76,9 +79,9 @@ sent=0
 times=[]
 for j in range(jobs):
     prompt=cases[j%len(cases)]
-    limit=100
+    limit=200 if fast else 100
     done=[]
-    for cursor in range(0,limit,20):
+    for cursor in range(0,limit,chunk):
         h+=1
         if h==5:epoch=clock()
         target=epoch+(h-5)*5
@@ -86,7 +89,7 @@ for j in range(jobs):
         start=clock()
         pre=prefix(h,parent)
         if cursor==0:
-            args=b'ARQ_AI_OPEN_V1'+bytes([limit,len(prompt)])+struct.pack('<%dI'%len(prompt),*prompt)
+            args=b'ARQ_AI_OPEN_'+domain+bytes([limit,len(prompt)])+struct.pack('<%dI'%len(prompt),*prompt)
             req=sign(h,100000+80000*(len(prompt)-1)+110000*limit,'call',model,0,args.hex())
             request=sha(req)
             op=b'\0'+blob(req)
@@ -117,7 +120,7 @@ for j in range(jobs):
         view=fields(run(val,'ai-view',db(0)))
         assert view['root']==parent and view['request']==request and int(view['height'])==h
         ids=list(map(int,view['tokens'].split(',')))
-        assert ids[:cursor]==done and len(ids)==cursor+20
+        assert ids[:cursor]==done and len(ids)==cursor+chunk
         assert (view['active']=='true')==(len(ids)<limit)
         assert int(view['kv_bytes'])==(0 if len(ids)==limit else 147456*(len(ids)+len(prompt)-1))
         if h==5: assert ids[:4]==[262,3139,286,262]
@@ -132,7 +135,7 @@ for j in range(jobs):
         if end-target>12:raise RuntimeError('safety stop behind schedule')
         if h==6:recovery_root=parent
 time.sleep(max(0,epoch+len(times)*5-clock()))
-log('cadence',elapsed=clock()-epoch,slots=len(times),tokens=len(times)*20,transfers=sent)
+log('cadence',elapsed=clock()-epoch,slots=len(times),tokens=len(times)*chunk,transfers=sent)
 for i in range(4):
     assert int(fields(run('arq-node','account',db(i),meta['receiver']))['balance'])==sent+3
     assert int(fields(run('arq-node','account',db(i),meta['sender']))['nonce'])==nonce

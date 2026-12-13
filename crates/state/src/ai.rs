@@ -6,14 +6,29 @@ use std::{io::Read, sync::Arc};
 #[allow(dead_code)]
 mod model;
 
+#[cfg(not(feature = "ai-fast-trial"))]
 pub const TAG: &[u8] = b"ARQ_AI_STEP_V1";
+#[cfg(feature = "ai-fast-trial")]
+pub const TAG: &[u8] = b"ARQ_AI_STEP_H1";
+#[cfg(not(feature = "ai-fast-trial"))]
 pub(crate) const STATE: &[u8] = b"ARQ_AI_STATE_V1";
+#[cfg(feature = "ai-fast-trial")]
+pub(crate) const STATE: &[u8] = b"ARQ_AI_STATE_H1";
+#[cfg(not(feature = "ai-fast-trial"))]
 const BEGIN: &[u8] = b"ARQ_AI_OPEN_V1";
+#[cfg(feature = "ai-fast-trial")]
+const BEGIN: &[u8] = b"ARQ_AI_OPEN_H1";
 const SHA3: &str = "2265cc7a0f4566ea9eed2abe419fbb594c757515a73c88eab582b7081478d4e1";
 const MODEL: usize = 127716426;
+#[cfg(not(feature = "ai-fast-trial"))]
 const CHUNK: usize = 20;
+#[cfg(feature = "ai-fast-trial")]
+const CHUNK: usize = 100;
 const PROMPT: usize = 12;
+#[cfg(not(feature = "ai-fast-trial"))]
 const OUTPUT: usize = 100;
+#[cfg(feature = "ai-fast-trial")]
+const OUTPUT: usize = 200;
 const STRIDE: usize = 12 * 2 * 768 * 8;
 const VOCAB: u32 = 50257;
 
@@ -326,7 +341,7 @@ mod tests {
     fn bounds_prepaid_once_and_replay() -> Result<()> {
         for (limit, token, fee) in [
             (0, 0, 100000),
-            (101, 1, 11210000),
+            (201, 1, 22210000),
             (1, VOCAB, 210000),
             (1, 0, 209999),
         ] {
@@ -378,10 +393,10 @@ mod tests {
             return Ok(());
         };
         let bytes = std::fs::read(path)?;
-        let (mut l, raw) = request(21, 464, 2410000)?;
+        let (mut l, raw) = request((CHUNK + 1) as u8, 464, 100000 + 110000 * (CHUNK as u64 + 1))?;
         let (mut job, _) = l.open_ai(&raw, 5)?;
         let first = job.advance(&bytes)?;
-        assert_eq!(first.len(), 20 * 36);
+        assert_eq!(first.len(), CHUNK * 36);
         let mut snapshot = vec![];
         job.write(&mut snapshot);
         let mut reloaded = Job::read(&mut Reader(&snapshot))?;

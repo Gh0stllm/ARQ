@@ -4,6 +4,8 @@ use arq_types::{Action, Envelope, Id, Policy, ROTATE_DOMAIN, Reader, Scheme, TX_
 use std::collections::BTreeMap;
 #[cfg(feature = "ai-trial")]
 pub mod ai;
+#[cfg(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial"))]
+mod ai_dot;
 mod contracts;
 mod wrapped;
 #[cfg(feature="evm-mainnet")]

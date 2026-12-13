@@ -15,7 +15,7 @@ The measurement includes signed requests and 1–3 signed transfers, fresh proce
 
 The four processes shared a single 12-vCPU Contabo host. The trial used private networking, disposable keys, a 700% CPU quota and a 3 GiB memory ceiling. These are short, single-host measurements. The peak is the maximum for a child process, not combined memory. No public RPC, mainnet keys, real fees or production validator changes were involved.
 
-## Execution
+## Execution in the original 20-token profile
 
 The trial feature refuses mainnet. Each validator reads the pinned 127,716,426-byte image reconstructed from the [certified mainnet archive](../contracts/gpt2-archive/README.md) and checks its SHA3-256 before every slice. The test chain pins this image as a network parameter. It does not repeat the 2,323 original upload transactions. The validator computes all transformer passes. Only token IDs are needed at the client.
 
@@ -57,3 +57,15 @@ python3 scripts/ai-console.py /private/tmp/arq-ai-console/ai-trial.tgz ssh stagi
 ```
 
 Open the printed loopback address on the operator machine. The test unit lasts up to 20 minutes. It starts a new block on demand and schedules further slices five seconds apart. This console and the continuously paced benchmark are separate disposable networks. Never reuse a fixture to sign a competing history.
+
+## Accelerated profile · 100 tokens per block
+
+A new disposable chain used the opt-in `ai-fast-trial` feature. Its step, state and signed request tags end in H1 so the two profiles cannot be mixed. The validator processes up to 100 token positions per block, and up to 200 outputs per job, preserving 12 input tokens as the upper bound. The 20-token profile is still available. Both refuse the production chain ID.
+
+The [accelerated Contabo log](contabo-ai-100-2026-12-13.jsonl) contains the 12 scheduled blocks and a separate four-seat replay. Six sequential 200-token jobs covered three prompts twice. Each slot included a signed payment batch of one to three transfers, totalling 24 payments. All 12 met the five-second deadline with four dual signatures. Median preparation through commit was 3.928 s, maximum 4.418 s. Peak child RSS was 212,916 KiB. The four full-history audits agreed after 19.412 s. A separate recovery process accepted the original certified checkpoint and rejected mutations of either signature.
+
+The sustained rate over this 60.00014 s trial was 20 tokens/s rounded, across the whole chain. It delivered groups of 100 after consensus. The short trial does not measure sustained public load or many simultaneous users. A second network ran a [sponsored browser request](contabo-ai-sponsored100-2026-12-13.jsonl) for 200 outputs. The browser measured 10.419 seconds from clicking Send to receiving the complete response over the SSH test transport, about 19.2 tokens/s. The two reported step times were 3.899 s and 4.289 s. The fee was 0.022340 test ARQ once. No Wasm model runtime or model weights were requested by the browser.
+
+On AVX2 hosts we pack activations into signed 16-bit lanes, multiply widened signed bytes and restore sparse overflow residuals exactly in 64-bit arithmetic. The 1,024 boundary and random vector checks compared this with scalar integer multiplication. The 1,200 benchmark outputs and all 200 browser outputs agreed with uninterrupted integer reference token IDs and cumulative score digests. Fixed-length greedy decoding can repeat text. Accuracy and generation quality are separate from throughput.
+
+Use the same reproduction commands as above with `--fast` on the build command. Run the benchmark with `ARQ_AI_JOBS=6`. For a separate operator console use a fresh fixture with `--fast --console`. The maximum 200-token job costs 0.02298 test ARQ with 12 prompt tokens. The same 100 ARQ rolling budget applies.

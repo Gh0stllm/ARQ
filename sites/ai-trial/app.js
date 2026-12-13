@@ -3,6 +3,14 @@ import {field} from './field.js';
 const $=id=>document.getElementById(id);
 const pulse=field($('neural'),$('still'));
 const codec=tokenizer(await (await fetch('/tokenizer.json')).json());
+const {chunk,chain}=await (await fetch('/profile')).json();
+if(chunk===100){
+  $('limit').add(new Option('120',120));
+  $('limit').add(new Option('200',200));
+  $('limit').value='100';
+}
+$('block').textContent=chunk+' tokens / block';
+$('block').title=chain;
 let busy=false;
 function update(){
   const prompt=codec.encode($('prompt').value),count=Number($('limit').value);
@@ -41,7 +49,7 @@ $('composer').onsubmit=async e=>{
           complete=true;break;
         }
         if(d.event!=='slot'||d.dual_votes!==4||(job&&job!==d.job)||d.offset!==output.length||
-            d.ids.length!==Math.min(20,count-output.length))throw Error('Unexpected receipt');
+            d.ids.length!==Math.min(chunk,count-output.length))throw Error('Unexpected receipt');
         job=d.job;output.push(...d.ids);pulse();
         $('job').textContent='Request '+job;
         $('phase').textContent='Confirmed on staging';$('block').textContent='#'+d.height;

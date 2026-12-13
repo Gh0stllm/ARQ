@@ -23,6 +23,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
     def do_GET(self):
+        if self.headers.get('Host')==host and self.path=='/profile':
+            self.ok('application/json')
+            self.wfile.write(json.dumps(dict(chunk=ready['chunk'],chain=ready['chain'])).encode())
+            return
         if self.headers.get('Host')!=host or self.path not in allowed:
             self.send_error(404);return
         f=base/allowed[self.path]
@@ -36,7 +40,7 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length',0))
             if not 1<=size<=1024:raise ValueError()
             data=json.loads(self.rfile.read(size))
-            quote(data['prompt'],data['count'])
+            quote(data['prompt'],data['count'],fast=ready['chunk']==100)
             identifier=data['request']
             if type(identifier)!=str or len(identifier)!=32 or len(bytes.fromhex(identifier))!=16:raise ValueError()
             req=dict(prompt=data['prompt'],count=data['count'],request=identifier)
