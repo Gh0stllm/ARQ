@@ -1,5 +1,6 @@
 from proof_archive import proof_part
 import shutil
+import sqlite3
 import json, os, re, socket, struct, subprocess, tempfile, threading
 from pathlib import Path
 
@@ -32,6 +33,23 @@ def _read_view(rel):
         raise PermissionError
     with open(p) as f:
         return json.load(f)
+
+def _transaction(tid):
+    try:
+        return _read_view(f"tx/{tid}.json")
+    except FileNotFoundError:
+        path = VIEW/"batches.sqlite"
+        if not path.is_file():
+            raise
+        db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)
+        try:
+            row = db.execute("SELECT entry FROM transfers WHERE id=?",(bytes.fromhex(tid),)).fetchone()
+            if row is None:
+                raise FileNotFoundError()
+            return json.loads(row[0])
+        finally:
+            db.close()
+
 
 def _account(address):
     head = _head()
@@ -75,7 +93,7 @@ def _submit_tx(data):
     s.sendall(struct.pack("!I", len(data)) + data)
     s.shutdown(socket.SHUT_WR)
     buf = b""
-    while len(buf) < 8192:
+    while len(buf) < 524288:
         chunk = s.recv(4096)
         if not chunk: break
         buf += chunk
@@ -86,6 +104,9 @@ def application(environ, start_response):
     method = environ.get("REQUEST_METHOD","")
     path   = environ.get("PATH_INFO","")
     try:
+        if path=="/evm/rpc" and method=="POST":
+            import evm_rpc
+            return _json(start_response,200,evm_rpc.respond(environ,VIEW,_submit_tx))
         # GET /v1/status
         if path == "/v1/status" and method == "GET":
             return _json(start_response, 200, _head())
@@ -103,7 +124,10 @@ def application(environ, start_response):
             blocks = []
             for h in range(start, max(start-limit, 0), -1):
                 if h < 1: break
-                blocks.append(_read_view(f"blocks/{h}.json"))
+                try:
+                    blocks.append(_read_view(f"blocks/{h}.summary"))
+                except FileNotFoundError:
+                    blocks.append(_read_view(f"blocks/{h}.json"))
             return _json(start_response, 200, {"blocks": blocks, "height": top})
 
         # GET /v1/blocks/<N>
@@ -120,7 +144,7 @@ def application(environ, start_response):
         if m and method == "GET":
             tid  = m.group(1)
             head = _head()
-            data = _read_view(f"tx/{tid}.json")
+            data = _transaction(tid)
             if int(data.get("height", int(head["height"])+1)) > int(head["height"]):
                 return _err(start_response, 404, "not found")
             return _json(start_response, 200, data)
@@ -136,7 +160,12 @@ def application(environ, start_response):
                 tid = info["tx"] or info["body_id"]
             else:
                 tid, name = proof.groups()
-                info = _read_view(f"tx/{tid}.json")
+                info = _transaction(tid)
+                if "batch_id" in info:
+                    block = _read_view(f'blocks/{int(info["height"])}.json')
+                    if block.get("body_id") != info["batch_id"] or block["transactions"][info["index"]]["tx"] != tid:
+                        return _err(start_response,503,"Batch mismatch")
+                    info = block
                 if info["height"] < 4 or info["height"] > _head()["height"]:
                     return _err(start_response, 404, "Proof unavailable")
             body = proof_part(VIEW, info, name)

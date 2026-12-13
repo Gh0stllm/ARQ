@@ -170,8 +170,7 @@ pub fn execute(
     }
     view.accounts
         .retain(|_, a| a.nonce != 0 || a.code != "0x" || !a.slots.is_empty());
-    let state = serde_json::to_vec(&view)?;
-    ensure!(state.len() <= 8_000_000, "EVM state limit");
+
     let deployed = match &result {
         ExecutionResult::Success { output, .. } => output.address().map(hx),
         _ => None,
@@ -183,6 +182,10 @@ pub fn execute(
  "effectiveGasPrice":format!("0x{FEE:x}"),"status":if result.is_success(){"0x1"}else{"0x0"},"logs":logs}),
     )?;
     ensure!(receipt.len() <= 240000, "receipt limit");
+    // Commit the result as well as balances and bytecode to the quorum root.
+    view.receipts = vec![Value::String(hx(hash(&[&receipt])))];
+    let state = serde_json::to_vec(&view)?;
+    ensure!(state.len() <= 8_000_000, "EVM state limit");
     Ok(Update {
         balances: next,
         state,

@@ -65,17 +65,30 @@ def seat(i):
             if not rd.is_dir():
                 time.sleep(.2)
                 continue
-            # A crash after certificate persistence and before snapshot publication can be recovered.
-            cert = STATE / f"val-{i}" / "blocks" / str(h)
             attempt = rd / f"started-{i}"
-            if attempt.exists():
-                if not cert.exists():
-                    raise RuntimeError(f"seat {i} interrupted at {h}; a verified commit is needed to catch up")
-                run("arq-local-validator", "replay", STATE, i, cert)
-            else:
-                attempt.touch(exist_ok=False)
-                sync(rd)
-                print(run("arq-local-validator", STATE, i, rd), flush=True)
+            try:
+                if attempt.exists():
+                    # Any seat's archive is usable only after the Rust verifier
+                    # checks the candidate, both quorums and the local parent.
+                    archives = (STATE / f"val-{seat}" / "blocks" / str(h)
+                                for seat in (i, *(s for s in range(4) if s != i)))
+                    cert = next((path for path in archives if path.is_file()), None)
+                    if cert:
+                        run("arq-local-validator", "replay-round", STATE, i, cert, rd)
+                    else:
+                        run("arq-local-validator", "resume", STATE, i, rd)
+                    print(f"seat {i} recovered height {h}", flush=True)
+                else:
+                    attempt.touch(exist_ok=False)
+                    sync(rd)
+                    print(run("arq-local-validator", STATE, i, rd), flush=True)
+            except (RuntimeError, subprocess.TimeoutExpired) as error:
+                # Another seat can still be auditing or finishing this height.
+                # Re-read the committed snapshot if the child died after publication.
+                print(f"seat {i} awaiting verified recovery at {h}: {error}", flush=True)
+                if int(status(i)["height"]) == height:
+                    time.sleep(2)
+                    continue
             expected = json.loads((rd / "receipt.json").read_text())
             current = status(i)
             if current["root"] != expected["root"] or int(current["height"]) != h:
@@ -123,6 +136,11 @@ def propose(data=None, tx=None):
         receipt = fields(run("arq-local-validator", "preview-empty", db(0)))
         data = bytes.fromhex(receipt.pop("body"))
         tx = hashlib.sha3_256(data).hexdigest()
+    elif data.startswith((b"ARQ_TRANSFER_BATCH_V1",b"ARQ_TRANSFER_BATCH_V2",b"ARQ_EVM_LIVE_V1")):
+        with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
+            candidate.write(data)
+            candidate.flush()
+            receipt = fields(run("arq-local-validator", "preview-batch", db(0), candidate.name))
     elif data.startswith(b"ARQ_GH0ST_DEPOSIT_V1"):
         with tempfile.NamedTemporaryFile(dir=STATE) as candidate:
             candidate.write(data)
@@ -137,6 +155,12 @@ def propose(data=None, tx=None):
             receipt = fields(run("arq-node", "submit", work / "db", work / "candidate.tx"))
     if receipt["tx"] != tx or receipt["success"] != "true" or int(receipt["height"]) != recent + 1:
         raise ValueError("Preflight rejected transaction")
+    # Pace accepted proposals inside the same submission lock. Reject invalid
+    # traffic before waiting, so a bad signature cannot consume a slot.
+    if previous and data is not None:
+        age = time.time() - (rd/"receipt.json").stat().st_mtime
+        if age < 4.95:
+            time.sleep(min(4.95, 4.95-age))
     receipt["chain"] = tips[0]["chain"]
     tmp = Path(tempfile.mkdtemp(prefix=".prepare-", dir=ROUNDS))
     for name, value in [("candidate.tx", data), ("participants", b"0 1 2 3\n"),
@@ -166,6 +190,10 @@ def complete(rd, receipt):
                 if not index.exists():
                     os.link(rd / "receipt.json", index)
                     sync(index.parent)
+                # All four snapshots now include the height and its archives.
+                # The transient signed messages are redundant after this point.
+                for message in rd.glob("resume-*"):
+                    message.unlink(missing_ok=True)
                 return
         time.sleep(.25)
     raise RuntimeError("Transaction remains pending; inspect the four services before retrying")

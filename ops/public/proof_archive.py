@@ -7,7 +7,8 @@ MAGIC = b"ARQ_LOCAL_COMMIT_V2"
 DOMAIN = b"ARQ_CAT5_BLOCK_V1"
 MESSAGE_SIZE = len(DOMAIN) + 5 * 32 + 3 * 8 + 2
 VOTE_SIZE = MESSAGE_SIZE + 4627 + 29792
-MAX_ARCHIVE = 80000 + 1 + 4 * VOTE_SIZE
+MAX_BODY = 36_000_000
+MAX_ARCHIVE = MAX_BODY + 20000 + 1 + 4 * VOTE_SIZE
 
 
 def read_cert(path):
@@ -24,8 +25,10 @@ def unpack(cert, expected_height):
     height, rnd, body_size = struct.unpack_from("<QQI", cert, len(MAGIC))
     start = len(MAGIC) + 20
     end = start + body_size
-    if height != expected_height or not 0 < body_size <= 60000 or end >= len(cert):
+    if height != expected_height or not 0 < body_size <= MAX_BODY or end >= len(cert):
         raise ValueError("Invalid block body")
+    if body_size > 60000 and not cert.startswith(b'ARQ_TRANSFER_BATCH_V2',start):
+        raise ValueError('Unexpected large record')
     legacy = cert[end]
     pos = end + 1 + legacy * 3312
     if not 3 <= legacy <= 4 or pos >= len(cert):
