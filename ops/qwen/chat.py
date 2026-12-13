@@ -65,7 +65,6 @@ class Chat:
         self.jobs = OrderedDict()
         self.pending = deque()
         self.salt = secrets.token_bytes(32)
-        self.started = time.monotonic()
 
     def expire(self):
         now = time.monotonic()
@@ -153,6 +152,7 @@ class Chat:
             with self.cv:
                 job.update(done=time.monotonic(), reply=reply)
                 self.pending.popleft()
+                del job, reply
 
 
 class Handler(BaseHTTPRequestHandler):
