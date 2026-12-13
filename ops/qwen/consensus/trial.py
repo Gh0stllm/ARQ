@@ -105,4 +105,7 @@ if __name__=='__main__':
     elif sys.argv[1]=='stress':
         import stress
         stress.main()
+    elif sys.argv[1]=='endurance':
+        import endurance
+        endurance.main()
     else:raise ValueError('unknown mode')
