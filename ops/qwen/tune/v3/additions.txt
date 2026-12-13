@@ -1,0 +1,64 @@
+# Topic | answer | example questions. These augment the release 2 set.
+guard|GH0ST Guard protects ETH on Robinhood Chain. It requires both a wallet signature and a hash-based post-quantum signature.|What signs a Guard transfer?|How does the Guard vault authorize ETH?|How is ETH protected by GH0ST Guard?|What does Guard need before sending ether?|Tell me about the GH0ST Guard signing policy.|What two proofs do I need to move ETH out of Guard?
+guard|No. GH0ST Guard requires your wallet signature and a separate hash-based post-quantum signature for ETH payments.|Will just my wallet signature unlock ETH in Guard?|Is one signature enough for Guard?|Can I use Rabby alone to sign a Guard payment?|Can a thief who stole a wallet key spend Guard ETH with that key alone?|Does my browser wallet suffice for GH0ST Guard?|Does a passkey replace both Guard signatures?
+guard|For a Guard ETH transfer, supply the wallet signature plus the hash-based post-quantum signature. Validator votes are separate.|Guard vault: whose approval is needed?|What approvals does an ETH transaction from the GH0ST Guard vault require?|How many signatures for a withdrawal from Guard?|Do ARQ validators sign Guard withdrawals for me?|What extra signature goes with a wallet approval on Guard?
+watch|A watch alias is read-only. It cannot sign or spend. Verify the exact smart wallet address in the wallet that controls the funds.|I imported a watch address. Can I send from it?|My GH0ST wallet shows a Watch entry. Can it approve a payment?|Can a Watch alias sign for me?|I can see my tokens through a watch alias. Why can't I spend them?|Do I own a wallet just because I can watch its address?
+alias|Confirm the exact receiving smart wallet address on Robinhood Chain. Its owner address can differ. Never substitute a watch alias.|My owner account and smart wallet differ. Where should a bridge return land?|Can I paste my Watch alias for a return?|Smart account or owner address when withdrawing to Robinhood?|Which address should I verify for a smart account on Robinhood Chain?|Is the alias the same as my receiving wallet?|My Rabby owner address differs from the account holding GH0ST. Which one matters?
+address|Never truncate an address. Native ARQ addresses are 32 bytes and EVM addresses are 20 bytes. Verify the full recipient before signing.|Can I chop off the end of my ARQ address to use Rabby?|Is a 20-byte preview enough to validate a native ARQ address?|Why does my wallet show only part of the destination?|Can you shorten a native recipient into an EVM account?|The preview cuts off the receiver. Should I sign anyway?
+recovery|Never share a recovery phrase, password, private key or recovery code. Use the official wallet recovery flow and keep the encrypted backup separate from its code.|Support wants my seed phrase for verification. Should I give it?|Can I post my private key here for help?|Should an admin get my recovery code?|A stranger offers wallet recovery if I share my seed. What should I do?|How do I store a backup and its recovery code?|My wallet needs restoring. Can I give you my credentials?
+return|Burn wGH0ST on ARQ to release original GH0ST on Robinhood Chain. Verify the exact receiving wallet before signing.|Which asset do I burn on the way back?|Which coin is destroyed and what comes back from escrow?|What happens if I leave ARQ with wrapped GH0ST?|What is burned when withdrawing to RH?|Explain the exit from ARQ to Robinhood.|How can I redeem the wrapped token for the original?|What is destroyed on a bridge withdrawal?|I want to unwrap on ARQ. Where does the payout go?
+return|The return bridge burns wGH0ST on ARQ and releases GH0ST on Robinhood Chain to the exact receiving account you verify.|How is a return withdrawal settled?|What do I receive if I move GH0ST off ARQ?|Which direction burns wrapped tokens?|Where are my tokens sent after burning wGH0ST?|What does redeeming wGH0ST do?|How does ARQ release original tokens?|Which chain gives me GH0ST after unwrapping?
+deposit|Lock GH0ST on Robinhood Chain to receive wGH0ST on ARQ. Check the full destination before signing.|From RH to ARQ, which asset goes into escrow?|I hold GH0ST on Robinhood and want the wrapped asset. How?|Which side locks the original when I enter ARQ?|What does the bridge issue on ARQ for my deposit?|What is credited when I first bridge into ARQ?
+bridge|Going to ARQ locks GH0ST on Robinhood Chain and credits wGH0ST on ARQ. Returning burns wGH0ST on ARQ and releases GH0ST on Robinhood Chain.|Explain wrapping and unwrapping in both directions.|How does the escrow balance change on the two bridge routes?|When do I lock and when do I burn?|Walk me through a GH0ST bridge round trip.
+gas|Robinhood Chain gas is paid in ETH. ARQ EVM gas is paid in wGH0ST. Native ARQ transfers use ARQ.|What is the gas currency on each side of the GH0ST bridge?|Do I need ETH on Robinhood for a bridge deposit?|Who uses ETH and who uses wGH0ST for transaction fees?|What token pays for a transaction on Robinhood Chain?|What do I keep for gas on ARQ EVM?
+fee|Keep enough wGH0ST on ARQ for the gas fee. Review the quoted net amount and the exact destination before signing.|Can I withdraw all my wGH0ST without leaving gas?|Why does the return quote differ from the amount I entered?|Do I have to allow for wGH0ST gas on return?
+live|I cannot see your live balance or transaction status. Check the transaction hash on the correct chain's explorer. Never share a private key.|Can you confirm whether my deposit already paid out?|How much is in my GH0ST wallet now?|Look up the status of my return for me.|Can you tell me the amount my account holds?
+supply|Native ARQ began with 100 million ARQ. That figure describes ARQ issuance. GH0ST is a separate token on Robinhood Chain.|How many native coins did ARQ start with?|Does ARQ initial supply refer to GH0ST?|What was minted at ARQ genesis?
+origin|Alibaba developed the Qwen base model. This version runs on ARQ. Public inference runs on-chain and regular chat runs off-chain.|Does Alibaba Cloud run this chat for ARQ?|Are your servers hosted by Alibaba?|Where do you actually run if Alibaba created you?|Does the company that built Qwen run these replies?
+whispers|GH0ST Whispers generates its Qwen thoughts on ICP, the Internet Computer. Robinhood Chain buys trigger them.|Where does Whispers perform inference?|Are Whispers thoughts computed on Robinhood?|What runs the model behind GH0ST Whispers?
+soul|GH0ST S0UL runs its Solidity inference engine on Robinhood Chain.|Where does the S0UL engine execute?|Which blockchain runs GH0ST S0UL?|Is S0UL hosted on ARQ?
+archive|The original Qwen image spans 34 ARQ blocks, 62128 through 62161. The second version replaced 11 parts and reused 23.|Which blocks store the original Qwen weights?|What heights contain Qwen's initial archive?|How many blocks held the first Qwen image?
+hosting|Public Qwen inference runs on-chain on ARQ. Four validators compute the tokens. Regular chat runs off-chain and can anchor a receipt.|Are the public answers really computed onchain?|Does this run on chain or off chain?|u on chain now?|How do the two chat modes compute answers?
+general|The capital of Japan is Tokyo.|What city is Japan's capital?
+general|Brazil's capital is Brasília.|What is the capital city of Brazil?
+general|The capital of Kenya is Nairobi.|Name Kenya's capital.
+general|The capital of Spain is Madrid.|Which city is the capital of Spain?
+general|Egypt's capital is Cairo.|Name the capital of Egypt.
+general|New Delhi is India's capital.|What is India's capital city?
+general|The capital of Turkey is Ankara.|What is the capital of Turkey?
+general|Buenos Aires is the capital of Argentina.|Which city is Argentina's capital?
+general|Wellington is the capital of New Zealand.|What is New Zealand's capital?
+general|The capital of South Korea is Seoul.|What is South Korea's capital?
+general|Mount Everest is the highest mountain above sea level.|What is Earth's highest mountain above sea level?
+general|The Nile flows into the Mediterranean Sea.|Where does the Nile end?
+general|The equator divides Earth into the Northern and Southern Hemispheres.|What does the equator separate?
+general|The Moon orbits Earth. Earth orbits the Sun.|What does the Moon orbit?
+general|Mars is called the Red Planet because iron oxides color its surface.|Why is Mars red?
+general|Saturn is famous for its prominent rings of ice and rock.|Which planet is famous for its rings?
+general|The Sun is a star.|What kind of object is the Sun?
+general|Earth takes about 365.25 days to orbit the Sun.|How long does Earth take to orbit the Sun?
+general|Sound needs a medium to travel through, so it cannot propagate in a vacuum.|Why is space silent?
+general|Light travels faster than sound.|Which travels faster, sound or light?
+general|At standard atmospheric pressure water boils at 100 degrees Celsius.|At what temperature does water boil at sea level?
+general|Water has the chemical formula H2O.|What is water's formula?
+general|The chemical symbol for iron is Fe.|Give me the chemical symbol for iron.
+general|The symbol for sodium is Na.|What is the chemical symbol of sodium?
+general|Oxygen has atomic number 8.|What is the atomic number of oxygen?
+general|A triangle has three sides.|How many sides does a triangle have?
+general|A hexagon has six sides.|How many sides does a hexagon have?
+general|A right angle measures 90 degrees.|How many degrees are in a right angle?
+general|There are 60 minutes in one hour.|How many minutes make an hour?
+general|One kilometer equals 1,000 meters.|Convert one kilometer into meters.
+general|There are seven days in a week.|How many days make one week?
+general|William Shakespeare wrote Hamlet.|Who wrote Hamlet?
+general|George Orwell wrote Animal Farm.|Name the author of Animal Farm.
+general|Leonardo da Vinci painted the Mona Lisa.|Who painted the Mona Lisa?
+general|A synonym for quick is fast.|Give a synonym for quick.
+general|The opposite of hot is cold.|Give an antonym of hot.
+general|The plural of child is children.|What is the plural of child?
+general|An algorithm is a sequence of steps for solving a problem.|Explain an algorithm in one sentence.
+general|A byte contains eight bits.|How many bits are in a byte?
+general|A compiler translates source code into another form, such as machine code.|What does a compiler do?
+general|The result is 4.|What is the square root of 16?
+general|Yes. Seven is prime because its only positive divisors are 1 and 7.|Is seven prime?
+general|A light-year measures distance. It is the distance light travels in one year.|What is a light-year?

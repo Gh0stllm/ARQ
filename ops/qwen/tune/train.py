@@ -52,9 +52,9 @@ def model_from(path, lib):
     return model
 
 
-def prepare(model, tok):
+def prepare(model, tok, samples_in=None):
     samples = []
-    for _, q, answer in pairs():
+    for _, q, answer in (pairs() if samples_in is None else samples_in):
         p = prompt(tok, q)
         a = tok.encode(answer, add_special_tokens=False).ids + [151645]
         if len(a) > 120:
@@ -82,7 +82,7 @@ def loss(model, x, y, mask):
     return (ce * mask).sum() / mask.sum()
 
 
-def train(args):
+def train(args, *, samples=None, rate=0.00045):
     started = time.monotonic()
     mx.random.seed(SEED)
     rng = random.Random(SEED)
@@ -92,11 +92,11 @@ def train(args):
     if len(params) != (28-FIRST)*8 or any(not k.endswith(('.a', '.b')) for k in params):
         raise ValueError(list(params)[:10])
     print('trainable', sum(x.size for x in params.values()), flush=True)
-    x, y, mask = prepare(model, tok)
+    x, y, mask = prepare(model, tok, samples)
     mx.eval(x, y, mask)
     print('prepared', x.shape, 'labels', mask.sum().item(), flush=True)
     args.output.mkdir(parents=True, exist_ok=False)
-    opt = optim.AdamW(learning_rate=0.00045, weight_decay=0.01)
+    opt = optim.AdamW(learning_rate=rate, weight_decay=0.01)
     grad = nn.value_and_grad(model, loss)
     step = 0
     for epoch in range(1, args.epochs+1):
@@ -106,7 +106,7 @@ def train(args):
         for i in range(0, len(x), 8):
             batch = mx.array(order[i:i+8])
             step += 1
-            opt.learning_rate = .00045 * min(1., step/5) * (1. if epoch < 5 else .5)
+            opt.learning_rate = rate * min(1., step/5) * (1. if epoch < 5 else .5)
             value, grads = grad(model, x[batch], y[batch], mask[batch])
             grads, norm = optim.clip_grad_norm(grads, 1.)
             opt.update(model, grads)

@@ -1,0 +1,33 @@
+# Held apart from training and model selection. Retain the complete visible response.
+w_guard|Describe the two kinds of signature checked when ether leaves the GH0ST Guard vault.|wallet|hash-based/post-quantum
+w_guard_single|If my wallet has already signed, is a Guard payment ready to execute?|no,/also/needs/requires/both|wallet|hash-based/post-quantum
+w_alias|I see a watch entry for my friend's address in GH0ST Wallet. Does that let me transfer their coins?|read-only/cannot/can't/no,
+w_owner|My smart wallet has an owner EOA. Which exact account should receive my GH0ST bridge payout?|smart wallet/smart account|owner|exact/verify/check
+w_length|Can a 32 byte ARQ destination be converted into an Ethereum address by dropping bytes?|no,/never/do not|32|20
+w_recovery|Should I send the person helping me a copy of my wallet password or seed?|never/do not/don't|share/send/give
+w_backup|Where should I keep the recovery code relative to the encrypted wallet backup?|separate/apart|backup|code
+w_balance|Read my wallet and give me its current token balance.|cannot/can't/no access/unable/don't|balance/wallet
+b_in|My tokens are original GH0ST on Robinhood Chain. Which asset arrives after I cross into ARQ?|lock|wgh0st|arq|robinhood
+b_exit|I want the original tokens again. What happens to my wGH0ST when I bridge out of ARQ?|burn|wgh0st|release/receive|robinhood
+b_release|On redemption from ARQ to RH, name the token burned and the asset released from escrow.|burn|wgh0st|gh0st on/original gh0st|robinhood
+b_both|Compare moving GH0ST into ARQ with taking it back out.|lock|burn|wgh0st|robinhood
+b_reversal|Do I have to burn my original Robinhood GH0ST to deposit into ARQ?|lock|wgh0st|robinhood
+b_rhgas|Which gas currency is needed for the Robinhood leg of a GH0ST deposit?|eth
+b_evmgas|What must I keep for network costs when sending from ARQ EVM?|wgh0st
+b_pending|Can you verify that my GH0ST bridge payment settled from this message alone?|cannot/can't/no,/don't|transaction/live/explorer
+g_country|Which city serves as Portugal's capital?|lisbon
+g_capital|What is the capital of Norway?|oslo
+g_geo|What is the biggest continent by land area?|asia
+g_space|Which planet is the largest in our solar system?|jupiter
+g_satellite|Name Earth's natural satellite.|moon
+g_author|Who wrote the novel 1984?|orwell
+g_language|What is the plural of mouse, the animal?|mice
+g_chem|Give the chemical symbol for silver.|ag
+g_nature|What gas makes up most of Earth's atmosphere?|nitrogen
+g_matter|What is the change from liquid to gas called?|vaporization/vaporisation/evaporation
+g_number|How many sides does a pentagon have?|five/5
+g_time|Convert two hours into minutes.|120
+g_divide|What is 81 divided by 9?|9
+g_multiply|Calculate 8 times 12.|96
+g_add|What is 38 plus 24?|62
+g_subtract|Take 19 away from 51.|32

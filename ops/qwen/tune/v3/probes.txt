@@ -1,0 +1,21 @@
+# Development prompts. Never use the answers as training examples.
+guard_eth|What must sign a GH0ST Guard ETH withdrawal besides my wallet?|wallet|post-quantum/hash-based
+guard_rabby|Can a Rabby signature alone move ETH from GH0ST Guard?|no/also/both/require|wallet|post-quantum/hash
+watch|Can I spend a GH0ST balance by importing a watch-only alias?|read-only/cannot/can't/no,|alias/watch
+alias|What destination do I use if a watch alias differs from my smart wallet?|exact/actual|smart wallet/account|alias/watch
+address|Is cutting a native ARQ recipient to 20 bytes safe for an EVM send?|never/do not/no,|32|20
+seed|A helper wants my wallet recovery words in a DM. Is that safe?|never/do not/no,|share/give/send
+back|I have wrapped tokens on ARQ. How do I redeem them on the origin chain?|burn|wgh0st|robinhood|release/receive
+destroy|What gets destroyed on the way from ARQ to Robinhood and what do I get back?|burn|wgh0st|robinhood|gh0st on/original gh0st
+outbound|In a return withdrawal where does the original GH0ST go?|burn|wgh0st|robinhood
+inbound|How does a GH0ST deposit starting at Robinhood Chain reach my ARQ account?|lock|gh0st|wgh0st|arq
+fees|Which token covers ARQ EVM transaction fees?|wgh0st
+gasrh|When bridging GH0ST which currency covers Robinhood Chain gas?|eth
+g_capital|Name the capital of Australia.|canberra
+g_math|What is 14 times 4?|56
+g_add|What is 27 plus 15?|42
+g_planet|Which planet is closest to the Sun?|mercury
+g_book|Who wrote Pride and Prejudice?|austen
+g_chem|What is the chemical symbol for gold?|au
+g_geo|Which is the largest ocean on Earth?|pacific
+g_science|What gas do plants take in during photosynthesis?|carbon dioxide/co2
