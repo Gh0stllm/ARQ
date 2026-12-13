@@ -4,6 +4,8 @@ use arq_types::{Action, Envelope, Id, Policy, ROTATE_DOMAIN, Reader, Scheme, TX_
 use std::collections::BTreeMap;
 mod contracts;
 mod wrapped;
+#[cfg(feature="evm-mainnet")]
+mod live;
 pub mod deposit;
 pub mod disk;
 pub mod batch;
@@ -86,7 +88,7 @@ pub struct Ledger {
     accounts: BTreeMap<Id, Account>,
     wrapped: Option<wrapped::Wrapped>,
     fast: Option<wrapped::FastReserve>,
-    #[cfg(feature = "evm-trial")]
+    #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
     evm: Vec<u8>,
 }
 #[derive(Debug, Clone)]
@@ -144,7 +146,7 @@ impl Ledger {
             accounts,
             wrapped: None,
             fast: None,
-            #[cfg(feature = "evm-trial")]
+            #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             evm: vec![],
         })
     }
@@ -196,7 +198,7 @@ impl Ledger {
             Some(wrapped) => hash(&[b"ARQ_WGH0ST_STATE_V1", &native_root, &wrapped.encode()]),
         };
         let root = self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]));
-        #[cfg(feature = "evm-trial")]
+        #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         if !self.evm.is_empty() {
             return hash(&[b"ARQ_EVM_STATE_V1", &root, &self.evm]);
         }
@@ -241,6 +243,10 @@ impl Ledger {
         };
         let wrapped_gas = uses_wrapped_gas(self.chain, height);
         let t = &e.tx;
+        #[cfg(feature="evm-mainnet")]
+        if height > 53994 && hex::encode(self.chain)==deposit::MAINNET {
+            ensure!(!t.sender.starts_with(arq_evm::live::PREFIX),"reserved EVM sender");
+        }
         let bytes = e.encode()?;
         ensure!(
             t.chain == self.chain && t.expiry >= height,

@@ -40,7 +40,7 @@ impl Store {
             b.extend(wrapped.encode());
         }
         if let Some(fast) = &l.fast { b.extend(fast.encode()); }
-        #[cfg(feature = "evm-trial")]
+        #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         if !l.evm.is_empty() {
             b.extend(arq_evm::TAG);
             b.extend((l.evm.len() as u32).to_le_bytes());
@@ -124,17 +124,17 @@ impl Store {
         // Original snapshots end with just the native root. The tagged extension
         // is included in the new state commitment whenever the pilot is active.
         let remaining_extensions = |bytes: &[u8]| {
-            #[cfg(feature = "evm-trial")]
+            #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             if bytes.starts_with(arq_evm::TAG) { return false; }
             bytes.len() != 32
         };
         let wrapped = if remaining_extensions(r.0) { Some(wrapped::Wrapped::read(&mut r, false)?) } else { None };
         let fast = if remaining_extensions(r.0) { Some(wrapped::FastReserve::read(&mut r)?) } else { None };
-        #[cfg(feature = "evm-trial")]
+        #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         let evm = if r.0.len() == 32 { vec![] } else {
-            ensure!(r.take(arq_evm::TAG.len())? == arq_evm::TAG, "wrong staging extension");
+            ensure!(r.take(arq_evm::TAG.len())? == arq_evm::TAG, "wrong EVM extension");
             let data = r.blob(8_000_000)?;
-            ensure!(!data.is_empty(), "empty staging extension");
+            ensure!(!data.is_empty(), "empty EVM extension");
             data
         };
         let expected: Id = r.array()?;
@@ -147,7 +147,7 @@ impl Store {
             accounts,
             wrapped,
             fast,
-            #[cfg(feature = "evm-trial")]
+            #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             evm,
         };
         ensure!(
@@ -183,4 +183,51 @@ impl PreparedBatch<'_> {
         self.store.write(&self.next)?;
         Ok(self.receipt)
     }
+}
+
+#[cfg(all(test,feature="evm-mainnet"))]
+#[test]
+#[ignore="requires a public snapshot and disposable evm/live-fixtures.mjs vectors"]
+fn live_roundtrip() -> Result<()> {
+    let fixture=PathBuf::from(std::env::var("ARQ_TEST_VECTORS")?);
+    let db=fixture.join(format!("scratch-{}",std::process::id()));
+    fs::create_dir(&db)?;
+    let store=Store::open(&db)?;
+    let mut state=Store::read_snapshot(Path::new(&std::env::var("ARQ_TEST_SNAPSHOT")?))?;
+    let get=|name:&str|fs::read(fixture.join(name));
+    let mut payer=[0;32];
+    payer[..12].copy_from_slice(arq_evm::live::PREFIX);
+    payer[12..].copy_from_slice(&get("payer")?);
+    assert!(state.apply_transfer_batch(&get("self")?).is_err());
+    state.fast.as_mut().unwrap().credit([0x78;32],payer,1_000_000_000)?;
+    let initial=state.root();
+    store.write(&state)?;
+    for name in ["wrong","expensive","dust","overspend"] {
+        assert!(store.commit_batch(&get(name)?).is_err());
+        assert_eq!(store.load()?.root(),initial);
+    }
+    let mut paid=0;
+    for name in ["self","deploy","revert","enroll","dual"] {
+        let raw=get(name)?;
+        if name=="dual" {assert!(store.commit_batch(&get("unsigned")?).is_err())}
+        if name=="enroll" || name=="dual" {
+            for pos in [1,30000] {
+                let mut bad=raw.clone();
+                let n=bad.len();
+                bad[n-pos]^=1;
+                assert!(store.commit_batch(&bad).is_err());
+            }
+        }
+        let receipt=store.commit_batch(&raw)?;
+        if name=="self" {assert_eq!(receipt.gas,21000);}
+        let out=String::from_utf8(receipt.output)?;
+        assert_eq!(out.contains("\"status\":\"0x0\""),name=="revert");
+        assert!(store.commit_batch(&raw).is_err());
+        paid+=receipt.gas as u128;
+        let current=store.load()?;
+        assert_eq!(current.root(),receipt.root);
+        assert_eq!(current.wrapped_balance(&payer)+paid,1_000_000_000);
+        assert_eq!(current.fees(),state.fees());
+    }
+    Ok(())
 }

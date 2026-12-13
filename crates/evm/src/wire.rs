@@ -107,6 +107,9 @@ fn access(r: &Rlp, out: &mut RlpStream) -> Result<Vec<AccessListItem>> {
 /// Decode only replay-protected legacy and type 2 transactions. Re-encode every
 /// field before recovery to reject nonminimal RLP and trailing elements.
 pub fn decode(input: &str) -> Result<(TxEnv, B256)> {
+    decode_for(input, CHAIN_ID)
+}
+pub fn decode_for(input: &str, network: u64) -> Result<(TxEnv, B256)> {
     let raw = data(input)?;
     ensure!(!raw.is_empty() && raw.len() <= 131072, "transaction length");
     let typed = raw[0] == 2;
@@ -125,11 +128,11 @@ pub fn decode(input: &str) -> Result<(TxEnv, B256)> {
     let payload = bytes(&r, to_idx + 2)?;
     let v = small(&r, fields)?;
     let parity = if typed {
-        ensure!(small(&r, 0)? == CHAIN_ID, "wrong chain");
-        out.append(&CHAIN_ID);
+        ensure!(small(&r, 0)? == network, "wrong chain");
+        out.append(&network);
         v
     } else {
-        v.checked_sub(2 * CHAIN_ID + 35).context("wrong chain")?
+        v.checked_sub(2 * network + 35).context("wrong chain")?
     };
     ensure!(parity < 2, "invalid parity or chain");
     out.append(&nonce);
@@ -157,7 +160,7 @@ pub fn decode(input: &str) -> Result<(TxEnv, B256)> {
     }
     if !typed {
         unsigned
-            .append(&CHAIN_ID)
+            .append(&network)
             .append_empty_data()
             .append_empty_data();
     }
@@ -180,7 +183,7 @@ pub fn decode(input: &str) -> Result<(TxEnv, B256)> {
     let tx = TxEnv {
         caller,
         nonce: Some(nonce),
-        chain_id: Some(CHAIN_ID),
+        chain_id: Some(network),
         gas_limit,
         gas_price: price,
         gas_priority_fee: priority,

@@ -157,6 +157,8 @@ fn large(bytes: &[u8]) -> bool {
     cfg!(feature = "large-batches") && bytes.starts_with(arq_state::batch::TAG_V2)
 }
 fn batch_body(bytes: &[u8]) -> bool {
+    #[cfg(feature="evm-mainnet")]
+    if bytes.starts_with(arq_state::batch::LIVE_TAG) {return true;}
     bytes.starts_with(arq_state::batch::TAG) || large(bytes)
 }
 fn candidate_file(path: &Path) -> Result<Vec<u8>> {
@@ -462,6 +464,14 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(feature="evm-mainnet")]
+    if let [cmd, db, rest @ ..] = args.as_slice()
+        && cmd == "live-view" && rest.len() <= 1
+    {
+        let state = Store::read_snapshot(Path::new(db))?;
+        println!("{}",state.live_view(rest.first().map(String::as_str))?);
+        return Ok(());
+    }
     #[cfg(feature = "evm-trial")]
     if let [cmd, db, rest @ ..] = args.as_slice()
         && cmd == "evm-view" && rest.len() <= 1
@@ -499,11 +509,12 @@ fn main() -> Result<()> {
         ensure!(batch_body(&body), "expected batch");
         let r = apply_body(&mut ledger, &body, None)?;
         println!(
-            "height={} success=true gas={} tx={} root={} output= events=0 deployed=",
+            "height={} success=true gas={} tx={} root={} output={} events=0 deployed=",
             r.height,
             r.gas,
             hex::encode(r.tx_id),
-            hex::encode(r.root)
+            hex::encode(r.root),
+            hex::encode(r.output)
         );
         return Ok(());
     }

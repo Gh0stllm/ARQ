@@ -1,4 +1,5 @@
-//! Deterministic staging EVM. No access to sockets, signing keys or live escrow.
+//! Deterministic EVM execution. Only live.rs accepts ledger-backed balances.
+pub mod live;
 use anyhow::{Context, Result, anyhow, ensure};
 use arq_types::{Id, hash};
 use revm::{
@@ -80,6 +81,9 @@ impl View {
         Ok(db)
     }
     fn store(&mut self, db: InMemoryDB) -> Result<()> {
+        self.store_balanced(db, U256::from(2 * FUND))
+    }
+    fn store_balanced(&mut self, db: InMemoryDB, expected: U256) -> Result<()> {
         self.accounts.clear();
         let mut total = U256::ZERO;
         for (id, account) in db.accounts {
@@ -108,22 +112,32 @@ impl View {
                 },
             );
         }
-        ensure!(total == U256::from(2 * FUND), "wGH0ST conservation");
+        ensure!(total == expected, "wGH0ST conservation");
         Ok(())
     }
 }
 fn engine(db: &mut InMemoryDB, h: u64) -> Result<Evm<'_, (), &mut InMemoryDB>> {
-    let collector = address(COLLECTOR)?;
+    engine_for(db, h, CHAIN_ID, GAS_LIMIT, 1_800_000_000, COLLECTOR)
+}
+fn engine_for<'a>(
+    db: &'a mut InMemoryDB,
+    h: u64,
+    network: u64,
+    limit: u64,
+    start: u64,
+    beneficiary: &str,
+) -> Result<Evm<'a, (), &'a mut InMemoryDB>> {
+    let collector = address(beneficiary)?;
     Ok(Evm::builder()
         .with_db(db)
         .with_spec_id(SpecId::SHANGHAI)
-        .modify_cfg_env(|c| c.chain_id = CHAIN_ID)
+        .modify_cfg_env(|c| c.chain_id = network)
         .modify_block_env(|b| {
             b.number = U256::from(h);
-            b.timestamp = U256::from(1_800_000_000u64) + U256::from(h) * U256::from(5);
+            b.timestamp = U256::from(start) + U256::from(h) * U256::from(5);
             b.coinbase = collector;
             b.basefee = U256::ZERO;
-            b.gas_limit = U256::from(GAS_LIMIT);
+            b.gas_limit = U256::from(limit);
             b.prevrandao = Some(B256::ZERO);
         })
         .build())
@@ -227,10 +241,16 @@ pub fn execute(
 
 /// Simulate only. No state changes from this call can reach a block.
 pub fn simulate(state: &[u8], height: u64, request: &str) -> Result<String> {
-    let view: View = serde_json::from_slice(state)?;
+    simulate_for(serde_json::from_slice(state)?, height, request, false)
+}
+fn simulate_for(view: View, height: u64, request: &str, live: bool) -> Result<String> {
     let q: Value = serde_json::from_str(request)?;
     let mut db = view.db()?;
-    let mut evm = engine(&mut db, height)?;
+    let mut evm = if live {
+        live::machine(&mut db, height)?
+    } else {
+        engine(&mut db, height)?
+    };
     let kind = match q.get("to").and_then(Value::as_str) {
         Some(s) => TxKind::Call(address(s)?),
         None => TxKind::Create,
@@ -247,7 +267,7 @@ pub fn simulate(state: &[u8], height: u64, request: &str) -> Result<String> {
         transact_to: kind,
         data: payload.into(),
         value,
-        gas_limit: GAS_LIMIT,
+        gas_limit: if live { live::LIMIT } else { GAS_LIMIT },
         ..Default::default()
     };
     let res = evm

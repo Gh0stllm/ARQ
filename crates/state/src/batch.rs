@@ -4,6 +4,8 @@ pub const TAG: &[u8] = b"ARQ_TRANSFER_BATCH_V1";
 
 #[cfg(feature = "evm-trial")]
 pub use arq_evm::TAG as EVM_TAG;
+#[cfg(feature="evm-mainnet")]
+pub use arq_evm::live::TAG as LIVE_TAG;
 pub const TAG_V2: &[u8] = b"ARQ_TRANSFER_BATCH_V2";
 pub const MAX_TRANSFERS: usize = 10_000;
 pub const MAX_BYTES: usize = 36_000_000;
@@ -105,6 +107,8 @@ impl Ledger {
     }
 
     pub fn apply_transfer_batch(&mut self, body: &[u8]) -> Result<Receipt> {
+        #[cfg(feature="evm-mainnet")]
+        if body.starts_with(LIVE_TAG) {return self.apply_live(body);}
         #[cfg(feature = "evm-trial")]
         if body.starts_with(arq_evm::TAG) {
             ensure!(hex::encode(self.chain) != deposit::MAINNET, "EVM staging only");

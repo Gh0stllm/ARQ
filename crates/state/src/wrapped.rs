@@ -9,9 +9,9 @@ pub(super) struct Wrapped {
     escrow: [u8; 20],
     destination: [u8; 20],
     deposit_id: Id,
-    supply: u128,
-    fees: u128,
-    balances: BTreeMap<Id, u128>,
+    pub(super) supply: u128,
+    pub(super) fees: u128,
+    pub(super) balances: BTreeMap<Id, u128>,
 }
 
 impl Wrapped {

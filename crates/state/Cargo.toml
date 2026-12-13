@@ -17,4 +17,5 @@ path = "../evm"
 optional = true
 
 [features]
+evm-mainnet = ["dep:arq-evm"]
 evm-trial = ["dep:arq-evm"]
