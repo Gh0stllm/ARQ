@@ -1,5 +1,9 @@
 # ARQ EVM
 
+For the live network, see [mainnet settings and security limits](MAINNET.md).
+
+## Isolated staging environment
+
 The staging feature executes Ethereum transactions in the ARQ validators. Each replica runs [REVM](https://docs.rs/revm/19.7.0/revm/) with the Shanghai rules, computes an updated snapshot and signs the ARQ block only after execution. The live chain and the public [Rabby view](../ops/rabby/README.md) have no write path through this experiment.
 
 ## Account authorization

@@ -1,0 +1,17 @@
+// Adds a separate external-wallet entry point to the existing GH0ST web build.
+const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto')
+const esbuild=require('../../ops/rabby/node_modules/esbuild')
+const root=path.resolve(process.argv[2]||'dist')
+const out=path.join(root,'evm')
+fs.mkdirSync(out,{recursive:true})
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8')
+esbuild.buildSync({entryPoints:[path.join(__dirname,'wallet.js')],nodePaths:[path.resolve(__dirname,'../node_modules')],bundle:true,minify:true,platform:'browser',target:'chrome120',format:'iife',outfile:path.join(out,'wallet.js'),legalComments:'eof'})
+const sri='sha384-'+crypto.createHash('sha384').update(fs.readFileSync(path.join(out,'wallet.js'))).digest('base64')
+fs.writeFileSync(path.join(out,'index.html'),read('index.html').replace('EVM_HASH',sri))
+fs.writeFileSync(path.join(out,'wallet.css'),read('wallet.css'))
+const headers=path.join(root,'_headers')
+const policy=fs.readFileSync(headers,'utf8')
+if(!policy.includes("script-src 'sha384-"))throw Error('Missing GH0ST dashboard CSP')
+fs.writeFileSync(headers,policy.replace('script-src ', "script-src '"+sri+"' "))
+const host='https://vmi3773799.contaboserver.net'
+fs.appendFileSync(path.join(root,'_redirects'),'\n/evm/rpc '+host+'/evm/rpc 200!\n/evm/blocks/:id '+host+'/v1/blocks/:id 200!\n/evm/credits/:file '+host+'/bridge/credits/:file 200!\n')

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>ARQ EVM · GH0ST Wallet</title>
+<link rel="icon" href="../assets/wallet-128.png"><link rel="stylesheet" href="./wallet.css">
+<script defer src="./wallet.js" integrity="EVM_HASH"></script></head>
+<body>
+<header><a href="../"><img src="../assets/wallet-128.png" alt=""> GH0ST <span>Wallet</span></a><small id="block">Checking ARQ…</small></header>
+<main>
+<section><div class="matrix" aria-hidden="true"></div><small>ARQ EVM &nbsp; / &nbsp; MAINNET BETA</small>
+<h1><strong id="balance">—</strong> wGH0ST</h1>
+<div class="address" id="account">Use your Rabby address on ARQ.</div>
+<button id="connect" disabled>Connect Rabby ↗</button>
+<div id="controls" hidden>
+<p id="policy"></p>
+<button id="switch">Add or switch to ARQ EVM</button>
+<details id="fund"><summary>Fund from Robinhood</summary>
+<p>Bridge 1 GH0ST to this same account. Requires an existing GH0ST allowance. The full 32-byte deposit destination is</p>
+<code id="destination"></code>
+<p>Only a directly controlled address can use this route. Compare the complete destination and the lockbox in Rabby. Stop if the preview differs.</p>
+<code id="box"></code><p>Maximum gas cost · 0.00005 ETH</p>
+<button id="deposit">Review 1 GH0ST deposit ↗</button></details>
+<details id="send"><summary>Send wGH0ST</summary>
+<label>Recipient on ARQ EVM <input id="to" autocomplete="off" spellcheck="false"></label>
+<label>Amount in wGH0ST <input id="amount" inputmode="decimal" value="0.01"></label>
+<p>Standard transfer fee · 0.000021 wGH0ST</p>
+<button id="transfer">Review transfer in Rabby ↗</button></details>
+</div></section>
+<aside><small>ACTIVITY</small><p id="status" role="status">Connect to see your balance. You review each payment in Rabby.</p>
+<code id="tx"></code>
+<details><summary>Network details</summary>
+<p>ARQ EVM · 1095913729<br>Currency · wGH0ST (18 decimals)<br>Minimum unit · 0.000000001 wGH0ST</p>
+<code>https://vmi3773799.contaboserver.net/evm/rpc</code>
+<p>ARQ Watch is read-only. Never send money to a Watch alias.</p></details>
+<p>ARQ validators sign blocks with ML-DSA-87 and SLH-DSA-SHAKE-256s. Standard Rabby accounts use Ethereum signatures for spending. Protected accounts also require both post-quantum signatures.</p>
+<a href="../">← Back to GH0ST Wallet</a></aside>
+</main></body></html>
