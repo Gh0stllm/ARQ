@@ -11,3 +11,10 @@ arq-types.workspace = true
 arq-crypto.workspace = true
 
 arq-vm = { path = "../vm" }
+
+[dependencies.arq-evm]
+path = "../evm"
+optional = true
+
+[features]
+evm-trial = ["dep:arq-evm"]

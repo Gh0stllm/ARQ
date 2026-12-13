@@ -1,5 +1,5 @@
 [workspace]
-members = ["bridge/burn-verifier", "bridge/native", "crates/types", "crates/crypto", "crates/state", "crates/consensus", "crates/p2p", "crates/vm", "bin/arq-cat5", "bin/arq-wallet", "bin/arq-node", "bin/arq-local-validator", "sdk", "contracts/counter", "contracts/pq-auth"]
+members = ["crates/evm", "bridge/burn-verifier", "bridge/native", "crates/types", "crates/crypto", "crates/state", "crates/consensus", "crates/p2p", "crates/vm", "bin/arq-cat5", "bin/arq-wallet", "bin/arq-node", "bin/arq-local-validator", "sdk", "contracts/counter", "contracts/pq-auth"]
 resolver = "3"
 
 [workspace.package]

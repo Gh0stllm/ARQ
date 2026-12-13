@@ -19,3 +19,4 @@ arq-cat5 = { path = "../arq-cat5" }
 large-batches = []
 hybrid-trial = ["large-batches","arq-cat5/hybrid-trial"]
 random-committee = ["hybrid-trial"]
+evm-trial = ["large-batches", "arq-state/evm-trial"]
