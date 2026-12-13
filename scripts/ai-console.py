@@ -10,6 +10,10 @@ allowed={'/favicon.ico':'../assets/arq-icon.png','/':'ai-trial/index.html','/app
          '/ai/studio.css':'explorer/ai/studio.css','/field.js':'explorer/ai/field.js',
          '/assets/ibm-plex-mono.woff2':'explorer/assets/ibm-plex-mono.woff2',
          '/tokenizer.js':'explorer/ai/tokenizer.js','/tokenizer.json':'explorer/ai/tokenizer.json'}
+for asset in ('studio.js','chat.css','public.css','activity.js','activity.css','ghost.js',
+              'assets/arq-icon.png','assets/editorial.woff2','assets/space-grotesk.ttf'):
+    allowed['/'+asset]='qwen/'+asset
+allowed['/app.js?v=3']='ai-trial/app.js'
 pkg=Path(sys.argv[1])
 assert __debug__ and len(sys.argv)>=3
 if hashlib.sha256((base/allowed['/tokenizer.json']).read_bytes()).hexdigest()!='8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6':

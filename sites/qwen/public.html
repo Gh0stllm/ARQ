@@ -2,35 +2,105 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>On-chain Qwen · ARQ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title>Qwen · ARQ Mainnet</title>
+<meta name="description" content="Publish a public question and follow Qwen on ARQ mainnet.">
 <link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="/chat.css">
+<link rel="stylesheet" href="/activity.css">
 <link rel="stylesheet" href="/public.css">
-<script type="module" src="/public.js"></script>
+<script src="/public.js?v=3" type="module"></script>
 </head>
 <body>
-<header><a href="/"><img alt="" width="32" height="32" src="/assets/arq-icon.png">Qwen <span>/ 1.7B</span></a><a href="/">← Regular chat</a></header>
-<main>
-<div class="eyebrow"><i></i> ARQ MAINNET &nbsp; / &nbsp; PUBLIC MODE</div>
-<h1>Ask <em>on-chain.</em></h1>
-<p>Four validators run Qwen in steps of 20 tokens. We fine-tuned this model on ARQ and GH0ST. Each run starts with your question alone. Check wallet and bridge instructions against the <a href="https://docs.arq.fyi/">docs</a> before signing.</p>
-<form autocomplete="off">
-<label for="prompt">Public question</label>
-<textarea id="prompt" rows="3" maxlength="512" placeholder="Are you fully on chain?" required></textarea>
-<div class="warning"><strong>Anyone can read this forever.</strong> ARQ permanently records your question and the answer as token IDs. People can decode them. Leave out names, passwords and personal details.</div>
-<label class="agree"><input id="ok" type="checkbox" required>Publish this question and its answer permanently on ARQ.</label>
-<div class="submit"><span>Sponsored · up to 0.0197 ARQ</span><button disabled>Publish on ARQ ↗</button></div>
-</form>
-<section>
-<div class="submit"><span id="state" role="status">Ready for a public question</span><b id="count">0 / 120</b></div>
-<div id="slots" aria-hidden="true"></div>
-<div id="answer" dir="auto"></div>
-<aside id="reference" class="warning" hidden>
-<a id="source" target="_blank" rel="noopener noreferrer">Separate ARQ reference ↗</a>
-<div id="fact"></div>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6 8h1m-1 3h1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M7 4h10q4 0 4 4v7q0 4-4 4H9l-6 3V8q0-4 4-4z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-1 0-1-3V6q0-3 3-3h7q3 0 3 1"/></symbol>
+<symbol id="idea" viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8ZM10 21h4"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4M8 5v14M13 2v20M18 6v12M23 10v4"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m12 2 8 3v7q0 6-8 10-8-4-8-10V5zM8 11l3 3 5-5"/></symbol>
+</svg>
+<button id="shade" aria-label="Close chat history"></button>
+<aside id="sidebar">
+<div class="sidehead"><a class="brand" href="https://arq.fyi/"><img src="/assets/arq-icon.png" alt="">ARQ</a>
+<button class="icon" id="hide" aria-label="Collapse sidebar"><svg><use href="#panel"/></svg></button></div>
+<button id="new"><svg><use href="#plus"/></svg>New run<span id="kbd">⌘ K</span></button>
+<div class="history"><div class="label">This session</div>
+<nav id="chats" aria-label="This session"></nav></div>
+<div class="links">
+<a href="https://qwen.arq.fyi/"><svg><use href="#chat"/></svg>Regular chat</a>
+<a href="https://gpt2.arq.fyi/"><svg><use href="#idea"/></svg>GPT-2 staging</a>
+<button id="about"><svg><use href="#info"/></svg>How it works</button>
+<a href="https://explorer.arq.fyi/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>ARQ Explorer<svg><use href="#out"/></svg></a>
+</div>
 </aside>
-<p id="note">Six blocks per run. The answer stops displaying at the first end marker. The explorer shows all 120 token IDs.</p>
-<a id="run" href="https://explorer.arq.fyi/qwen/runs.html">Explore public runs ↗</a>
+<main>
+<header>
+<button class="icon" id="show" aria-label="Open chat history"><svg><use href="#panel"/></svg></button>
+<button id="model">Qwen<span>1.7B · Mainnet</span></button>
+<button id="mode" class="chainMode">Public · On-chain</button>
+<button id="health" aria-label="Toggle live activity" aria-controls="activity"><i class="lights"><b></b><b></b><b></b><b></b></i><span id="network">Connecting</span><svg><use href="#panel"/></svg></button>
+<button class="icon" id="miniNew" aria-label="New run"><svg><use href="#plus"/></svg></button>
+</header>
+<section id="thread" tabindex="0" aria-label="Conversation" hidden><div id="messages"></div></section>
+<section id="stage">
+<div id="intro">
+<button id="pet" aria-label="Play with the ghost"><canvas id="ghost" width="820" height="340"></canvas></button>
+<h1>Ask <em>on-chain.</em></h1>
+</div>
+<div id="writer">
+<div id="notice" role="status" hidden></div>
+<form autocomplete="off" id="composer">
+<textarea id="question" rows="1" aria-label="Public question" placeholder="Ask Qwen a public question…" required maxlength="512"></textarea>
+<label class="consent"><input type="checkbox" id="ok" required>Publish my question and the answer permanently on ARQ. Anyone can read both.</label>
+<div class="actions">
+<span id="context"><svg><use href="#check"/></svg>Category 5</span>
+<span id="count">Sponsored · up to 0.0197 ARQ</span>
+<button type="submit" id="send" aria-label="Publish on ARQ" disabled><svg><use href="#arrow"/></svg></button>
+</div>
+</form>
+</div>
+<div id="starters">
+<button data-q="What is ARQ and how does it work?"><svg><use href="#stack"/></svg>Explain ARQ</button>
+<button data-q="What is GH0ST Protocol?"><svg><use href="#idea"/></svg>Meet GH0ST</button>
+<button data-q="Show me how to reverse a string in Python with an example."><svg><use href="#code"/></svg>Write code</button>
+</div>
 </section>
-</main></body></html>
+<footer>Keep personal details out. <button id="privacy">Check wallet and bridge advice before signing.</button></footer>
+</main>
+<button id="backdrop" aria-label="Close live activity"></button>
+<section id="activity" aria-label="Live activity">
+  <div class="activityHead"><svg><use href="#sound"/></svg>Live activity<button class="icon" id="fold" aria-label="Hide live activity"><svg><use href="#cross"/></svg></button></div>
+  <section class="inference">
+    <div class="railTitle">Inference <span>Mainnet</span></div>
+    <div id="flow" class="idle">
+      <div class="flowTitle"><i></i><strong id="step">Ready for input</strong></div>
+      <div id="tracks"><i></i><i></i><i></i><i></i></div>
+      <div id="peers"></div>
+      <div id="votes">Awaiting a run</div>
+    </div>
+    <div id="trace"></div>
+  </section>
+  <section class="mainnet">
+    <div class="railTitle">ARQ mainnet <span id="feedState">Checking</span></div>
+    <div id="blocks"></div>
+    <div id="chainList"></div>
+    <p>Each question starts fresh. Follow six blocks of 20 tokens in the explorer.</p>
+    <a class="viewAll" href="https://explorer.arq.fyi/qwen/runs.html" target="_blank" rel="noopener">Public runs <svg><use href="#out"/></svg></a>
+  </section>
+</section>
+<dialog id="details" aria-labelledby="heading">
+<div class="dialogTop"><span class="label">ARQ / Qwen</span><button class="icon" aria-label="Close" id="close"><svg><use href="#cross"/></svg></button></div>
+<h2 id="heading"></h2><div id="body"></div>
+</dialog>
+<noscript>Enable JavaScript to use Qwen.</noscript>
+</body></html>

@@ -1,32 +1,107 @@
-<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GPT-2 · ARQ staging</title>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/ai/studio.css">
-<style>
-#ai{width:min(94%,1200px)}#ai select{font:13px var(--mono);padding:7px;border-radius:4px}
-#ai table{width:100%;table-layout:fixed}#ai td,#ai th{padding:12px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ai td:last-child{color:var(--amber)}#ai .ai-heading{align-items:center}#ai #paper{white-space:pre-wrap}
-#ai h1{margin-top:12px}#prompt{height:3em}#ai .ai-note{font-size:12px}#ai footer{margin-top:32px}
-</style>
-<main id="ai">
-<nav aria-label="ARQ apps" style="display:flex;flex-wrap:wrap;gap:18px;padding:20px 0;font-size:14px">
-<a href="https://arq.fyi/">← ARQ</a>
-<a href="https://explorer.arq.fyi/#ai/runs">Mainnet replays ↗</a>
-<a href="https://qwen.arq.fyi/">Ask Qwen ↗</a>
-<a href="https://docs.arq.fyi/#ai">AI guide ↗</a>
-</nav>
-<div class="ai-heading"><div><span class="ai-kicker">ARQ / STAGING</span><h1>GPT-2 Small <span class="format">INT8</span></h1></div><span class="ai-small" id="network">Category 5 · Test funds</span></div>
-<div class="ai-stage">
-<div class="ai-visual"><canvas id="neural" aria-hidden="true"></canvas>
-<div class="read-top"><span><i></i> Validator execution</span><button id="still" aria-label="Pause animation">Ⅱ</button></div>
-<div class="read-bottom"><span id="block">5 s target</span><span id="votes">4 validators</span></div></div>
-<section class="studio">
-<div class="ai-line"><span class="ai-kicker" id="phase" role="status" aria-live="polite">Text completion</span><span class="ai-small" id="counter">Sponsored</span></div>
-<div id="paper"><span id="seed">Start a sentence. GPT-2 will continue it.</span><span id="completion"></span></div>
-<div class="ai-line"><label class="ai-small" for="limit">Output tokens</label><select id="limit"><option>20</option><option>40</option><option>41</option><option>60</option><option>100</option></select></div>
-<form id="composer"><textarea id="prompt" required placeholder="Once upon a time" maxlength="160" aria-label="Prompt" spellcheck="false"></textarea><button type="submit" aria-label="Send to staging chain" id="send" disabled>↑</button></form>
-<p class="ai-note" id="quote">Loading tokenizer…</p><p class="ai-note">Four validators generate the continuation. Each new request can give a different result. Prompts and replies are public on the test chain. Leave out private information. No wallet or model download required.</p>
-</section></div>
-<section class="ai-archive"><div class="ai-line"><h2>Confirmed blocks</h2><span id="total" class="ai-small"></span></div>
-<table><thead><tr><th>Block</th><th>Tokens</th><th>Commit time</th><th>State root</th></tr></thead><tbody id="records"></tbody></table>
-<p id="job" class="ai-note" style="overflow-wrap:anywhere"></p></section></main>
-<script type="module" src="/app.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title>GPT-2 · ARQ Staging</title>
+<meta name="description" content="Continue a story with GPT-2 on ARQ staging.">
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="/chat.css">
+<link rel="stylesheet" href="/activity.css">
+<link rel="stylesheet" href="/public.css">
+<script src="/app.js?v=3" type="module"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6 8h1m-1 3h1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M7 4h10q4 0 4 4v7q0 4-4 4H9l-6 3V8q0-4 4-4z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-1 0-1-3V6q0-3 3-3h7q3 0 3 1"/></symbol>
+<symbol id="idea" viewBox="0 0 24 24"><path d="M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8ZM10 21h4"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4M8 5v14M13 2v20M18 6v12M23 10v4"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m12 2 8 3v7q0 6-8 10-8-4-8-10V5zM8 11l3 3 5-5"/></symbol>
+</svg>
+<button id="shade" aria-label="Close chat history"></button>
+<aside id="sidebar">
+<div class="sidehead"><a class="brand" href="https://arq.fyi/"><img src="/assets/arq-icon.png" alt="">ARQ</a>
+<button class="icon" id="hide" aria-label="Collapse sidebar"><svg><use href="#panel"/></svg></button></div>
+<button id="new"><svg><use href="#plus"/></svg>New run<span id="kbd">⌘ K</span></button>
+<div class="history"><div class="label">This session</div>
+<nav id="chats" aria-label="This session"></nav></div>
+<div class="links">
+<a href="https://qwen.arq.fyi/"><svg><use href="#chat"/></svg>Regular chat</a>
+<a href="https://qwen.arq.fyi/public.html"><svg><use href="#idea"/></svg>On-chain Qwen</a>
+<button id="about"><svg><use href="#info"/></svg>How it works</button>
+<a href="https://explorer.arq.fyi/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>ARQ Explorer<svg><use href="#out"/></svg></a>
+</div>
+</aside>
+<main>
+<header>
+<button class="icon" id="show" aria-label="Open chat history"><svg><use href="#panel"/></svg></button>
+<button id="model">GPT-2<span>Text completion</span></button>
+<button id="mode" class="chainMode">Staging</button>
+<button id="health" aria-label="Toggle live activity" aria-controls="activity"><i class="lights"><b></b><b></b><b></b><b></b></i><span id="network">Connecting</span><svg><use href="#panel"/></svg></button>
+<button class="icon" id="miniNew" aria-label="New run"><svg><use href="#plus"/></svg></button>
+</header>
+<section id="thread" tabindex="0" aria-label="Conversation" hidden><div id="messages"></div></section>
+<section id="stage">
+<div id="intro">
+<button id="pet" aria-label="Play with the ghost"><canvas id="ghost" width="820" height="340"></canvas></button>
+<h1>Start a <em>story.</em></h1>
+</div>
+<div id="writer">
+<div id="notice" role="status" hidden></div>
+<form autocomplete="off" id="composer">
+<textarea id="question" rows="1" aria-label="Story opening" placeholder="Write the first few words…" required maxlength="160"></textarea>
+<label class="consent">Continue for <select id="limit" aria-label="Output tokens">
+<option>20</option><option>40</option><option>41</option><option selected>60</option><option>100</option><option>120</option><option>200</option>
+</select> tokens</label>
+<div class="actions">
+<span id="context"><svg><use href="#check"/></svg>Category 5</span>
+<span id="count">1–12 input tokens</span>
+<button type="submit" id="send" aria-label="Continue on staging" disabled><svg><use href="#arrow"/></svg></button>
+</div>
+</form>
+</div>
+<div id="starters">
+<button data-q="On the far side of the moon,"><svg><use href="#stack"/></svg>Space</button>
+<button data-q="The detective opened the envelope and"><svg><use href="#idea"/></svg>Mystery</button>
+<button data-q="In the year 2085, robots"><svg><use href="#code"/></svg>Future</button>
+</div>
+</section>
+<footer>Staging uses test ARQ. <button id="privacy">Keep personal details out of your story.</button></footer>
+</main>
+<button id="backdrop" aria-label="Close live activity"></button>
+<section id="activity" aria-label="Live activity">
+  <div class="activityHead"><svg><use href="#sound"/></svg>Live activity<button class="icon" id="fold" aria-label="Hide live activity"><svg><use href="#cross"/></svg></button></div>
+  <section class="inference">
+    <div class="railTitle">Inference <span>Staging</span></div>
+    <div id="flow" class="idle">
+      <div class="flowTitle"><i></i><strong id="step">Ready for input</strong></div>
+      <div id="tracks"><i></i><i></i><i></i><i></i></div>
+      <div id="peers"></div>
+      <div id="votes">Awaiting a run</div>
+    </div>
+    <div id="trace"></div>
+  </section>
+  <section class="mainnet">
+    <div class="railTitle">ARQ staging <span id="feedState">Checking</span></div>
+    <div id="blocks"></div>
+    <div id="chainList"></div>
+    <p>GPT-2 continues your text on a separate test chain. Staging receipts appear here after each block.</p>
+  </section>
+</section>
+<dialog id="details" aria-labelledby="heading">
+<div class="dialogTop"><span class="label">ARQ / GPT-2</span><button class="icon" aria-label="Close" id="close"><svg><use href="#cross"/></svg></button></div>
+<h2 id="heading"></h2><div id="body"></div>
+</dialog>
+<noscript>Enable JavaScript to use GPT-2.</noscript>
+</body></html>

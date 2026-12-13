@@ -43,3 +43,11 @@ Regular chat uses [project notes](../../ops/qwen/knowledge.py) to select short, 
 Both modes load the same [fine-tuned model](../../ops/qwen/tune/). Regular chat computes replies off-chain and can anchor a signed receipt. The status endpoint reports the active model digest as `model_sha256`.
 
 The public form tokenizes one user question with the chat template and no project notes. Validators execute the [public run](../../ops/qwen/execution/#verified-public-question) on ARQ. The site can display a separate **ARQ reference** beside the answer. The reference is independent of the generated text. The model has made mistakes about wallet and bridge operations.
+
+## Public chat and GPT-2
+
+[Public Qwen](https://qwen.arq.fyi/public.html) uses the regular chat artwork, responsive layout and activity feed. Include studio.js alongside public.html, public.css and public.js. Keep the regular chat dependencies in this directory. The public composer sends one question only after the publication box is checked. Editing the text resets consent. Reloading polls the session request ID, without sending the question again. The recent list lives in memory and never imports regular chat history.
+
+The server checks block evidence. The page checks the request identity, fee range, six increasing heights and completion status before linking to the public result. A link or progress bar alone cannot verify a signature. Inspect the [public runs](https://explorer.arq.fyi/qwen/runs.html) for the recorded steps.
+
+[GPT-2](../ai-trial/) shares this layout. It uses a separate ledger and API. From repository root with Chrome and playwright-core available, run `node scripts/test-chat-studio.cjs` to exercise both pages with mocked HTTP responses. All requests are intercepted.
