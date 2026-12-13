@@ -23,7 +23,7 @@ def add(tar, name, data):
     tar.addfile(item, io.BytesIO(data))
 
 
-def package(work, base, candidate, record, tokpath):
+def package(work, base, candidate, record, tokpath, *, questions=None, cases=CASES):
     os.umask(0o077)
     spec = json.loads(record.read_text())
     target = spec['model']
@@ -50,8 +50,9 @@ def package(work, base, candidate, record, tokpath):
         bundle.add(work/'delta','delta')
         bundle.add(record,'delta.json')
     tok = tokenizer(tokpath)
-    questions = {key:q for key,q,_ in tests()}
-    lines = ['120 '+' '.join(map(str,prompt(tok, questions[key]))) for key in CASES]
+    if questions is None:
+        questions = {key:q for key,q,_ in tests()}
+    lines = ['120 '+' '.join(map(str,prompt(tok, questions[key]))) for key in cases]
     with tarfile.open(work/'check.tgz','x:gz') as bundle:
         bundle.add(CONSENSUS/'workers.py','workers.py')
         for name in ('gate.py','portable.py'):

@@ -1,0 +1,46 @@
+{
+  "base": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+  "checkpoint": "eecfce2191262b2ae24324c3de0d0ca6d9a73e755a13f90035d0cd50b9411885",
+  "model": "6cc2e6a1c4d9cba2a63ecf05b0fe228e296d4ffe18f67f42a4d9f3e335b23d9a",
+  "bytes": 1107409472,
+  "training": [
+    {
+      "epoch": 1,
+      "steps": 64,
+      "train_loss": 2.002887080268326,
+      "sha256": "cefaf46e7ac801a0a1a6ccacd2d33c782a091b46edaa8a3aa2cb2b32fb43922b",
+      "seconds": 28.807944915999542,
+      "peak_bytes": 5788582576
+    },
+    {
+      "epoch": 2,
+      "steps": 128,
+      "train_loss": 0.3706614250838537,
+      "sha256": "fd75feee62cd735f822af4cfce920d337b78a0b13b352835f4c64b2c4b43018a",
+      "seconds": 49.065383749999455,
+      "peak_bytes": 5788582576
+    },
+    {
+      "epoch": 3,
+      "steps": 192,
+      "train_loss": 0.11220066874483613,
+      "sha256": "99d13024330ad4e8351ced7e79aec5a28840d497e631dbcc6d671987af06555c",
+      "seconds": 69.10086366599717,
+      "peak_bytes": 5788582576
+    },
+    {
+      "epoch": 4,
+      "steps": 256,
+      "train_loss": 0.0528681915790799,
+      "sha256": "eecfce2191262b2ae24324c3de0d0ca6d9a73e755a13f90035d0cd50b9411885",
+      "seconds": 90.67352616599237,
+      "peak_bytes": 5788582576
+    }
+  ],
+  "examples": 511,
+  "rate": 0.00031,
+  "seed": 743,
+  "rank": 16,
+  "scale": 2,
+  "status": "staging"
+}
