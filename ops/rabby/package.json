@@ -1,0 +1,14 @@
+{
+  "name": "arq-rabby-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.cjs", "test": "node --test test.mjs" },
+  "dependencies": {
+    "@ethereumjs/evm": "3.1.1",
+    "@ethereumjs/common": "4.4.0",
+    "@ethereumjs/util": "9.1.0",
+    "ethereum-cryptography": "2.2.1"
+  },
+  "devDependencies": { "esbuild": "0.25.12", "solc": "0.8.30" }
+}
