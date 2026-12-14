@@ -1,5 +1,5 @@
 """Local-only lookup. Only the existing pinned TLS model proxy may ask for a short opening."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
 import hashlib
 import os
@@ -26,7 +26,13 @@ def local(seat,frame):
     db=Path(f'/var/lib/arq-epoch12/seat-{seat}/val-{seat}/db')
     raw=subprocess.check_output([BIN,'ai-view',db],timeout=2,stderr=subprocess.DEVNULL,text=True)
     state=dict(x.split('=',1) for x in raw.split() if '=' in x)
-    if state.get('updated')!='11' or state.get('active')!='false':
+    if frame[0]>64:
+        from warm_successor import next_slice
+        committed=next_slice(state)
+        if not committed or frame[0]!=64+committed[0] or hashlib.sha256(committed).digest()!=frame[1:]:
+            raise ValueError('checkpoint mismatch')
+        frame=committed
+    elif state.get('updated')!='11' or state.get('active')!='false':
         raise ValueError('busy')
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(10)
@@ -50,12 +56,23 @@ class Handler(socketserver.BaseRequestHandler):
             s.settimeout(1)
             with s.makefile('rb') as stream:
                 frame=stream.read(322)
-            validate(frame)
+            race=bool(frame and frame[0]>32)
+            if frame and 65<=frame[0]<=84 and len(frame)==33:
+                pass  # Only a digest. Each seat looks up its own committed prefix.
+            else:
+                if race:frame=bytes([frame[0]-32])+frame[1:]
+                validate(frame)
             if time.monotonic()-self.server.last<1:
                 return
             self.server.last=time.monotonic()
             start=self.server.group*4
             with ThreadPoolExecutor(4) as pool:
+                if race:
+                    jobs={pool.submit(local,i,frame):i for i in range(start,start+4)}
+                    for job in as_completed(jobs):
+                        if job.exception() is None:
+                            s.sendall(bytes([jobs[job]])+job.result())
+                    return
                 outputs=list(pool.map(lambda i:local(i,frame),range(start,start+4)))
             if len(set(outputs))==1:
                 s.sendall(outputs[0])

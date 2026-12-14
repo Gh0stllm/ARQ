@@ -118,6 +118,19 @@ class Handler(BaseHTTPRequestHandler):
                     c.sendall(data)
                     c.shutdown(socket.SHUT_WR)
                     with c.makefile('rb') as stream:
+                        if data[0]>32:
+                            self.send_response(200)
+                            self.send_header('Content-Type','application/octet-stream')
+                            self.send_header('Connection','close')
+                            self.end_headers()
+                            try:
+                                for _ in range(4):
+                                    record=stream.read(33)
+                                    if len(record)!=33:return
+                                    self.wfile.write(record)
+                                    self.wfile.flush()
+                            except OSError:pass
+                            return
                         result=stream.read(33)
                 if len(result)!=32:raise ValueError
                 return self.reply(200,dict(digest=result.hex()))

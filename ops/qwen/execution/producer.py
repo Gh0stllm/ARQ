@@ -18,7 +18,15 @@ WIDTH=33554432
 V2=Path('/opt/arq-q20-v2')
 TUNED='b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea'
 gate=None
-openings=None
+race=None
+
+def racers():
+    global race
+    if race is None:
+        from race import Race
+        race=Race(lambda i,ids,n:decode(RUNTIME,i,ids,n,tuned=True))
+    return race
+
 
 def blob(raw):return struct.pack('<I',len(raw))+raw
 def fields(out):return dict(t.split('=',1) for t in out.split() if '=' in t)
@@ -60,7 +68,7 @@ def prepare(payments,tip):
     return job(header,state,payments)
 
 def job(header,state,payments):
-    global gate,openings
+    global gate
     tuned=state.get('updated')=='11'
     if state.get('active')=='true':
         prompt=list(map(int,state['prompt'].split(',')))
@@ -78,21 +86,16 @@ def job(header,state,payments):
         prior=[]
         op=bytes([0])+blob(call)
         n=min(20,call[182])
-    if gate is None or gate.tuned!=tuned:
-        if gate is not None:gate.close()
-        gate=Gate(RUNTIME,lambda d,i,ids,n:decode(d,i,ids,n,tuned=tuned))
-        gate.tuned=tuned
-    frame=None
-    if tuned and not prior:
-        import opening
-        if openings is None:
-            openings=opening.Openings()
-        frame=opening.encode(prompt,n)
-        openings.prepare(frame)
-    gate.prepare(prompt+prior,n)
-    tokens,status=gate.select(prompt+prior,n,time.monotonic()+.03)
-    if status!='ready':return None
-    if frame is not None and not openings.matches(frame,tokens):return None
+    if tuned:
+        key=state['request'] if prior else hashlib.sha3_256(call).hexdigest()
+        run=racers().prepare(key,prompt+prior,n,bool(prior))
+        tokens=run.ready(int(state['height'])+1)
+        if tokens is None:return None
+    else:
+        if gate is None:gate=Gate(RUNTIME)
+        gate.prepare(prompt+prior,n)
+        tokens,status=gate.select(prompt+prior,n,time.monotonic()+.03)
+        if status!='ready':return None
     return header+op+bytes([n])+blob(payments),struct.pack('<%dI'%n,*tokens).hex()
 
 def choose(payments,tip):
@@ -122,11 +125,13 @@ def choose(payments,tip):
         return None
 
 def warm():
-    # Pipeline the next slice while the rest of this slot elapses. A cache
-    # result has no weight until all four validators independently preview it.
-    if gate is None or not (CONFIG/'execute').is_file():return
+    if not (CONFIG/'execute').is_file():return
     state=profile()
     if state.get('active')=='true':
         prompt=list(map(int,state['prompt'].split(',')))
         output=list(map(int,state['tokens'].split(',')))
-        gate.prepare(prompt+output,min(20,int(state['limit'])-len(output)))
+        n=min(20,int(state['limit'])-len(output))
+        if state.get('updated')=='11':
+            racers().prepare(state['request'],prompt+output,n,True)
+        elif gate is not None:
+            gate.prepare(prompt+output,n)

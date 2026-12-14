@@ -90,3 +90,32 @@ class Queue(unittest.TestCase):
         service.start.side_effect=ValueError
         service.tick()
         self.assertEqual(service.answer(question(1))[1]['state'],'review')
+
+    def test_simultaneous_connections(self):
+        import socket
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        path=str(service.HOME/'socket')
+        sync=threading.Barrier(20)
+        def exchange(i):
+            with socket.socket(socket.AF_UNIX) as client:
+                client.settimeout(4)
+                sync.wait(4)
+                client.connect(path)
+                client.sendall(json.dumps(question(i)).encode())
+                client.shutdown(socket.SHUT_WR)
+                with client.makefile('rb') as stream:return json.load(stream)
+        with service.Service(path,service.Handler) as server:
+            thread=threading.Thread(target=server.serve_forever,args=(.01,),daemon=True)
+            thread.start()
+            try:
+                with ThreadPoolExecutor(20) as pool:
+                    replies=list(pool.map(exchange,range(1,21)))
+            finally:
+                server.shutdown()
+                thread.join()
+        self.assertEqual(sorted(body['ahead'] for code,body in replies if code==202),list(range(1,9)))
+        self.assertEqual(sum(code==429 for code,_ in replies),12)
+        self.assertEqual(len(self.started),1)
+        self.assertEqual([r['id'] for r in service.waiting()],
+                         [body['id'] for body in sorted((d for c,d in replies if c==202),key=lambda d:d['ahead'])])
