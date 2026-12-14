@@ -52,6 +52,11 @@ def wait(h):
                   round(max(r['work'] for r in group),3),flush=True)
             return
         time.sleep(.04)
+    for i in workers:
+        bus=folder(i)/'rounds'/str(h+offset)
+        if bus.is_dir():
+            print('waiting', i,h, sorted(f.name for f in bus.iterdir() if not f.name.startswith('resume-')),
+                  {phase:len(list(bus.glob('resume-*-'+phase))) for phase in ('selection','prevote','precommit','cat5')},flush=True)
     raise RuntimeError('timeout '+str({i:len(rows(i))+3 for i in workers}))
 
 def prepare():
@@ -68,7 +73,7 @@ def prepare():
         if plan.get('fresh'):
             os.link('proposals.py',d/'proposals.py')
             if plan.get('joint'):
-                for f in ('agreement.py','coordination.py','joint_peer.py'):
+                for f in ('agreement.py','coordination.py','joint_peer.py','seat_service.py'):
                     os.link(f,d/f)
         for f in (('genesis','public') if plan.get('fresh') else ('genesis','public','bodies')):
             shutil.copytree(f,d/f)

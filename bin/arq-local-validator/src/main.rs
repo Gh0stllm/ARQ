@@ -28,6 +28,7 @@ mod hybrid;
 #[cfg(feature = "large-batches")]
 mod pack;
 mod recovery;
+mod seat_service;
 use arq_consensus::certificates::Phase;
 const N: usize = 4;
 type Peers = BTreeMap<usize, Session<UnixStream>>;
@@ -506,6 +507,9 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [cmd,root,seat]=args.as_slice() && cmd=="successor-service" {
+        return seat_service::serve(Path::new(root),seat.parse()?);
+    }
     // Validate every kind of candidate through the normal execution path.
     // The peer cannot supply a receipt or replace the local parent or proof directory.
     if let [cmd, root, db, local, next, parent, file] = args.as_slice()

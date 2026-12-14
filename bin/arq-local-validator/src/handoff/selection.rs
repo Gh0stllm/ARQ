@@ -124,6 +124,29 @@ impl<'a> Candidate<'a> {
     }
 }
 impl Selected<'_> {
+    pub fn check_vote(&self, seat: u8, phase: Phase, vote: &Attestation) -> Result<()> {
+        let mut ballot = self.prevote(seat)?;
+        ballot.phase = phase;
+        let key = self
+            .candidate
+            .epoch
+            .legacy
+            .get(usize::from(vote.voter))
+            .context("unknown voter")?;
+        arq_crypto::verify(key, &ballot.bytes(vote.voter), VOTE, &vote.signature)
+    }
+
+    pub fn check_pair(&self, seat: u8, raw: &[u8]) -> Result<()> {
+        let start = usize::from(seat) * SEAT_PK_LEN;
+        let key = self
+            .candidate
+            .epoch
+            .category
+            .get(start..start + SEAT_PK_LEN)
+            .context("unknown strong voter")?;
+        arq_cat5::verify_successor_vote(self.statement(), seat, key, raw)
+    }
+
     pub fn prevote(&self, seat: u8) -> Result<Ballot> {
         ensure!(self.voters.contains(&seat), "local selection missing");
         Ok(self.candidate.ballot())

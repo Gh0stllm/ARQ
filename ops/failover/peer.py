@@ -133,7 +133,13 @@ def catch_up(pool, h, bus):
         path = bus/'incoming'
         atomic(path,data)
         try:
-            if config.get('fresh') and not (bus/'candidate.tx').exists():
+            if config.get('joint'):
+                reply=resident.call('replay',h)
+                if reply==['invalid']:
+                    continue
+                if reply!=['done']:
+                    raise RuntimeError('replay failed')
+            elif config.get('fresh') and not (bus/'candidate.tx').exists():
                 command(V,'replay','.',str(me),path)
             else:
                 command(V,'replay-round','.',str(me),path,bus)
@@ -163,6 +169,15 @@ def next_boundary(origin, now):
     # Restart and replay must never create a new local clock epoch.
     return origin + 5 * (math.floor((now-origin)/5) + 1)
 
+def rejoin_slot(origin, now):
+    offset=(now-origin)%5
+    return next_boundary(origin,now) if offset>=3 else now
+
+def after_publication(origin,selected):
+    # Schedule from the selected slot. A late final signature must not cause
+    # only a subset of the seats to skip an additional five seconds.
+    return next_boundary(origin,selected)
+
 def slot_epoch(start,origin,height,selected):
     elapsed=math.floor((selected-origin)/5)
     return start+5*max(0,elapsed-(height-4))
@@ -187,12 +202,18 @@ def run(pool):
             select = proposals.select
             if config.get('joint'):
                 from joint_peer import select
-            mode=select(sys.modules[__name__],pool,h,bus,target)
+            round_origin=origin+(h-config['first'])*5 if config.get('joint') else target
+            mode=select(sys.modules[__name__],pool,h,bus,round_origin)
             if mode=='vote':
                 # A long outage can leave the height clock behind the slot
                 # clock. Rejoin the current global slot after selection while
                 # preserving the origin and the validator's durable journal.
-                publication_epoch=slot_epoch(config['start'],origin,h,time.monotonic())
+                selected_time=time.monotonic()
+                # If a prolonged outage ended too late to finish the current
+                # slot, move publication and the next start together.
+                if config.get('joint') and selected_time-round_origin >= 5:
+                    selected_time=rejoin_slot(origin,selected_time)
+                publication_epoch=slot_epoch(config['start'],origin,h,selected_time)
                 os.environ['ARQ_TRIAL_SLOT_START']=str(publication_epoch)
         else:
             while not candidate(pool,h,bus):
@@ -211,7 +232,10 @@ def run(pool):
             last_check = begin
             previous_phase = None
             while True:
-                result = command(V,'drive',str(me),str(h)).split()
+                if config.get('joint'):
+                    result=resident.call('step',h,(publication_epoch+5*(h-4)+4)*1000)
+                else:
+                    result = command(V,'drive',str(me),str(h)).split()
                 if result[0] == 'done':
                     break
                 if result[0] != 'need':
@@ -224,17 +248,22 @@ def run(pool):
                         break
                 # Rust counts distinct verified seats only. Invalid votes never
                 # replace the local one. Refresh peer copies on every retry.
-                received = 0
-                for i,data in pull(pool,h,phase,others):
-                    path=location(h,phase,i)
-                    if not path.exists() or path.read_bytes()!=data:
-                        atomic(path,data)
-                    received += 1
-                    if received >= quorum-1 and previous_phase != phase:
+                until = time.monotonic()+(.42 if config.get('joint') else 0)
+                while True:
+                    received = 0
+                    for i,data in pull(pool,h,phase,others):
+                        path=location(h,phase,i)
+                        if not path.exists() or path.read_bytes()!=data:
+                            atomic(path,data)
+                        received += 1
+                        if received >= quorum-1 and previous_phase != phase:
+                            break
+                    if received >= quorum-1 or time.monotonic() >= until:
                         break
+                    time.sleep(.018)
                 previous_phase = phase
                 if received < quorum-1:
-                    time.sleep(.07)
+                    time.sleep(.025)
         end = time.monotonic()
         state = status()
         if int(state['height']) != h:
@@ -282,7 +311,8 @@ def run(pool):
                          amount=int.from_bytes(raw[155:171] if burn else raw[147:163],'little'))
         print(json.dumps(entry),flush=True)
         if mode=='vote':
-            next_slot = next_boundary(origin,end)
+            next_slot = (after_publication(origin,selected_time) if config.get('joint')
+                         else next_boundary(origin,end))
         h+=1
 
 if __name__ == '__main__':
@@ -307,6 +337,9 @@ if __name__ == '__main__':
         schedule={str(i):None for i in range(4,config['last']+1)}
     home = Path(f'val-{me}')
     os.environ['CREDENTIALS_DIRECTORY'] = os.getcwd()
+    if config.get('joint'):
+        from seat_service import Seat
+        resident=Seat(V,'.',me)
     client_ctx,server_ctx = tls(ssl.PROTOCOL_TLS_CLIENT),tls(ssl.PROTOCOL_TLS_SERVER)
     with Listener(tuple(config['endpoints'][me]),Handler) as listener:
         threading.Thread(target=listener.serve_forever,daemon=True).start()

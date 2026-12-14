@@ -10,6 +10,18 @@ import peer
 
 
 class Clock(unittest.TestCase):
+    def test_rejoin_after_loss_of_quorum(self):
+        for t in (183,184.11,184.99,185,185.21):
+            chosen=peer.rejoin_slot(100,t)
+            self.assertEqual(peer.after_publication(100,chosen),190)
+            self.assertEqual(peer.slot_epoch(100,100,19,chosen),110)
+
+    def test_straddling_commit_keeps_slot(self):
+        for proposed in (100,100.47,101.9):
+            for finished in (104.62,105.3):
+                self.assertEqual(max(finished,peer.after_publication(100,proposed)),max(finished,105))
+        self.assertEqual(peer.after_publication(100,114.9),115)
+
     def test_post_outage_publication_uses_current_slot(self):
         start,origin=1000000,501.25
         for height in range(4,25):

@@ -25,6 +25,7 @@ def check(paths, threshold=9, joint=False, selection=False):
     anchors=set()
     payments={}
     selected={}
+    joint_roots=set()
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
         assert [s for s in lines if s.startswith('PASS ')]==[f'PASS {k}']
@@ -48,10 +49,13 @@ def check(paths, threshold=9, joint=False, selection=False):
             offset=0
             anchors.add((0,41,None))
         if joint:
-            assert metadata and threshold==8 and re.fullmatch('[0-9a-f]{64}',expected)
+            assert threshold==8 and (metadata or selection)
             reports=[s for s in lines if s.startswith('joint replay ')]
             assert len(reports)==4
-            assert set(reports)=={f'joint replay {seat} {24+offset} {expected}'
+            for line in reports:
+                joint_roots.add(line.split()[-1])
+            assert len(joint_roots)==1
+            assert set(reports)=={f'joint replay {seat} {24+offset} {next(iter(joint_roots))}'
                                   for seat in range(4*k,4*k+4)}
         if selection:
             assert threshold==8
@@ -105,6 +109,8 @@ def check(paths, threshold=9, joint=False, selection=False):
         assert sum(s.startswith('history ') for s in lines)==1
     assert len(anchors)==1
     offset,total,expected=anchors.pop()
+    if joint:
+        assert joint_roots==roots
     if expected is not None:
         assert roots=={expected}
     assert len(epochs)==len(roots)==len(histories)==1 and len(rows)==12*21

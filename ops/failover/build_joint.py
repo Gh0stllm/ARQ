@@ -44,34 +44,13 @@ def prepare(d):
     edit(fixture, [('2, 4, 5, 6,','2, 3, 4, 5, 6,'),
                    ('releases.extend(records.pop().unwrap());',
                     'if i < 3 { releases.extend(records.pop().unwrap()); }')])
-    # Verify the joint bundle at every signer entry. Exercise the original
-    # sealed directory. Check the full history again after the fault run.
-    edit(src/'quorum.rs',[
-        ('let vote=if h==4 {\n                authority.local_vote(me,&statement)?\n            } else {','let vote={'),
-        ('let mut journal = Journal::open(&dir.join("signer"), chain, &k.policy())?;', '''
-        let start=Store::read_snapshot(&root.join("genesis"))?;
-        let mut epoch=arq_local_validator::handoff::verified_successor(
-            &root.join("genesis/transition.bin"),chain,start.height(),start.root())?;
-        let mut journal=epoch.signer(&dir.join("signer"),me as u8,&k)?;
-        epoch.fixture_tip(&store.load()?,h,committee.id())?;
-        '''),
-        ('let epoch = arq_local_validator::handoff::fixture_epoch(chain,h-1,parent,voters.clone(),category5::KEYS)?;', '')])
-    contents=path.read_text().split('// Only linked into a disposable 12-seat trial')[0]
-    path.write_text(contents+'''
-impl Successor {
-    pub fn fixture_tip(&mut self, local:&arq_state::Ledger, h:u64, set:Id)->Result<()> {
-        ensure!(self.chain==local.chain() && self.committee==set && self.height==3 &&
-            local.height()+1==h && (4..=24).contains(&h),"bad test tip");
-        self.height=local.height();
-        self.root=local.root();
-        Ok(())
-    }
-}
-''')
+    # Eliminate the trial signing shortcut. Only the same resident successor
+    # service used by a release can vote in the joint rehearsal.
+    edit(src/'main.rs',[('mod quorum;', ''),('return quorum::drive(seat.parse()?,height.parse()?);','bail!("use resident service");')])
+    path.write_text(path.read_text().split('// Only linked into a disposable 12-seat trial')[0])
     (net/'genesis/checkpoint').mkdir()
     shutil.copyfile(net/'val-0/db/snapshot',net/'genesis/checkpoint/snapshot')
     edit(fixture,[('root.join("genesis")','root.join("genesis/checkpoint")')])
-    edit(src/'quorum.rs',[('root.join("genesis")','root.join("genesis/checkpoint")')])
     edit(src/'main.rs',[('let mut ledger=Store::read_snapshot(&root.join("genesis"))?;',
                         'let mut ledger=Store::read_snapshot(&root.join("genesis/checkpoint"))?;')])
     env=dict(os.environ,CARGO_TARGET_DIR=str(d/'target'),
