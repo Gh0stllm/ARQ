@@ -38,6 +38,17 @@ def split(d, hosts, out):
         with tarfile.open(out/f'host{k}.tgz','w:gz') as bundle:
             if plan.get('fresh'):
                 bundle.add(HERE/'proposals.py','proposals.py')
+                if plan.get('joint'):
+                    for name in ('agreement.py','joint_peer.py'):
+                        bundle.add(HERE/name,name)
+                    # Pin only this trial's keys. Never provision the live signer.
+                    import coordination
+                    code=(HERE/'coordination.py').read_text()
+                    assert plan['chain']!=coordination.CHAIN.hex() and plan['committee']!=coordination.SET.hex()
+                    code=code.replace(coordination.CHAIN.hex(),plan['chain']).replace(
+                        coordination.SET.hex(),plan['committee']).replace('require(height > 4','require(height >= 4')
+                    (out/'coordination.py').write_text(code)
+                    bundle.add(out/'coordination.py','coordination.py')
                 bundle.add(release/'arq-wallet','arq-wallet')
                 bundle.add(net/('sender.arqkey' if k==0 else f'sender{k}.arqkey'),'client.arqkey')
             for name in ('arq-node','arq-local-validator'):

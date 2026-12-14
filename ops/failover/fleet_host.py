@@ -67,6 +67,9 @@ def prepare():
             os.link(f,d/f)
         if plan.get('fresh'):
             os.link('proposals.py',d/'proposals.py')
+            if plan.get('joint'):
+                for f in ('agreement.py','coordination.py','joint_peer.py'):
+                    os.link(f,d/f)
         for f in (('genesis','public') if plan.get('fresh') else ('genesis','public','bodies')):
             shutil.copytree(f,d/f)
         (d/'rounds').mkdir()
@@ -123,12 +126,12 @@ def audit():
     for i in ids:
         d=folder(i)
         subprocess.run(['./arq-local-validator','audit-seat','.',str(i)],check=True,cwd=d)
-        if checkpoint:
+        if checkpoint or plan.get('joint'):
             result=subprocess.check_output(['./arq-local-validator','audit-successors','.',
                     'genesis/transition.bin',f'val-{i}/blocks',str(last+offset),str(i)],text=True,cwd=d)
             fields=dict(pair.split('=',1) for pair in result.split())
             assert fields==dict(successor_verified='21',height=str(last+offset),
-                                root=checkpoint['roots'][-1],activated='false')
+                                root=checkpoint['roots'][-1] if checkpoint else rows(i)[-1]['root'],activated='false')
             print('joint replay',i,fields['height'],fields['root'],flush=True)
         events=rows(i)
         assert [r['h'] for r in events]==list(range(4+offset,last+offset+1))

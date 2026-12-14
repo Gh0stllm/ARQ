@@ -4,7 +4,7 @@ import struct, subprocess, sys, threading, time
 from pathlib import Path
 
 V = './arq-local-validator'
-PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval','selection')
+PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval','selection','accepted')
 LIMIT = 600000
 
 def atomic(path, data):
@@ -46,7 +46,7 @@ def location(h, kind, seat):
         return home/'blocks'/str(h)
     if kind=='approval':
         return Path('rounds')/str(h)/'approval'
-    if kind in ('promise','offer'):
+    if kind in ('promise','offer','accepted'):
         return Path('rounds')/str(h)/kind
     if kind == 'body':
         return Path('bodies')/str(h)
@@ -184,7 +184,10 @@ def run(pool):
         mode='vote'
         if config.get('fresh'):
             import proposals
-            mode=proposals.select(sys.modules[__name__],pool,h,bus,target)
+            select = proposals.select
+            if config.get('joint'):
+                from joint_peer import select
+            mode=select(sys.modules[__name__],pool,h,bus,target)
             if mode=='vote':
                 # A long outage can leave the height clock behind the slot
                 # clock. Rejoin the current global slot after selection while

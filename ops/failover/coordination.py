@@ -29,7 +29,7 @@ def index(n, limit):
 
 
 def leader(height, view):
-    turn = height + view
+    turn = height - 7 + view
     return 4 * (turn % 3) + (turn // 3) % 4
 
 
@@ -109,6 +109,30 @@ class Round:
         require(fields['tx'] == tx.hex() and fields['parent'] == self.parent.hex()
                 and int(fields['height']) == self.height)
         return tx
+
+    def promised(self):
+        conn = sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)
+        try:
+            return self._load(conn)[0]
+        finally:
+            conn.close()
+
+    def decision(self, reports, body):
+        # Later promises preserve evidence of acceptance at a prior ballot.
+        # All eight must still report that same acceptance directly.
+        seen = set()
+        at = None
+        expected = digest(body)
+        for peer, wire in reports:
+            index(peer, 12)
+            require(peer not in seen and type(wire) is bytes and len(wire)==REPORT.size)
+            scope, sender, promised, accepted, tx = REPORT.unpack(wire)
+            require(scope == self.scope and sender == peer and 0 <= accepted <= promised)
+            require(tx == expected and (at is None or at == accepted))
+            at = accepted
+            seen.add(peer)
+        require(len(seen) >= 8 and self._preview(body) == expected)
+        return body
 
     def prepare(self, view):
         index(view, 2**31)
