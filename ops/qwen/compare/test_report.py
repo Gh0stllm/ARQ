@@ -1,7 +1,7 @@
 """Run with the private comparison logs to exercise failure paths."""
 from pathlib import Path
 import sys,json,tempfile
-from report import digest,follow,leading
+from report import digest,follow,leading,continuous
 
 def rejected(action):
     try:action()
@@ -12,6 +12,7 @@ def check_fixture(base,i):
     fn=f'test{i}.jsonl'
     original=digest(base/fn,i)
     follow(base,i,original)
+    continuous(base,i,original)
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
         for event,key,value in [('upload','payments',0),('upload','votes',3),('slot','count',5),
@@ -25,7 +26,12 @@ def check_fixture(base,i):
         rows[1]['parent']='00'*32
         (d/short).write_text(''.join(json.dumps(r)+'\n' for r in rows))
         rejected(lambda:follow(d,i,original))
-    print('Verified trial and rejected six altered cases',i)
+        series=f'series{i}.jsonl'
+        rows=[json.loads(l) for l in (base/series).read_text().splitlines()]
+        rows[5]['cursor']=rows[4]['cursor']
+        (d/series).write_text(''.join(json.dumps(r)+'\n' for r in rows))
+        rejected(lambda:continuous(d,i,original))
+    print('Verified trial and rejected seven altered cases',i)
 
 if __name__=='__main__':
     assert leading('fee','1.000000000') and not leading('fee','0.999999999')
