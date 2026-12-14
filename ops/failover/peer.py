@@ -4,7 +4,7 @@ import struct, subprocess, sys, threading, time
 from pathlib import Path
 
 V = './arq-local-validator'
-PHASES = ('prevote','precommit','cat5','archive','body','promise','offer')
+PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval')
 LIMIT = 600000
 
 def atomic(path, data):
@@ -44,6 +44,8 @@ def allowed(peer):
 def location(h, kind, seat):
     if kind == 'archive':
         return home/'blocks'/str(h)
+    if kind=='approval':
+        return Path('rounds')/str(h)/'approval'
     if kind in ('promise','offer'):
         return Path('rounds')/str(h)/kind
     if kind == 'body':
@@ -247,6 +249,25 @@ def run(pool):
         if config.get('fresh'):
             raw=archive[39:n]
             burn=config.get('instant') and h in proposals.BURNS
+            if burn and config.get('approvals'):
+                expiry=config['start']+(h-4)*5+240
+                response=command(V,'attest',str(me),str(expiry))
+                assert len(response.split())==3
+                atomic(bus/'approval',response.encode('ascii'))
+                entry['approval']=[me,h,expiry,time.time(),response]
+                missing=(h-7)//4
+                if me//4!=missing:
+                    deadline=time.monotonic()+1.5
+                    found={me}
+                    while len(found)<8 and time.monotonic()<deadline:
+                        for i,data in pull(pool,h,'approval',[j for j in others if j//4!=missing and j not in found]):
+                            if data and 175<len(data)<320:
+                                atomic(bus/f'approval-{i}',data)
+                                found.add(i)
+                        if len(found)<8:
+                            time.sleep(.02)
+                    assert len(found)==8
+                    entry['collected']=time.time()
             if burn:
                 assert len(raw)==3481 and raw[114]==10 and raw[135:155]==bytes([85])*20
                 assert raw[115:135].hex()=='e78a0f7e598cc8b0bb87894b0f60dd2a88d6a8ab'
