@@ -31,7 +31,7 @@ def split(d, hosts, out):
         certs.append(pem)
         pins.append(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest())
     (out/'trust.pem').write_text(''.join(certs))
-    plan.update(pins=pins,endpoints=[[hosts[i//4],39120+i] for i in range(12)])
+    plan.update(bounded=bool(plan.get("joint")),pins=pins,endpoints=[[hosts[i//4],39120+i] for i in range(12)])
     (out/'plan.json').write_text(json.dumps(plan))
     release=d/'target/x86_64-unknown-linux-musl/release'
     for k in range(3):
@@ -39,7 +39,7 @@ def split(d, hosts, out):
             if plan.get('fresh'):
                 bundle.add(HERE/'proposals.py','proposals.py')
                 if plan.get('joint'):
-                    for name in ('agreement.py','joint_peer.py','seat_service.py'):
+                    for name in ('agreement.py','joint_peer.py','ingress.py','seat_service.py'):
                         bundle.add(HERE/name,name)
                     # Pin only this trial's keys. Never provision the live signer.
                     import coordination

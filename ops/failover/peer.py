@@ -74,7 +74,10 @@ class Handler(socketserver.BaseRequestHandler):
                         return
                     p = location(h,PHASES[code],me)
                     data = p.read_bytes() if p.is_file() else b''
-                    if len(data) <= LIMIT:
+                    if config.get('bounded'):
+                        from ingress import send_payload
+                        send_payload(conn, PHASES[code], data)
+                    elif len(data) <= LIMIT:
                         conn.sendall(struct.pack('!I',len(data))+data)
         except (OSError, EOFError, ValueError):
             pass
@@ -108,6 +111,9 @@ def fetch(peer, h, kind):
                 links[peer]=conn
             conn=links[peer]
             conn.sendall(struct.pack('!QB',h,PHASES.index(kind)))
+            if config.get('bounded'):
+                from ingress import receive_payload
+                return receive_payload(conn, kind, readn)
             n, = struct.unpack('!I',readn(conn,4))
             if n>LIMIT:
                 raise ValueError("frame exceeds limit")
@@ -199,8 +205,9 @@ def run(pool):
     h = int(tip['height']) + 1
     while h <= config['last']:
         bus = Path('rounds')/str(h)
-        bus.mkdir(exist_ok=True)
-        sync_dir(bus.parent)
+        if not config.get("joint"):
+            bus.mkdir(exist_ok=True)
+            sync_dir(bus.parent)
         target = max(next_slot, origin+(h-config.get('first',4))*5)
         time.sleep(max(0,target-time.monotonic()))
         begin = time.monotonic()

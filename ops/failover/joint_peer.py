@@ -1,6 +1,6 @@
 """Fresh-client and outage adapters for the isolated twelve-seat fixture."""
-from coordination import Round, leader, CHAIN
-from agreement import agreement
+from coordination import leader, CHAIN
+import ingress
 from proposals import client
 
 
@@ -10,33 +10,12 @@ def select(p,pool,h,bus,target):
         raise ValueError('test network only')
     me=p.me
     db=p.home/'db'
-    state=Round(bus/'proposal.db',me,h,bytes.fromhex(p.status()['root']),p.V,'.',db)
-    if not state.path.exists():
-        if any((bus/x).exists() for x in ('promise','offer','candidate.tx','accepted')):
-            raise RuntimeError('lost journal')
-        state.create()
-    def publish(kind,wire):
-        dest=bus/kind
-        if not dest.exists() or dest.read_bytes()!=wire:
-            p.atomic(dest,wire)
+    def drop(raw):
+        return (int.from_bytes(raw[32:36],'big')==0 and
+                (h in (5,13) or (h in (9,17) and me//4!=leader(h,0)//4)))
 
-    def fetch(i,kind):
-        raw=(bus/kind).read_bytes() if i==me and (bus/kind).exists() else (
-            None if i==me else p.fetch(i,h,kind))
-        if kind=='offer' and raw and int.from_bytes(raw[32:36],'big')==0:
-            if h in (5,13) or (h in (9,17) and me//4 != leader(h,0)//4):
-                return None
-        return raw
-
-    result=agreement(state,target,lambda view: client(p.config,me,h,db,bus,view),
-                     publish,lambda kind: p.pull(pool,h,kind,p.others),fetch,
-                     lambda: p.catch_up(pool,h,bus))
-    if result is None:
-        return 'replay'
-    view,body=result
-    saved=bus/'candidate.tx'
-    if saved.exists() and saved.read_bytes()!=body:
-        raise RuntimeError('conflicting durable proposal')
-    publish('candidate.tx',body)
-    publish('selected',str(view).encode())
-    return 'vote'
+    result=ingress.select('.',db,p.V,me,h,bytes.fromhex(p.status()['root']),target,
+                         lambda view: client(p.config,me,h,db,bus,view),
+                         lambda n,k: p.pull(pool,n,k,p.others),p.fetch,
+                         lambda: p.catch_up(pool,h,bus),filter_offer=drop)
+    return 'replay' if result is None else 'vote'

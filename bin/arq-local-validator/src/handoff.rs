@@ -37,6 +37,10 @@ impl Proof<'_> {
         self.check(chain, height, root, [OLD, NEW]).map(|_| ())
     }
 
+    pub fn check_roster(&self, chain: Id, height: u64, root: Id) -> Result<()> {
+        self.payload(chain, height, root, [OLD, NEW]).map(|_| ())
+    }
+
     fn check(&self, chain: Id, height: u64, root: Id, pins: [[&str; 2]; 2]) -> Result<Vec<Policy>> {
         let (payload, keys) = self.payload(chain, height, root, pins)?;
         for (role, (n, min, records)) in [(4, 3, self.release), (12, 8, self.accept)]
@@ -194,6 +198,60 @@ impl Endorser<'_> {
         }
         Ok(records)
     }
+}
+
+/// Offline assembly accepts only the per-seat outputs from the checkpoint barrier.
+/// A retained seat always contributes both roles. Verification precedes publication.
+pub fn assemble(
+    legacy: &[u8],
+    category: &[u8],
+    rows: &[Vec<u8>],
+    chain: Id,
+    height: u64,
+    root: Id,
+) -> Result<Vec<u8>> {
+    assemble_checked(legacy, category, rows, chain, height, root, [OLD, NEW])
+}
+
+fn assemble_checked(
+    legacy: &[u8],
+    category: &[u8],
+    rows: &[Vec<u8>],
+    chain: Id,
+    height: u64,
+    root: Id,
+    pins: [[&str; 2]; 2],
+) -> Result<Vec<u8>> {
+    ensure!((8..=12).contains(&rows.len()), "missing endorsements");
+    let mut records = std::collections::BTreeMap::new();
+    for row in rows {
+        let &seat = row
+            .first()
+            .ok_or_else(|| anyhow::anyhow!("empty endorsement"))?;
+        ensure!(
+            seat < 12 && row.len() == if seat < 4 { 2 * ENTRY } else { ENTRY },
+            "wrong endorsement length"
+        );
+        ensure!(records.insert(seat, row).is_none(), "duplicate endorsement");
+    }
+    let mut release = Vec::new();
+    let mut accept = Vec::new();
+    for (seat, row) in records {
+        if seat < 4 {
+            ensure!(row[ENTRY] == seat, "handover roles disagree");
+            release.extend(&row[..ENTRY]);
+        }
+        accept.extend(&row[row.len() - ENTRY..]);
+    }
+    Proof {
+        legacy,
+        category,
+        release: &release,
+        accept: &accept,
+    }
+    .check(chain, height, root, pins)?;
+    let counts = [(release.len() / ENTRY) as u8, (accept.len() / ENTRY) as u8];
+    Ok([legacy, category, &counts, &release, &accept].concat())
 }
 
 /// Fixed key arrays followed by two unsigned count bytes and both sets of
@@ -575,6 +633,37 @@ mod tests {
                     .is_err()
             );
         }
+        let mut rows: Vec<Vec<u8>> = accept
+            .chunks_exact(ENTRY)
+            .enumerate()
+            .map(|(i, row)| {
+                if i < 4 {
+                    [&release[i * ENTRY..(i + 1) * ENTRY], row].concat()
+                } else {
+                    row.to_vec()
+                }
+            })
+            .collect();
+        rows.reverse();
+        let build =
+            |rows: &[Vec<u8>]| assemble_checked(&legacy, &category, rows, chain, 122, root, pins);
+        let expected = [
+            legacy.as_slice(),
+            category.as_slice(),
+            &[4, 12],
+            &release,
+            &accept,
+        ]
+        .concat();
+        assert_eq!(build(&rows).unwrap(), expected);
+        assert!(build(&rows[..10]).is_err());
+        rows[11][ENTRY] ^= 1;
+        assert!(build(&rows).is_err());
+        rows[11][ENTRY] ^= 1;
+        rows[0][50] ^= 1;
+        assert!(build(&rows).is_err());
+        rows[0] = rows[1].clone();
+        assert!(build(&rows).is_err());
         let mut proof = Proof {
             release: &release,
             accept: &accept,

@@ -29,6 +29,7 @@ mod hybrid;
 mod pack;
 mod recovery;
 mod seat_service;
+mod transition;
 use arq_consensus::certificates::Phase;
 const N: usize = 4;
 type Peers = BTreeMap<usize, Session<UnixStream>>;
@@ -486,7 +487,7 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
     // The replay worker uses one of four local kernel sockets on each host.
     // Keep the global voter identity intact for every signing and audit check.
     arq_state::ai::set_seat(seat % 4)?;
-    let mut ledger=Store::read_snapshot(&root.join("genesis"))?;
+    let mut ledger=Store::read_snapshot(&root.join("genesis/checkpoint"))?;
     let start=ledger.height();
     ensure!(last>start && last<=9_007_199_254_740_991,"invalid final height");
     let mut epoch=arq_local_validator::handoff::verified_successor(bundle,ledger.chain(),start,ledger.root())?;
@@ -507,6 +508,14 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [cmd, root] = args.as_slice() && cmd == "assemble-transition" {
+        return transition::assemble(Path::new(root));
+    }
+    if let [cmd, root, seat, height, digest] = args.as_slice()
+        && matches!(cmd.as_str(), "check-transition" | "seal-transition")
+    {
+        return transition::run(Path::new(root),seat.parse()?,height.parse()?,digest,cmd=="seal-transition");
+    }
     if let [cmd,root,seat]=args.as_slice() && cmd=="successor-service" {
         return seat_service::serve(Path::new(root),seat.parse()?);
     }

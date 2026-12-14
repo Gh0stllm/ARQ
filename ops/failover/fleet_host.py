@@ -73,7 +73,7 @@ def prepare():
         if plan.get('fresh'):
             os.link('proposals.py',d/'proposals.py')
             if plan.get('joint'):
-                for f in ('agreement.py','coordination.py','joint_peer.py','seat_service.py'):
+                for f in ('agreement.py','coordination.py','joint_peer.py','ingress.py','seat_service.py'):
                     os.link(f,d/f)
         for f in (('genesis','public') if plan.get('fresh') else ('genesis','public','bodies')):
             shutil.copytree(f,d/f)

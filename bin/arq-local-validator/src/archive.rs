@@ -136,7 +136,7 @@ pub(super) fn replay(root: &Path, me: usize, source: &Path, expected: Option<&Pa
     Ok(())
 }
 
-fn verify_record(
+pub(super) fn verify_record(
     root: &Path,
     _dir: &Path,
     c: &Committee,

@@ -51,8 +51,6 @@ def prepare(d):
     (net/'genesis/checkpoint').mkdir()
     shutil.copyfile(net/'val-0/db/snapshot',net/'genesis/checkpoint/snapshot')
     edit(fixture,[('root.join("genesis")','root.join("genesis/checkpoint")')])
-    edit(src/'main.rs',[('let mut ledger=Store::read_snapshot(&root.join("genesis"))?;',
-                        'let mut ledger=Store::read_snapshot(&root.join("genesis/checkpoint"))?;')])
     env=dict(os.environ,CARGO_TARGET_DIR=str(d/'target'),
              CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER='rust-lld')
     for flags in [[],['--target','x86_64-unknown-linux-musl']]:

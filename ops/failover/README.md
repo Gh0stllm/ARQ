@@ -310,3 +310,20 @@ The test `python3 -B ops/failover/check_standby_init.py target/release/arq-local
 ### Late deposits at the original escrow
 
 `node ops/failover/late-deposits.mjs HEIGHT BLOCK_HASH NONCE` starts after the last independently reconciled Robinhood block and its deposit counter. It verifies the chain and both block hashes, checks event order and scaling against the current counter and canonical receipts, and preserves the full recipient including any EVM alias. The RPC can prune historical state, so the original counter must come from a trusted reconciliation. Save reports outside public source and keep the last known checkpoint if a scan fails. A completed scan exits 2 for new deposits. Investigate those deposits before continuing. This read-only check cannot stop, refund, approve or credit a deposit.
+
+### Handover and ingress checks
+
+Use the same production build features for each preflight. A preflight directory contains a verified initial snapshot, its anchor.json, four-seat public policies under public/ and the next numbered certificate. The second argument below is that directory. The last directory contains public-1.bin and public-2.bin from the standby registration.
+
+```sh
+python3 -B ops/failover/check_transition.py target/release/arq-local-validator "$PREFLIGHT" "$EXPORTS"
+PYTHONPATH=ops/failover python3 -B -m unittest test_ingress test_agreement test_peer
+```
+
+The read-only check compares a copied local tip with the previous state, execution of the original certificate and both pinned rosters. It rejects a mismatched height, root, key, signature or snapshot. Keep the production signing journals outside the drill.
+
+The separate seal operation permanently retires a journal at a specific verified tip. It requires the local voting key and Category 5 credentials. A retained seat emits both release and acceptance records. The assembler verifies the old and new thresholds against the same commitment before it publishes a transition. Never seal while an old proposer can still run or while the new data path has not been exercised. After sealing, recover only forward from the exact same boundary and durable journals.
+
+The peer identity script generates local TLS certificates and prints only the public certificates. The transport challenge checks the twelve expected certificate fingerprints in both directions. Transport identity provides no block authorization. Rust verifies the signed selection, precommit and Category 5 quorum independently. Keep peer endpoints, client keys and operational directories out of source control.
+
+The ingress replay harness uses temporary transport identities with no signing keys. It compares preselected mainnet transaction bodies against executed four-seat certificates. The separate signed drill runs an isolated roster and intentionally stops groups of four. Neither drill accepts public RPC submissions.
