@@ -94,7 +94,7 @@ async function checkRoute(){
  ])
  const available=instant?liquidity.available:liquidity
  if(instant){
-  check([incoming,credit,payout].every(r=>r.active===true&&getAddress(r.escrow)===box&&BigInt(r.generation)===liquidity.generation)&&payout.signers>=8&&getAddress(payout.operator)===getAddress(operator),'Instant workers not ready.')
+  check([incoming,credit,payout].every(r=>r.active===true&&getAddress(r.escrow)===box)&&BigInt(payout.generation)===liquidity.generation&&payout.signers>=8&&getAddress(payout.operator)===getAddress(operator),'Instant workers not ready.')
   depositRoom=liquidity.room
  }
  check(st.chain===chain&&Number(network)===4663&&st.height>=st.category5_from_height&&
