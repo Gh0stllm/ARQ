@@ -99,3 +99,26 @@ python3 -B check_fleet.py run0.log run1.log run2.log
 No boot unit is installed. Each worker stops its own staging group for ten seconds following height 6, 10 or 14. After height 18, all hosts stop one seat through height 20. Receipts include the wall time of each observed local commit. The checker uses the ninth observed commit and reports the ordinary intervals separately from the outage and first recovery interval. Clocks are NTP-synchronized. This is a process failure rehearsal with live network links. It does not power off a VPS, interrupt the production network or demonstrate resilience to a region outage.
 
 The compression test on each host encodes one audited certificate stream from that host and restores all six pairs locally. These are separate experiments. Do not combine shards from different streams. The packer currently uses one offline provisioning machine for disposable keys. Production would require independent custody and approved migration.
+
+### Eight votes in the twelve-seat staging network
+
+The default trial still requires nine. For the outage experiment, use a fresh private directory and explicitly select eight. The builder limits the change to the disposable source tree. The weighted certificate check accepts the exception only on that fixture's chain ID from height four onward with twelve seats and twelve total votes.
+
+```sh
+umask 077
+base=$(mktemp -d)
+python3 -B build_fleet.py "$base/eight" 12 --threshold 8
+python3 -B test_fixture.py "$base/eight/ledger"
+python3 -B fleet_pack.py "$base/eight/ledger" /private/location/hosts.json "$base/out"
+```
+
+Use the same launch procedure on the three servers. Afterward, run the checker with the matching threshold.
+
+```sh
+python3 -B check_fleet.py --threshold 8 run0.log run1.log run2.log
+python3 -B test_quorum_model.py
+```
+
+Each server stops all four staging processes in turn for 11.5 seconds. The other eight must certify two heights during each outage. Returning seats must replay the missed blocks. After height 18, five seats stop together. The seven remaining seats must produce prevotes but no precommits or certified blocks until recovery. The checker measures time at the eighth local completion, including the single-host outages. It excludes the deliberately blocked height and first recovery interval from the ordinary timing statistics.
+
+**Safety limit.** With one silent host, the remaining eight seats can keep voting. If one host controls four signing keys and signs conflicting proposals, its votes plus either of the two honest groups can meet the eight-vote rule. For example, groups A+B and A+C share only A. Category 5 signatures authenticate each vote. They cannot prevent an operator from using its own keys twice. This rehearsal uses a fixed proposal sequence and measures availability under process loss. It cannot establish safety against a malicious host or prove production readiness.
