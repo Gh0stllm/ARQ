@@ -12,9 +12,17 @@
 <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/space-grotesk.ttf">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/editorial.woff2">
 <link rel="stylesheet" href="/site.css">
-<script type="module" src="/site.js"></script>
+<link rel="stylesheet" href="/launch.css">
+<script type="module" src="/launch.js"></script>
 </head>
 <body>
+<div id="launch" data-end="2026-12-15T14:31:53.074Z">
+ <canvas aria-hidden="true"></canvas>
+ <div class="seal" aria-hidden="true"><img width="52" height="52" alt="" src="/assets/arq-icon.png">ARQ</div>
+ <div id="timeleft" role="timer" aria-live="off"></div>
+ <div id="units" aria-hidden="true"><span>Hours</span><span>Minutes</span><span>Seconds</span></div>
+</div>
+<template id="home-content">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="ne" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
  <symbol id="arr" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
@@ -111,6 +119,7 @@
  <div class="kicker"><span class="index">03</span>Ecosystem</div>
  <h2>Step into <em>ARQ.</em></h2>
  <div class="paths">
+  <a href="https://wallet.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M26 10H6a3 3 0 0 1 0-6h17v6M3 7v18a3 3 0 0 0 3 3h20V10m2 6h-8v6h8z"/></svg></span><h3>GH0ST Wallet</h3><p>Set up your ARQ address and manage wGH0ST.</p><svg><use href="#ne"/></svg></a>
   <a href="https://bridge.arq.fyi/"><span class="badge"><img src="/assets/gh0st-mark.svg" alt=""></span><h3>GH0ST Bridge</h3><p>Move GH0ST between Robinhood and ARQ.</p><svg><use href="#ne"/></svg></a>
   <a href="https://explorer.arq.fyi/"><span class="badge"><svg><use href="#cube"/></svg></span><h3>Explorer</h3><p>Look up a transaction, account or block.</p><svg><use href="#ne"/></svg></a>
   <a href="https://docs.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M16 8Q9 4 2 6v20q7-2 14 2 7-4 14-2V6q-7-2-14 2v20"/></svg></span><h3>Docs</h3><p>Learn about wallets, fees and finality.</p><svg><use href="#ne"/></svg></a>
@@ -123,4 +132,5 @@
 </section>
 </main>
 <footer><div class="wrap"><a class="brand" href="#home"><img src="/assets/arq-icon.png" alt="">ARQ</a><a href="https://gh0st.fyi/">GH0ST ecosystem ↗</a><a href="#home">Back to top ↑</a></div></footer>
+</template>
 </body></html>
