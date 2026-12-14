@@ -1,0 +1,38 @@
+[Unit]
+Description=ARQ post-commit participation reader
+After=network-online.target arq-publish.service
+
+[Service]
+DynamicUser=yes
+User=arq-participation
+Group=arq-rpc
+RuntimeDirectory=arq-participation
+RuntimeDirectoryMode=0750
+WorkingDirectory=/opt/arq-public
+ExecStart=/usr/bin/python3 -Bu /opt/arq-public/participation.py
+LoadCredential=transport.key:/etc/arq-transport-v1/seat-0.key
+UMask=0027
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+SocketBindDeny=any
+IPAddressDeny=any
+# Local drop-in allows only the three pinned hosts.
+InaccessiblePaths=-/var/lib/arq-chain -/var/lib/arq-cat5 -/var/lib/arq-qwen-sponsor -/var/lib/arq-bridge -/etc/arq-transport-v1 -/run/arq-admission
+MemoryMax=256M
+CPUQuota=50%
+Nice=10
+TasksMax=16
+LimitCORE=0
+Restart=on-failure
+RestartSec=4
+
+[Install]
+WantedBy=multi-user.target

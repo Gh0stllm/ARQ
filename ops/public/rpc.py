@@ -101,10 +101,30 @@ def _submit_tx(data):
     s.close()
     return json.loads(buf.decode())
 
+PARTICIPATION = Path("/run/arq-participation")
+
+
 def application(environ, start_response):
     method = environ.get("REQUEST_METHOD","")
     path   = environ.get("PATH_INFO","")
     try:
+        if path=="/v1/participation" and method=="GET":
+            with (PARTICIPATION/"latest.json").open("rb") as f:
+                payload=json.loads(f.read(32768))
+            if not payload["blocks"] or len(payload["blocks"])>32:
+                return _err(start_response,503,"No observations")
+            return _json(start_response,200,payload)
+        vote=re.fullmatch(r"/v1/participation/([1-9][0-9]{0,14})/([0-9]|1[01])\.vote",path)
+        if vote and method=="GET":
+            h,i=vote.groups()
+            with (PARTICIPATION/f"{h}-{i}.vote").open("rb") as f:
+                data=f.read(34623)
+            if (len(data)!=34622 or data[202]!=int(i) or data[:17]!=b"ARQ_CAT5_BLOCK_V1"
+                    or int.from_bytes(data[81:89],"little")!=int(h)):
+                return _err(start_response,503,"Incomplete observation")
+            start_response("200 OK",[("Content-Type","application/octet-stream"),
+                           ("Content-Length",str(len(data))),("Cache-Control","no-store")])
+            return [data]
         if path=="/evm/rpc" and method=="POST":
             import evm_rpc
             return _json(start_response,200,evm_rpc.respond(environ,VIEW,_submit_tx))
