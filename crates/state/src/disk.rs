@@ -40,6 +40,10 @@ impl Store {
             b.extend(wrapped.encode());
         }
         if let Some(fast) = &l.fast { b.extend(fast.encode()); }
+        if let Some(instant) = &l.instant {
+            b.extend(deposit::INSTANT_TAG);
+            b.extend(instant.encode());
+        }
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         if !l.evm.is_empty() {
             b.extend(arq_evm::TAG);
@@ -134,6 +138,14 @@ impl Store {
         };
         let wrapped = if remaining_extensions(r.0) { Some(wrapped::Wrapped::read(&mut r, false)?) } else { None };
         let fast = if remaining_extensions(r.0) { Some(wrapped::FastReserve::read(&mut r)?) } else { None };
+        let instant = if r.0.len() > 32 && r.0.starts_with(deposit::INSTANT_TAG) {
+            r.take(deposit::INSTANT_TAG.len())?;
+            let (escrow, _) = deposit::INSTANT_ROUTE.context("instant route disabled")?;
+            ensure!(fast.is_some() && deposit::instant_allowed(chain, height, escrow), "inactive route");
+            let route = wrapped::FastReserve::read_route(&mut r, escrow)?;
+            ensure!(route.asset.supply <= deposit::CAPACITY, "escrow balance exceeds capacity");
+            Some(route)
+        } else { None };
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         let evm = if r.0.len() == 32 || !r.0.starts_with(arq_evm::TAG) { vec![] } else {
             ensure!(r.take(arq_evm::TAG.len())? == arq_evm::TAG, "wrong EVM extension");
@@ -163,6 +175,7 @@ impl Store {
             accounts,
             wrapped,
             fast,
+            instant,
             #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             evm,
         };
