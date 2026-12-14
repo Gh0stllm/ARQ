@@ -9,7 +9,7 @@ from pathlib import Path
 # Four rows of a systematic (4,2) Reed-Solomon generator over GF(256).
 # a, b, a+b, a+2b are pairwise linearly independent.
 ROWS = ((1,0),(0,1),(1,1),(1,2))
-MAX_BLOCK = 240000
+MAX_BLOCK = 600000
 MAX_COUNT = 64
 MAGIC = b'ARQ_LOCAL_COMMIT_V2'
 FORMAT = 'ARQ-COLD-V1'
