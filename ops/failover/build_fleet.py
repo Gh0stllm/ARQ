@@ -1,5 +1,8 @@
 """Build a 12- or 13-seat fixture in a disposable source tree, never in production."""
+import argparse
+import json
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,9 +18,9 @@ def edit(path, changes):
         data=data.replace(before,after)
     path.write_text(data)
 
-def build(work, seats):
-    if seats not in (12,13) or 2*seats//3+1!=9:
-        raise ValueError("this rehearsal requires nine votes")
+def build(work, seats, threshold=9):
+    if (seats,threshold) not in ((12,8),(12,9),(13,9)):
+        raise ValueError("unsupported staging quorum")
     if not __debug__:
         raise RuntimeError('assertions required')
     work.mkdir(mode=0o700)
@@ -36,24 +39,49 @@ def build(work, seats):
     v=src/'bin/arq-local-validator/src'
     (v/'mainnet/category5-roster.bin').write_bytes(bytes(seats*2656))
     edit(v/'main.rs',[('const N: usize = 4;', f'const N: usize = {seats};'),
-                      ('online.len() >= 3','online.len() >= 9')])
+                      ('online.len() >= 3',f'online.len() >= {threshold}')])
     edit(v/'archive.rs',[('+ 20_000','+ 48_000'),('+ 4 * arq_cat5::VOTE_SIZE','+ N * arq_cat5::VOTE_SIZE'),
-                         ('(3..=N)','(9..=N)')])
+                         ('(3..=N)',f'({threshold}..=N)')])
     edit(v/'category5.rs',[('4 * 2656',f'{seats} * 2656'),('seat < 4',f'seat < {seats}'),
-                           ('(3..=4)',f'(9..={seats})'),('votes.len() >= 3','votes.len() >= 9')])
+                           ('(3..=4)',f'({threshold}..={seats})'),('votes.len() >= 3',f'votes.len() >= {threshold}')])
     edit(src/'bin/arq-cat5/src/lib.rs',[('ROSTER_SEATS: usize = 4',f'ROSTER_SEATS: usize = {seats}'),
                                        ('seat < 4',f'seat < {seats}'),('must be < 4',f'must be < {seats}')])
     edit(src/'scripts/stress-category5.py',[('seats=range(4)',f'seats=range({seats})'),
           ("write_text('0 1 2 3')","write_text(' '.join(map(str,seats)))"),
           ('ThreadPoolExecutor(4)','ThreadPoolExecutor(len(seats))'),("result['votes']=='4'","result['votes']==str(len(seats))")])
     ops=src/'ops/failover'
-    edit(ops/'quorum.rs',[('set.len() < 3','set.len() < 9'),('extra.len() < 3','extra.len() < 9')])
+    edit(ops/'quorum.rs',[(f'{part}.len() < 3',f'{part}.len() < {threshold}') for part in ('set','extra')])
     edit(ops/'build.py',[('for i in range(4):',f'for i in range({seats}):')])
     d=work/'ledger'
-    subprocess.run([sys.executable,'-B',ops/'build.py',d],check=True)
+    builder=runpy.run_path(str(ops/'build.py'))
+    builder['prepare'](d,120)
+    path=d/'net/plan.json'
+    plan=json.loads(path.read_text())
+    chain=bytes.fromhex(plan['chain'])
+    if len(chain)!=32 or plan['chain']=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f':
+        raise ValueError("disposable chain required")
+    plan.update(voting_threshold=threshold)
+    path.write_text(json.dumps(plan,sort_keys=True))
+    if threshold==8:
+        # Only this freshly generated 12-key test chain can use the exception.
+        # Check distinct authenticated seats in Committee::quorum as usual.
+        original='ensure!(3 * weight > 2 * self.total, "insufficient voting power");'
+        guard=f"""if expected.chain == {list(chain)} && expected.height >= 4
+            && self.members.len() == 12 && self.total == 12 {{
+            ensure!(weight >= 8, "insufficient trial votes");
+        }} else {{
+            {original}
+        }}"""
+        edit(d/'crates/consensus/src/certificates.rs',[(original,guard)])
+    builder['compile_trial'](d)
     subprocess.run(['cargo','build','--release','--locked','--offline','-p','arq-local-validator','-p','arq-node'],
                    cwd=d,check=True,env={**os.environ,'CARGO_TARGET_DIR':str(d/'target')})
 
 if __name__=='__main__':
     os.umask(0o077)
-    build(Path(sys.argv[1]).resolve(),int(sys.argv[2]))
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("work",type=Path)
+    parser.add_argument("seats",type=int)
+    parser.add_argument("--threshold",type=int,choices=(8,9),default=9)
+    args=parser.parse_args()
+    build(args.work.resolve(),args.seats,args.threshold)
