@@ -264,6 +264,7 @@ if __name__ == '__main__':
     schedule = config['schedule']
     if config.get('fresh'):
         assert __debug__ and not schedule and count==12 and quorum==8 and config['first']==4
+        os.environ['ARQ_TRIAL_SLOT_START']=str(config['start'])
         schedule={str(i):None for i in range(4,config['last']+1)}
     home = Path(f'val-{me}')
     os.environ['CREDENTIALS_DIRECTORY'] = os.getcwd()
