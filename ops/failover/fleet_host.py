@@ -136,6 +136,15 @@ def audit():
     for i,j in itertools.combinations(range(4),2):
         assert restore(m,digest(m),{i:pieces[i],j:pieces[j]})==expected
     print('compression',sum(map(len,raw)),len(m)+len(pieces[0]),'six pairs ok',flush=True)
+    if plan.get('instant'):
+        # One public archive per outage, exported by a host that stayed online.
+        # Include the preceding state root as an independent local checkpoint.
+        import base64
+        from proposals import BURNS
+        h=BURNS[(k+1)%3]
+        assert all(event['mode'] in ('vote','replay') for event in rows(ids[0]))
+        print('burn',h,states[0][h-5],states[0][h-4],
+              base64.b64encode(expected[h]).decode('ascii'),flush=True)
     print('PASS',k,flush=True)
 
 os.umask(0o077)
