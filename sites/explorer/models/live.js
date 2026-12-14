@@ -1,6 +1,8 @@
 import {roster} from '../network/roster.mjs'
 import {verify} from './verify.mjs'
 const models={
+ glm:['GLM-4.7 Flash','#a6d3ff','gemma.arq.fyi/glm/'],
+ 'glm-open':['Huihui GLM-4.7','#ff95b8','phi.arq.fyi/glm-open/'],
  gemma:['Gemma 3 4B','#c4adff','gemma.arq.fyi/',2375,'04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19'],
  phi:['Phi-4 Mini','#a0efd0','phi.arq.fyi/',2377,'88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a'],
  qwen:['Qwen3 1.7B','#ffe493','qwen.arq.fyi/'],
@@ -68,16 +70,20 @@ async function archive(k){
 async function focus(){
  const id=location.hash.slice(1),target=$('focus')
  target.hidden=!/^[a-f0-9]{64}$/.test(id)
- if(target.hidden)return
+ if(target.hidden){delete target.dataset.id;return}
+ if(target.dataset.id===id)return
+ delete target.dataset.id
  target.textContent='Looking for a confirmed receipt…'
  try{
   const p=await rpc('qwen/'+id),b=await rpc('blocks/'+p.height)
   const e=b.ai_activity?.find(e=>e.id===id)
   if(!e||!Object.hasOwn(models,e.model)||p.receipt!==id||b.body_id!==p.body_id||!roster(b)||!await verify(e,b))throw Error()
+  if(location.hash.slice(1)!==id)return
+  target.dataset.id=id
   target.replaceChildren(el('b',models[e.model][0]+' · '+e.phase+' receipt'),el('code',id),
    el('p','The receipt matches the block’s Merkle root. '+b.seats.length+' validator signatures are listed in the certificate.'),
    link('Block #'+b.height+' ↗','/#block/'+b.height))
- }catch{target.textContent='Receipt pending or unavailable. Checking again…'}
+ }catch{if(location.hash.slice(1)===id)target.textContent='Receipt pending or unavailable. Checking again…'}
 }
 async function tick(){
  if(!document.hidden){
@@ -97,7 +103,7 @@ async function tick(){
    if(recent.size>2048)recent.clear()
    for(const [k,state] of Object.entries(cards)){
     const group=events.filter(e=>e.model===k)
-    if(group[0]?.height===height&&state.height!==height)state.pulse=performance.now()
+    if(group.length&&group[0].height>(state.height??height-1))state.pulse=performance.now()
     state.height=height
     state.status.textContent=group.length?group.length+' events · #'+group[0].height:'No recent receipts'
    }

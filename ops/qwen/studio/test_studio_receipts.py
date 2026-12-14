@@ -1,0 +1,48 @@
+import concurrent.futures
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+import ai_activity
+
+spec = importlib.util.spec_from_file_location("studio_chat", Path(__file__).with_name("chat.py"))
+chat = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(chat)
+
+
+class StudioReceiptTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)/"queue.sqlite3"
+        chat.QUEUE = chat.open_queue(self.path)
+
+    def tearDown(self):
+        chat.QUEUE.close()
+        chat.QUEUE = None
+
+    def test_reopen_and_ack(self):
+        first = chat.activity("glm")
+        answer = chat.activity("glm-open", "Unique test reply 510037")
+        chat.QUEUE.close()
+        chat.QUEUE = chat.open_queue(self.path)
+        self.assertNotIn(b"Unique test reply", self.path.read_bytes())
+        self.assertNotIn(answer["nonce"].encode(), self.path.read_bytes())
+        keys = [first["id"], answer["id"]]
+        self.assertEqual(list(map(ai_activity.commitment,chat.poll([]))),keys)
+        with self.assertRaises(ValueError):
+            chat.poll([keys[0],"bad"])
+        self.assertEqual(list(map(ai_activity.commitment,chat.poll([]))),keys)
+        self.assertEqual(list(map(ai_activity.commitment,chat.poll([keys[0]]))),keys[1:])
+        self.assertEqual(chat.poll(keys), [])
+
+    def test_parallel(self):
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            expected = {x["id"] for x in pool.map(chat.activity, ["glm","glm-open"]*20)}
+        keys = list(map(ai_activity.commitment,chat.poll([])))
+        self.assertEqual(len(keys),32)
+        other = list(map(ai_activity.commitment,chat.poll(keys)))
+        self.assertEqual(len(other),8)
+        self.assertEqual(set(keys + other),expected)
+        self.assertEqual(chat.poll(other), [])

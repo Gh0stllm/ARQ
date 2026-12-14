@@ -16,5 +16,31 @@ parallel calls on that host, excluding process startup. The question was
 All twelve workers agreed on each of ten cases per model. This is a small
 determinism and timing sample. No model votes, consensus execution or archive
 uploads were produced by the benchmark. A scheduled five-second block cannot
-wait for this work. The consensus feature remains disabled while the prepared
-result path, checkpoint replay, archive publication and recovery are incomplete.
+wait for this work. Gemma and Phi answer on the ARQ execution layer.
+
+## Mainnet weight archive
+
+Archive publication started with [Gemma at 80580](https://explorer.arq.fyi/#block/80580)
+and [Phi at 80582](https://explorer.arq.fyi/#block/80582).
+[Live progress](https://explorer.arq.fyi/models/) counts indexed parts.
+Each signed block can include one part of up to 1 MiB alongside the existing
+payments. Receipts and inference work take priority. No inference or new
+sponsor transaction is needed to archive a part.
+
+A complete mirror has 2,375 parts for Gemma (2,489,894,016 bytes) and
+2,377 for Phi (2,491,874,272 bytes). Check each against the image digest
+in [manifest.json](manifest.json). The final hash requires all parts.
+
+On a mirror with the public view, trusted validator roster, public indexer
+and Qwen restore verifier installed, run from this directory
+
+```sh
+python3 -B restore_archive.py gemma
+python3 -B restore_archive.py phi
+```
+
+The reader checks each certificate and body, the pinned model and part
+proof, the index and increasing heights, then the concatenated SHA-256.
+Pass `--output /path/to/new.gguf` to keep the verified bytes. An incomplete
+archive fails the check. See [Studio](../qwen/studio/) for the separate
+execution images and receipt format.

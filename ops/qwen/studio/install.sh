@@ -30,6 +30,8 @@ After=network.target
 
 [Service]
 DynamicUser=yes
+CacheDirectory=arq-studio-events
+CacheDirectoryMode=0700
 WorkingDirectory=$dest
 ExecStart=/usr/bin/python3 -IB $dest/chat.py $1 $2
 LoadCredential=server.key:$dest/server.key

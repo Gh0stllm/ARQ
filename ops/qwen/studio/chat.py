@@ -1,5 +1,5 @@
 """Bounded streaming relay. Only the public ARQ web proxy can reach this listener."""
-import socket, re, http.client, json, os, ssl, subprocess, sys, threading, time
+import sqlite3, socket, re, http.client, json, os, ssl, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -8,26 +8,42 @@ PORT=18465
 LIMIT=384
 SLOTS=threading.BoundedSemaphore(2)
 EXTRA=threading.BoundedSemaphore(1)
+GLM=threading.BoundedSemaphore(1)
+FLAVORS={'gemma':'glm','phi':'glm-open'}
 EXTRAS={'gemma':'huihui','phi':'dolphin'}
-EVENTS={}
 LOCK=threading.Lock()
+QUEUE=None
+
+def open_queue(path):
+    con=sqlite3.connect(path, check_same_thread=False, timeout=2)
+    con.execute("PRAGMA synchronous=FULL")
+    con.execute("CREATE TABLE IF NOT EXISTS pending(id TEXT UNIQUE,model TEXT,phase TEXT,value TEXT)")
+    return con
+
+def queue():
+    global QUEUE
+    if QUEUE is None:
+        QUEUE=open_queue(':memory:')
+    return QUEUE
 
 def activity(model,text=None):
     import ai_activity
     event,client=ai_activity.make(model,text)
-    with LOCK:
-        if len(EVENTS)>=4096:
-            return None
-        EVENTS[client['id']]=event
+    with LOCK,queue() as db:
+        if db.execute("SELECT count(*) FROM pending").fetchone()[0]>=4096:
+            raise RuntimeError('receipt queue full')
+        db.execute("INSERT INTO pending VALUES(?,?,?,?)",
+                   (client['id'],event['model'],event['phase'],event['value']))
     return client
 
 def poll(ack):
     if not isinstance(ack,list) or len(ack)>32 or any(
             not isinstance(k,str) or not re.fullmatch('[a-f0-9]{64}',k) for k in ack):
         raise ValueError
-    with LOCK:
-        for k in ack:EVENTS.pop(k,None)
-        return list(EVENTS.values())[:32]
+    with LOCK,queue() as db:
+        db.executemany("DELETE FROM pending WHERE id=?",[(k,) for k in ack])
+        return [dict(model=m,phase=p,value=v) for m,p,v in
+                db.execute("SELECT model,phase,value FROM pending ORDER BY rowid LIMIT 32")]
 
 def validate(payload):
     turns=payload.get('turns') if isinstance(payload,dict) else None
@@ -100,6 +116,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path=='/glm/status':
+            return self.reply(200 if available(18468) else 503,dict(model=FLAVORS[self.server.model],limit=LIMIT))
         if self.path=='/extra/status':
             return self.reply(200 if available(18467) else 503,dict(model=EXTRAS[self.server.model],limit=LIMIT))
         if self.path=='/public/status':return self.ledger(dict(op='status'))
@@ -177,24 +195,36 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,RecursionError):
                 return self.reply(400,{})
             return self.reply(*sealed_chat.handle(self.path,body,self.server.model,SLOTS,self.private_answer))
-        if self.path not in ('/chat','/extra/chat'):return self.reply(404,{})
-        extra=self.path=='/extra/chat'
-        model=EXTRAS[self.server.model] if extra else self.server.model
-        slots=EXTRA if extra else SLOTS
+        if self.path not in ('/chat','/extra/chat','/glm/chat'):return self.reply(404,{})
+        glm=self.path=='/glm/chat'
+        extra=self.path!='/chat'
+        model=FLAVORS[self.server.model] if glm else EXTRAS[self.server.model] if extra else self.server.model
+        slots=GLM if glm else EXTRA if extra else SLOTS
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=32768 or self.headers.get_content_type()!='application/json':raise ValueError
             turns=validate(json.loads(self.rfile.read(size).decode()))
         except (ValueError,TypeError,RecursionError):
             return self.reply(400,dict(error='Check your message and try again.'))
-        if not slots.acquire(blocking=False): return self.reply(429,dict(error='Both sessions busy'))
-        c=http.client.HTTPConnection('127.0.0.1',18467 if extra else PORT,timeout=45)
+        if not slots.acquire(blocking=False): return self.reply(429,dict(error='Model busy'))
+        # Four concurrent requests can each need a prompt and a reply row.
+        try:
+            with LOCK:
+                if queue().execute("SELECT count(*) FROM pending").fetchone()[0]>4088:
+                    slots.release()
+                    return self.reply(503,{})
+        except sqlite3.Error:
+            slots.release()
+            return self.reply(503,{})
+        c=http.client.HTTPConnection('127.0.0.1',18468 if glm else 18467 if extra else PORT,timeout=75 if glm else 45)
         started=False
         try:
             if extra:
                 messages=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate(turns)]
                 req=dict(messages=messages,max_tokens=LIMIT,temperature=.55,top_p=.91,stream=True,
                          stream_options=dict(include_usage=True))
+                if glm:
+                    req.update(chat_template_kwargs=dict(enable_thinking=False),temperature=.7)
                 url='/v1/chat/completions'
             else:
                 ids=prompt(model,turns)
@@ -204,16 +234,17 @@ class Handler(BaseHTTPRequestHandler):
                 url='/completion'
             c.request('POST',url,json.dumps(req),{'Content-Type':'application/json'})
             r=c.getresponse()
+            if r.status==400:raise ValueError
             if r.status!=200:raise RuntimeError
+            begin=activity(model)
             self.send_response(200)
             self.send_header('Content-Type','application/x-ndjson')
             self.send_header('X-Accel-Buffering','no')
             self.end_headers()
             started=True
-            begin=activity(model)
             self.wfile.write(json.dumps({'text':'','begin':begin}).encode()+b'\n')
             answer=[]
-            deadline=time.monotonic()+150
+            deadline=time.monotonic()+(215 if glm else 150)
             while time.monotonic()<deadline:
                 line=r.readline(65536)
                 if not line:break
@@ -241,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
                 if chunk.get('done'):break
         except ValueError:
             if not started:self.reply(400,dict(error='Please shorten your message.'))
-        except (OSError,http.client.HTTPException,RuntimeError,KeyError):
+        except (OSError,http.client.HTTPException,RuntimeError,KeyError,sqlite3.Error):
             if not started:self.reply(503,{})
         finally:
             c.close()
@@ -259,6 +290,8 @@ class Server(ThreadingHTTPServer):
     def handle_error(self,*args): pass
 
 def main(model,proxy):
+    global QUEUE
+    QUEUE=open_queue(Path(os.environ['CACHE_DIRECTORY'])/'activity.sqlite3')
     if model not in ('phi','gemma'):raise ValueError
     ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version=ssl.TLSVersion.TLSv1_2

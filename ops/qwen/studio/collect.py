@@ -27,7 +27,7 @@ def exchange(host,address,ack):
 
 
 def poll(host,address):
-    allowed={'gemma':('gemma','huihui'),'phi':('phi','dolphin')}[host]
+    allowed={'gemma':('gemma','huihui','glm'),'phi':('phi','dolphin','glm-open')}[host]
     ack=[]
     while True:
         try:

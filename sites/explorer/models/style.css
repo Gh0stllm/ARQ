@@ -10,7 +10,7 @@ span,footer,p{color:#a4a4af}p{line-height:1.6;max-width:690px}
 .hero>*{position:relative}h1{font-size:clamp(46px,7.8vw,105px);letter-spacing:-.075em;line-height:1;margin:16px 0 20px;font-weight:500}
 h1 span,#head,#focus a{color:#95f1ca}h2{letter-spacing:-.04em;font-size:32px;font-weight:500;margin:50px 0 12px}h2 span{font-size:17px}
 small,code,footer,.event{font:12px/1.6 Plex,monospace}small{color:#aaa9b0}
-#models,#archives{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#models,#archives{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 #archives{grid-template-columns:1fr 1fr}
 .card,#focus{min-width:0;border:1px solid #2b2b33;background:#111114;padding:20px;border-radius:18px;transition:.28s;overflow:hidden}
 #focus{margin:10px 0 22px;overflow-wrap:anywhere}.card:hover{border-color:var(--tone,#666);transform:translateY(-3px)}

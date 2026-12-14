@@ -1,6 +1,6 @@
 import {sculpture} from './field.js'
 const $=id=>document.getElementById(id),model=document.documentElement.dataset.model,gemma=model==='gemma'
-const name={gemma:'Gemma 3 4B',phi:'Phi-4 Mini',huihui:'Huihui Qwen3 4B',dolphin:'Dolphin Mistral 7B'}[model],mobile=matchMedia('(max-width:820px)')
+const name={glm:'GLM-4.7 Flash','glm-open':'Huihui GLM-4.7 Flash',gemma:'Gemma 3 4B',phi:'Phi-4 Mini',huihui:'Huihui Qwen3 4B',dolphin:'Dolphin Mistral 7B'}[model],mobile=matchMedia('(max-width:820px)')
 const key='arq-studio-'+model+'-1',input=$('prompt'),body=document.body,now=()=>performance.now()
 const make=(tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el}
 let chats=[],active=null,pending=null
@@ -8,7 +8,7 @@ try{
  const rows=JSON.parse(sessionStorage.getItem(key)||'[]')
  chats=rows.filter(row=>typeof row.id==='string'&&row.turns?.length&&row.turns.length%2===0&&row.turns.every(t=>typeof t==='string')).slice(0,20)
 }catch{}
-sculpture($('field'),gemma||model==='huihui')
+sculpture($('field'),gemma||model==='huihui'||model==='glm-open')
 document.querySelector('[data-route="'+model+'"]').setAttribute('aria-current','page')
 function sidebar(open){
  body.classList.toggle('open',open&&mobile.matches)
@@ -170,7 +170,7 @@ $('form').onsubmit=async e=>{
   $('elapsed').textContent=seconds(now()-start)
   const b=bars.shift();bars.push(b);$('graph').append(b);b.style.height=Math.min(100,3+chars*3)+'%';chars=0
  },240)
- const limit=setTimeout(()=>control.abort('timeout'),155000)
+ const limit=setTimeout(()=>control.abort('timeout'),model.startsWith('glm')?220000:155000)
  try{
   const res=await fetch('./chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns:turnsFor(query)}),signal:control.signal})
   if(!res.ok){

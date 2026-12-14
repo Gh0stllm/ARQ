@@ -164,3 +164,7 @@ footer{font-size:11px}
 html[data-model=huihui]{--accent:#ffae70;--tint:255,169,112}
 html[data-model=dolphin]{--accent:#86befb;--tint:84,166,255}
 @media(prefers-reduced-motion:reduce){.activity-receipt:before{animation:none!important}}
+
+html[data-model=glm]{--accent:#9dceff;--tint:117,181,255}
+html[data-model=glm-open]{--accent:#ffafda;--tint:255,147,199}
+#library{max-height:42dvh;overflow-y:auto}

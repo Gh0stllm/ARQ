@@ -1,0 +1,36 @@
+[Unit]
+Description=ARQ execution layer %i
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/arq-studio
+Environment=OMP_NUM_THREADS=1
+Environment=LD_LIBRARY_PATH=/opt/arq-studio/llama-b13171:/opt/arq-studio/deps/usr/lib/x86_64-linux-gnu
+ExecStart=/opt/arq-studio/llama-b13171/llama-server -m /opt/arq-execution-images/%i.gguf --host 127.0.0.1 --port 18468 -np 1 -c 3072 -ngl 0 -t 2 -tb 2 --cache-ram 0 --no-cache-prompt --no-context-shift --jinja --no-webui --no-warmup --log-disable
+Restart=on-failure
+RestartSec=10s
+CPUQuota=200%
+CPUWeight=3
+IOWeight=5
+Nice=18
+MemoryMax=24G
+MemorySwapMax=0
+TasksMax=72
+LimitCORE=0
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+InaccessiblePaths=-/var/lib/arq-chain -/var/lib/arq-epoch12 -/var/lib/arq-standby-v1 -/var/lib/arq-instant-standby-v1 -/var/lib/private -/etc/arq-transport-v1 -/var/lib/arq-cat5
+
+[Install]
+WantedBy=multi-user.target
