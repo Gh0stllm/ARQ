@@ -32,13 +32,17 @@ def split(d, hosts, out):
     release=d/'target/x86_64-unknown-linux-musl/release'
     for k in range(3):
         with tarfile.open(out/f'host{k}.tgz','w:gz') as bundle:
+            if plan.get('fresh'):
+                bundle.add(HERE/'proposals.py','proposals.py')
+                bundle.add(release/'arq-wallet','arq-wallet')
+                bundle.add(net/('sender.arqkey' if k==0 else f'sender{k}.arqkey'),'client.arqkey')
             for name in ('arq-node','arq-local-validator'):
                 bundle.add(release/name,name)
             for name in ('peer.py','cold.py','fleet_host.py'):
                 bundle.add(HERE/name,name)
             for name in ('trust.pem','plan.json'):
                 bundle.add(out/name,name)
-            for name in ('genesis','public','bodies'):
+            for name in (('genesis','public') if plan.get('fresh') else ('genesis','public','bodies')):
                 bundle.add(net/name,name)
             for i in range(k*4,k*4+4):
                 bundle.add(out/f'seat{i}',f'seat{i}')
@@ -49,6 +53,10 @@ def split(d, hosts, out):
             keys={p.name for p in bundle if p.name.endswith(('.arqkey','.key'))}
             expected={f'seat{i}/{item}' for i in range(k*4,k*4+4)
                       for item in ('peer.key','arq-cat5.key',f'val-{i}/vote.arqkey')}
+            if plan.get('fresh'):
+                expected.add('client.arqkey')
+                if any(p.name.startswith('bodies/') for p in bundle):
+                    raise ValueError('unexpected prior payment')
             if keys!=expected:
                 raise ValueError('cross-host material detected')
         print('bundle',k,hashlib.sha256((out/f'host{k}.tgz').read_bytes()).hexdigest())
