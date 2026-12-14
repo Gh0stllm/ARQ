@@ -1,0 +1,18 @@
+{
+  "status": "active",
+  "chain": "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f",
+  "first": 79125,
+  "seats": 12,
+  "quorum": 8,
+  "committee": "ce120466255faff8830f3c03f1552696af1ebe42fce8b3016d89e60eb2a09101",
+  "roster": "8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6",
+  "publicExportSha256": [
+    "5a5ba17d36dc8d7745c02b87dbae90cf3c0b36b922f0d0b84029fafae09a08de",
+    "69c8a94f8b007c0a6d9abf2a44ddf786db59df682234e291783e94d58dd42aca"
+  ],
+  "parent": "59bca3807866861a8cf8b47366623e03e45a79ac5ab8c8ec0fc6ac2ccddeb379",
+  "first_root": "964eebfae2c967164f78aea2710f537a150aa7e9ebd64f589a6162d52bbdb357",
+  "transition_sha256": "9499edfdfa54eef1a2821d19fcde675c5e37093826453cf891d8465e82490f31",
+  "beforeCommittee": "7baf5dd8f4a7b9cd8489f1d157a13a0589343a01cb5b0adf84208a219de8c19f",
+  "beforeRoster": "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a"
+}

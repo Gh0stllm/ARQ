@@ -13,7 +13,7 @@ MAX_ARCHIVE = MAX_BODY + 41 + 12 * (3312 + VOTE_SIZE)
 ORIGINAL = "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a"
 # Only a trusted release may supply (first_height, parent_root, category5_roster).
 # Database rows and endpoint callers have no authority to change the epoch.
-ACTIVATION = None
+ACTIVATION = (79125, "59bca3807866861a8cf8b47366623e03e45a79ac5ab8c8ec0fc6ac2ccddeb379", "8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6")
 
 
 def profile(height):
