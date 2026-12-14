@@ -1,6 +1,7 @@
+import {badge} from './models/signatures.js'
 import {createBoard} from './participation.js'
 import {gallery} from './motion.js'
-import {kindOf,types,feeUnit} from './kinds.mjs'
+import {kindOf,types,feeUnit,modelNames} from './kinds.mjs'
 import {payloadRecords, recordedSeats, transactionCount} from './monitor.mjs';
 
 // Mainnet parameters: docs/launch/wallet-transfer.json; final 32 bytes of
@@ -234,11 +235,14 @@ function renderBlock(view,b,signal) {
   }
   if(b.qwen && isId(b.qwen.root)){
     const q=group(view,b.ai_activity?.length?'ARQ execution layer · Receipts':'Qwen · Receipt batch');
+    for(const name of new Set((b.ai_activity||[]).map(e=>e.model))){
+      if(Object.hasOwn(modelNames,name))field(q,modelNames[name],badge(name,66))
+    }
     field(q,'Receipts',String(b.qwen.count));
     field(q,'Merkle root',identifier(b.qwen.root,'Qwen Merkle root'));
     for(const [i,id] of (b.qwen.receipts||[]).entries()){
       const e=b.ai_activity?.find(e=>e.id===id)
-      if(isId(id))field(q,e?e.model+' · '+e.phase:'Receipt '+(i+1),link('Verify '+id.slice(0,12)+'… ↗',(e?'/models/#':'/qwen/#receipt/')+id));
+      if(isId(id))field(q,e?(modelNames[e.model]||e.model)+' · '+e.phase:'Receipt '+(i+1),link('Verify '+id.slice(0,12)+'… ↗',(e?'/models/#':'/qwen/#receipt/')+id));
     }
     if(!b.ai_activity?.length)field(q,'Verification',link('Open a signed Qwen answer ↗','/qwen/'));
   }

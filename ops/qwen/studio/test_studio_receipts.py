@@ -74,3 +74,10 @@ class StudioReceiptTest(unittest.TestCase):
             self.assertEqual([e["model"] for e in rows],[slug,slug])
             self.assertEqual(list(map(ai_activity.commitment,rows)),keys)
             self.assertEqual(chat.poll(keys),[])
+
+    def test_visible_reply_only(self):
+        self.assertEqual(chat.visible_answer('  Hello  '),'Hello')
+        self.assertEqual(chat.visible_answer('discard</think>more</think> Final.'),'Final.')
+        for bad in ('', '   ', '<think>unfinished', '</think>', '<|assistant|>'):
+            with self.assertRaises(RuntimeError):
+                chat.visible_answer(bad)

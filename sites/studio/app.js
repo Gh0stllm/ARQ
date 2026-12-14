@@ -1,4 +1,5 @@
 import {sculpture} from './field.js'
+import {drawMark} from './signatures.js'
 const $=id=>document.getElementById(id),model=document.documentElement.dataset.model,gemma=model==='gemma'
 const name={'opus-distill':'Opus 4.6 Distill','kimi-distill':'Kimi 2.5 Distill','gpt-distill':'GPT-5.2 High Distill',glm:'GLM-4.7 Flash','glm-open':'Huihui GLM-4.7 Flash',gemma:'Gemma 3 4B',phi:'Phi-4 Mini',huihui:'Huihui Qwen3 4B',dolphin:'Dolphin Mistral 7B'}[model],mobile=matchMedia('(max-width:820px)')
 const key='arq-studio-'+model+'-1',input=$('prompt'),body=document.body,now=()=>performance.now()
@@ -82,7 +83,7 @@ async function track(p,phase,event){
     const b=await r.json()
     if(b.receipt===event.id&&Number.isSafeInteger(b.height)&&b.height>=80520){
      a.textContent=label+' · Confirmed #'+b.height
-     a.classList.add('landed')
+     a.classList.add('landed');pulse()
      return
     }
    }
@@ -92,7 +93,30 @@ async function track(p,phase,event){
  a.textContent=label+' · Check receipt ↗'
 }
 function bottom(){const el=$('thread');el.scrollTop=el.scrollHeight}
+const emblem=document.createElement('canvas')
+emblem.width=124;emblem.height=88;emblem.setAttribute('aria-hidden','true')
+$('name').prepend(emblem)
+let turnFrame=0,lastDraw=-100,activityUntil=0
+function emblemFrame(now){
+ if(document.hidden)return
+ const paused=document.documentElement.classList.contains('motion-paused')
+ const power=Math.min(1,Math.max(0,(activityUntil-now)/1350))
+ if(now-lastDraw>=42||paused){
+  lastDraw=now
+  drawMark(emblem.getContext('2d'),model,124,88,paused?0:now*.001,paused?0:power)
+ }
+ if(!paused&&(pending||power>0))turnFrame=requestAnimationFrame(emblemFrame)
+}
+function pulse(){
+ cancelAnimationFrame(turnFrame)
+ activityUntil=performance.now()+1550
+ turnFrame=requestAnimationFrame(emblemFrame)
+}
+pulse()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse()})
+$('motion').addEventListener('click',pulse)
 function busy(on){
+ if(on)pulse()
  body.classList.toggle('busy',on)
  $('send').setAttribute('aria-label',on?'Stop generating':'Send message')
  $('send').innerHTML=on?'■':'<svg><use href="#arrow"/></svg>'
@@ -190,7 +214,10 @@ $('form').onsubmit=async e=>{
     if(!line)continue
     const row=JSON.parse(line)
     if(typeof row.text!=='string'||end)throw Error()
-    if(row.begin&&!row.done)track(question,'prompt',row.begin)
+    if(row.begin&&!row.done){
+     track(question,'prompt',row.begin)
+     if(model.endsWith('-distill'))$('phase').textContent='Preparing answer'
+    }
     if(!first&&row.text.trim()){first=now();$('latency').textContent=seconds(first-start);$('phase').textContent='Generating'}
     const sticky=thread.scrollHeight-thread.scrollTop-thread.clientHeight<76
     chars+=row.text.length;text+=row.text;p.textContent=text.trimStart()

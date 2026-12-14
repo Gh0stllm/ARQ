@@ -1,5 +1,6 @@
+import {badge} from './models/signatures.js'
 import {amount,readWindow,transactionCount,payloadRecords,isTransactionId} from './monitor.mjs'
-import {types,kindOf,feeUnit,eventName} from './kinds.mjs'
+import {types,kindOf,feeUnit,eventName,modelNames} from './kinds.mjs'
 import {updateStage,gallery} from './motion.js'
 
 const $=id=>document.getElementById(id)
@@ -101,7 +102,15 @@ function payload(){
   if(step&&isTransactionId(step.request))panel.append(link('/qwen/runs.html#'+step.request,'Qwen · '+(step.cursor+step.count)+' tokens ↗','more'))
   if(tip.model_archive)panel.append(link('/models/','Weight part '+(tip.model_archive.part+1)+' / '+tip.model_archive.parts+' ↗','more'))
   if(tip.ai_activity?.length){
-    panel.append(link('/models/#'+tip.ai_activity[0].id,eventName(tip)+' · '+tip.ai_activity.length+' events ↗','more'))
+    const seen=new Set()
+    for(const event of tip.ai_activity){
+      if(seen.has(event.model)||!Object.hasOwn(modelNames,event.model))continue
+      seen.add(event.model)
+      const n=tip.ai_activity.filter(e=>e.model===event.model).length
+      const item=link('/models/#'+event.id,modelNames[event.model]+' · '+n+(n===1?' event':' events')+' ↗','more')
+      item.prepend(badge(event.model,38))
+      panel.append(item)
+    }
     return
   }
   const root=tip.qwen?.receipts?.[0]

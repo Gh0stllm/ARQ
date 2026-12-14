@@ -1,3 +1,4 @@
+import {badge,drawMark} from './signatures.js'
 import {roster} from '../network/roster.mjs'
 import {verify} from './verify.mjs'
 const models={
@@ -39,22 +40,15 @@ for(const [k,[name,tone,url,n]] of Object.entries(models)){
 function frame(t){
  if(!document.hidden&&t-last>40){
   last=t
-  Object.values(cards).forEach(({ctx:c,tone,pulse},i)=>{
-   c.clearRect(0,0,400,200);c.fillStyle=tone
+  for(const [k,{ctx:c,pulse}] of Object.entries(cards)){
    const power=reduce.matches?0:Math.max(0,1-(t-pulse)/3600)
-   for(let x=0;x<39;x++)for(let j=-6;j<=6;j++){
-    const u=x/38,s=Math.sin(u*Math.PI)
-    const v=u*(9+i)+t*.002+i+j*.22
-    const a=s*(Math.sin(v)*(.28+power*.52)+Math.cos(2*v-t*.003)*.16)
-    const y=100+a*89+j*(5+s*4)
-    c.globalAlpha=.14+.65*(1-Math.abs(j)/7)+power*.2
-    c.beginPath();c.arc(10+x*10,y,1.6+power*1.65+Math.cos(v)*.52,0,2*Math.PI);c.fill()
-   }
-  })
+   drawMark(c,k,400,200,t*.001,power)
+  }
  }
  if(!reduce.matches)requestAnimationFrame(frame)
 }
 frame(50)
+reduce.addEventListener('change',()=>{if(!reduce.matches)requestAnimationFrame(frame)})
 async function archive(k){
  const [name,,,parts,hash]=models[k],pane=archives[k]
  try{
@@ -83,7 +77,7 @@ async function focus(){
   if(!e||!Object.hasOwn(models,e.model)||p.receipt!==id||b.body_id!==p.body_id||!roster(b)||!await verify(e,b))throw Error()
   if(location.hash.slice(1)!==id)return
   target.dataset.id=id
-  target.replaceChildren(el('b',models[e.model][0]+' · '+e.phase+' receipt'),el('code',id),
+  target.replaceChildren(badge(e.model,72),el('b',models[e.model][0]+' · '+e.phase+' receipt'),el('code',id),
    el('p','The receipt matches the block’s Merkle root. '+b.seats.length+' validator signatures are listed in the certificate.'),
    link('Block #'+b.height+' ↗','/#block/'+b.height))
  }catch{if(location.hash.slice(1)===id)target.textContent='Receipt pending or unavailable. Checking again…'}

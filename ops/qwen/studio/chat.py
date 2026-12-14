@@ -50,6 +50,14 @@ def poll(ack):
         return [dict(model=m,phase=p,value=v) for m,p,v in
                 db.execute("SELECT model,phase,value FROM pending ORDER BY rowid LIMIT 32")]
 
+def visible_answer(content):
+    # Some quantizations emit an extra reasoning boundary even when the
+    # backend has already extracted reasoning into a different field.
+    value=content.rsplit('</think>',1)[-1].strip()
+    if not value or '<think' in value or '<|' in value or '</think' in value:
+        raise RuntimeError('incomplete final answer')
+    return value
+
 def validate(payload):
     turns=payload.get('turns') if isinstance(payload,dict) else None
     if not isinstance(turns,list) or not 1<=len(turns)<=9 or len(turns)%2!=1:
@@ -281,6 +289,12 @@ class Handler(BaseHTTPRequestHandler):
                     limited=row.get('stop_type')=='limit'
                 if not isinstance(text,str):raise RuntimeError
                 answer.append(text)
+                if distill:
+                    # Do not stream a fragment which a subsequent delimiter
+                    # could retract. Bind the receipt to exactly what we show.
+                    if not done:continue
+                    text=visible_answer(''.join(answer))
+                    answer=[text]
                 chunk={'text':text}
                 if done:
                     value=''.join(answer).strip()

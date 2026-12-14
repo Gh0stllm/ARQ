@@ -1,5 +1,5 @@
 // Color, motion and caption are shared by live, historical and preview views.
-export const modelNames={gemma:'Gemma',phi:'Phi',qwen:'Qwen',huihui:'Huihui',dolphin:'Dolphin',glm:'GLM Flash','glm-open':'GLM Open'}
+export const modelNames={'opus-distill':'Opus 4.6 Distill','gpt-distill':'GPT-5.2 Distill','kimi-distill':'Kimi 2.5 Distill',gemma:'Gemma',phi:'Phi',qwen:'Qwen',huihui:'Huihui',dolphin:'Dolphin',glm:'GLM Flash','glm-open':'GLM Open'}
 export const eventName=b=>[...new Set((b.ai_activity||[]).map(e=>modelNames[e.model]).filter(x=>typeof x==='string'))].join(' + ')
 export const types = {
   'model-events':['Model activity','#ffc875','ai','The receipt batch binds prompts and replies to this block without publishing the messages.'],

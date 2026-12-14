@@ -1,3 +1,4 @@
+import {drawMark} from './signatures.js'
 export function sculpture(canvas,gemma){
  const c=canvas.getContext('2d'),btn=document.getElementById('motion'),box=canvas.parentElement
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -7,6 +8,12 @@ export function sculpture(canvas,gemma){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
   if(!w||!h)return
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=w*d;canvas.height=h*d}
+  const key=document.documentElement.dataset.model
+  if(key!=='gemma'&&key!=='phi'){
+   c.setTransform(d,0,0,d,0,0)
+   drawMark(c,key,w,h,time,burst,spin,px,py)
+   return
+  }
   c.setTransform(d,0,0,d,d*w/2,d*h*.49)
   c.clearRect(-w,-h,2*w,2*h)
   const scale=Math.min(h*.395,w*.26),t=time,angle=.42+spin+px*.36+t*.24,xTilt=py*.29+.1*sin(t)
@@ -63,6 +70,7 @@ export function sculpture(canvas,gemma){
  }
  function sync(){
   cancelAnimationFrame(frame);btn.textContent=rest?'▶':'Ⅱ'
+  document.documentElement.classList.toggle('motion-paused',rest)
   btn.setAttribute('aria-label',rest?'Play animation':'Pause animation')
   draw();tick(performance.now())
  }

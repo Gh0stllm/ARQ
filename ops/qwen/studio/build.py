@@ -17,6 +17,7 @@ def build(dst,gemma_ip,phi_ip):
         ('phi',phi_ip,'Phi-4 Mini','Phi','Microsoft','What shall we','figure out?')]:
         out=dst/slug
         out.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(base/'sites/explorer/models/signatures.js',out/'signatures.js')
         shutil.copytree(base/'sites/qwen/assets',out/'assets',dirs_exist_ok=True)
         for filename in ['app.js','studio.css','field.js','onchain.css','onchain.js']:
             shutil.copyfile(source/filename,out/filename)
@@ -43,6 +44,8 @@ def build(dst,gemma_ip,phi_ip):
             text=text.replace('Browser encryption. The server sees your text.', 'Private mode is available in '+short+'.')
             if key.endswith('-distill'):
                 teacher={'opus-distill':'Claude Opus 4.6','gpt-distill':'GPT-5.2 High','kimi-distill':'Kimi 2.5'}[key]
+                precision={'opus-distill':'Q5_K_M','kimi-distill':'Q6_K','gpt-distill':'Q4_K_M'}[key]
+                text=text.replace('Q4_K_M</dd>',precision+'</dd>')
                 intro=vendor+' trained on '+teacher+' examples. '
                 text=text.replace('ARQ posts activity receipts',intro+'ARQ posts activity receipts')
                 text=text.replace('In regular chat,',intro+'This community model runs locally on ARQ. '+teacher+' does not receive your messages. In regular chat,')

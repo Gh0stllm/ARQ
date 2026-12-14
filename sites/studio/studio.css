@@ -174,3 +174,18 @@ html[data-model=gpt-distill]{--accent:#7de6bd;--tint:125,230,189}
 html[data-model=kimi-distill]{--accent:#b8adff;--tint:184,173,255}
 #library a+small{margin-top:15px}
 #library a{padding-block:9px}
+
+#name canvas{display:inline-block;width:49px;height:35px;vertical-align:middle;margin-right:5px}
+@media(max-width:600px){#name canvas{display:none}.talking #name canvas{display:inline-block;width:30px;height:23px;margin-right:1px}}
+html[data-model$="-distill"] .eyebrow{letter-spacing:.095em}
+html[data-model$="-distill"] .model-note{line-height:1.45}
+html:not(.motion-paused) .activity-receipt.landed{animation:receipt-on .5s both}
+@keyframes receipt-on{0%{transform:translateY(3px);opacity:.48}100%{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.activity-receipt{animation:none!important}}
+
+#library [data-route="opus-distill"] i{background:#ff9c72;color:#ff9c72}
+#library [data-route="gpt-distill"] i{background:#72ffd2;color:#72ffd2}
+#library [data-route="kimi-distill"] i{background:#b1a0ff;color:#b1a0ff}
+html[data-model$="-distill"] .reply p:empty::after{content:"Preparing answer…";color:var(--accent);font:14px Plex}
+html[data-model$="-distill"]:not(.motion-paused) .reply p:empty::after{animation:waiting-turn 1.45s ease-in-out infinite}
+@keyframes waiting-turn{50%{opacity:.53}}
