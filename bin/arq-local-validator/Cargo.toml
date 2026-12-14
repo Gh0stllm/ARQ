@@ -16,6 +16,7 @@ arq-consensus = { path = "../../crates/consensus" }
 arq-cat5 = { path = "../arq-cat5" }
 
 [features]
+model-archive = ["model-execution","arq-state/model-archive"]
 model-execution = ["qwen-execution-v2","arq-state/model-execution"]
 qwen-mainnet = ["evm-mainnet","arq-state/qwen-mainnet"]
 qwen-trial = ["large-batches","arq-state/qwen-trial"]

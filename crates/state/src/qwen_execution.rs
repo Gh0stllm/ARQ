@@ -431,6 +431,16 @@ impl Ledger {
         Ok(receipt)
     }
     pub fn ai_view(&self) -> String {
+        let view = self.qwen_view();
+        #[cfg(feature = "model-archive")]
+        {
+            let [gemma, phi] = self.models.as_ref().map_or([0, 0], |m| m.parts);
+            return format!("{view} gemma_parts={gemma} phi_parts={phi}");
+        }
+        #[cfg(not(feature = "model-archive"))]
+        view
+    }
+    fn qwen_view(&self) -> String {
         match &self.ai {
             None => "parts=0".to_owned(),
             Some(Job::Archive(n)) => format!("parts={n}"),

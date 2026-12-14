@@ -8,7 +8,10 @@ use std::{
 };
 
 // A release must pin an agreed future block. Never take this from RPC or a peer.
-const ACTIVATION: Option<u64> = None;
+const ARCHIVE_FIRST: u64 = 80_520;
+fn archive_op(op: u8) -> bool {
+    cfg!(feature = "model-archive") && op == 6
+}
 const STATE: &[u8] = b"ARQ_MODELS_STATE_V1";
 const OPEN: &[u8] = b"ARQ_MODEL_OPEN_V1";
 const WIDTH: usize = 1 << 20;
@@ -17,7 +20,7 @@ const RUNTIME: &str = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11
 
 pub(super) fn enabled(chain: Id, h: u64) -> bool {
     hex::encode(chain) == deposit::MAINNET
-        && ACTIVATION.is_some_and(|first| first > 79125 && h >= first)
+        && cfg!(feature = "model-archive") && h >= ARCHIVE_FIRST
 }
 
 struct Image {
@@ -76,7 +79,7 @@ impl Image {
 
 #[derive(Clone, Default)]
 pub(super) struct State {
-    parts: [u16; 2],
+    pub(super) parts: [u16; 2],
     run: Option<Run>,
 }
 #[derive(Clone)]
@@ -136,7 +139,7 @@ impl State {
         );
         let run = match r.byte()? {
             0 => None,
-            1 => {
+            1 if !cfg!(feature = "model-archive") => {
                 let model = r.byte()?;
                 let image = IMAGES.get(model as usize).context("bad model")?;
                 ensure!(
@@ -297,7 +300,7 @@ impl Ledger {
         mut r: Reader<'_>,
     ) -> Result<Receipt> {
         ensure!(
-            enabled(self.chain, height) && self.ai.as_ref().is_some_and(|q| q.ready() && q.tuned()),
+            archive_op(op) && enabled(self.chain, height) && self.ai.as_ref().is_some_and(|q| q.ready() && q.tuned()),
             "model execution unavailable"
         );
         let model = r.byte()?;
@@ -431,6 +434,27 @@ mod tests {
         Ok(())
     }
     #[test]
+    #[cfg(feature = "model-archive")]
+    fn archive_only_boundary_and_snapshot() -> Result<()> {
+        let chain: Id = hex::decode(deposit::MAINNET)?.try_into().unwrap();
+        assert!(!enabled(chain, ARCHIVE_FIRST - 1));
+        assert!(enabled(chain, ARCHIVE_FIRST));
+        assert!(!enabled([1; 32], ARCHIVE_FIRST));
+        for op in 0..=255 { assert_eq!(archive_op(op), op == 6); }
+        let mut state = State { parts: [2375, 2377], run: None };
+        let mut bytes = Vec::new();
+        state.write(&mut bytes);
+        let mut r = Reader(&bytes);
+        assert_eq!(state.root(chain), State::read(&mut r)?.root(chain));
+        r.finish()?;
+        state.run = Some(run());
+        bytes.clear();
+        state.write(&mut bytes);
+        assert!(State::read(&mut Reader(&bytes)).is_err());
+        Ok(())
+    }
+    #[test]
+    #[cfg(not(feature = "model-archive"))]
     fn progress_and_recovery() -> Result<()> {
         let mut task = run();
         let key = task.work();
