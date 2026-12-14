@@ -1,6 +1,6 @@
 # Robinhood settlement for a twelve-seat ARQ epoch
 
-This directory contains an offline verifier compiler and local settlement tests. No production verifier address, activation height, new escrow or funded shared pool is enrolled here.
+The [instant escrow](INSTANT.md) is deployed empty and paused. It is separate from the offline proof verifier and shared reserve experiments below. No production activation height is enrolled.
 
 ## Why the existing route stays open
 
