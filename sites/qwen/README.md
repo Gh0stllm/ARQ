@@ -38,13 +38,13 @@ The service is restricted to CPUs 10 and 11, a combined 200% CPU ceiling and 6 G
 
 The right panel follows the current tab’s request. The request hash covers the prompt, model and runtime pins, selected sources, per-request randomness and starting block reference. It is distinct from the secret polling ID. Each validator lights up after returning a vote. The checked state requires all eight signatures. New answer exports include the starting height, state root and archive digest in the signed request. The offline verifier also compares these fields with the displayed reference. Verifying the mainnet archive itself requires a separate check.
 
-The mainnet panel reads the latest block observed by the [guard](../../ops/qwen/guard.py) and links up to three public transactions to the explorer. These mainnet transactions are separate from the off-chain request. The service never shares a public feed of chat content. On phones the header opens the same activity view.
+The mainnet panel reads the latest block observed by the [guard](../../ops/qwen/guard.py) and links up to three public transactions to the explorer. These mainnet transactions are separate from your chat request on the ARQ execution layer. The service never shares a public feed of chat content. On phones the header opens the same activity view.
 
 Regular chat uses [project notes](../../ops/qwen/knowledge.py) to select short, reviewed facts and source links for the model at request time. The starting height and transaction count are available for live block questions. Notes are a snapshot, so review them whenever protocol settings or products change. Source links indicate the reference material supplied to Qwen. They do not guarantee the model used it correctly.
 
 ## How Qwen learns about ARQ
 
-Both modes load the same [fine-tuned model](../../ops/qwen/tune/). Regular chat computes replies off-chain and can anchor a signed receipt. The status endpoint reports the active model digest as `model_sha256`.
+Both modes load the same [fine-tuned model](../../ops/qwen/tune/). Regular chat runs on the ARQ execution layer and can anchor a signed receipt. The status endpoint reports the active model digest as `model_sha256`.
 
 The public form tokenizes one user question with the chat template and no project notes. Validators execute the [public run](../../ops/qwen/execution/#verified-public-question) on ARQ. The site can display a separate **ARQ reference** beside the answer. The reference is independent of the generated text. The model has made mistakes about wallet and bridge operations.
 

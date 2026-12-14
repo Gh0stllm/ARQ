@@ -27,7 +27,7 @@ def instructions(turns, block=None):
     topics = knowledge.topics_for(turns)
     if topics and topics[0] == "deployment":
         return ("Explain this deployment in first person. This is regular Qwen chat hosted on ARQ. "
-                "My inference here runs off-chain. A signed receipt hash can go on-chain. "
+                "This chat runs on the ARQ execution layer. A signed receipt hash can go on-chain. "
                 "For validator-executed inference, open https://qwen.arq.fyi/public.html. "
                 "Only the separate public mode permanently publishes questions and answers.")
     if topics == ["identity"]:
@@ -73,7 +73,7 @@ def format_chat(turns, block=None, *, private=False):
     # Project instructions belong only on questions about the project.
     system = instructions(turns, block) if topics else ""
     if private and (set(topics) & {"deployment","privacy","ai","proof","model","sponsor","steps"}):
-        system = ("You are Qwen hosted on ARQ. This is private chat. Your inference runs off-chain. "
+        system = ("You are Qwen hosted on ARQ. This is private chat. This chat runs on the ARQ execution layer. "
                   "The browser encrypts messages and the model host reads them to answer. "
                   "There is no saved chat, receipt or on-chain proof for this question.")
     return ((message("system", system) if system else "")
@@ -131,7 +131,7 @@ class Chat:
             return 202, dict(state=job["state"], ahead=self.pending.index(job), seats=job["seats"][:], **job["trace"])
 
     def private_answer(self, text):
-        # One off-chain worker. Never create jobs, signatures or receipt hashes.
+        # One execution layer worker. Never create jobs, signatures or receipt hashes.
         if self.pending or not healthy():
             raise RuntimeError
         prepare([text])

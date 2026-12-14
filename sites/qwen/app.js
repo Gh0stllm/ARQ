@@ -92,8 +92,8 @@ $('details').onclick=e=>{const d=$('details'),b=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()};
 $('model').onclick=$('about').onclick=()=>{
   dialog('How it works',[
-    'ARQ mainnet stores the Qwen3 1.7B weights. For regular chat, four copies of the model run off-chain on one server in ARQ’s execution layer. The service checks that the replies match and verifies two Category 5 signatures per AI worker before showing an answer.',
-    'The starting block is the latest verified ARQ block when generation begins. The AI workers include its reference in your signed receipt. Your message stays off-chain.',
+    'ARQ mainnet stores the Qwen3 1.7B weights. Regular chat runs on the ARQ execution layer, where four copies of the model answer on one server. The service checks that the replies match and verifies two Category 5 signatures per AI worker before showing an answer.',
+    'The starting block is the latest verified ARQ block when generation begins. The AI workers include its reference in your signed receipt. Only the receipt hash goes into the block.',
     'The service queues a hash of the signed receipt for a batch on ARQ mainnet. Follow the block link to check the proof. Your chat needs no wallet or gas.',
     'The signatures confirm agreement. Qwen can still be wrong.',
     'A monitor checks the 12 mainnet validators and their five-second block target. If quorum checks fail or blocks fall behind, chat pauses.',
@@ -103,7 +103,7 @@ $('model').onclick=$('about').onclick=()=>{
 };
 $('privacy').onclick=()=>dialog('Your conversation',[
   'Chats stay in this browser tab. Reloading the tab restores recent conversations. Delete a chat from the sidebar to remove its local copy.',
-  'Each question goes to ARQ’s Qwen server with up to four recent exchanges. You can reconnect to a completed request for up to five minutes. Your receipt hash is public. Your chat text stays off-chain.',
+  'Each question goes to ARQ’s Qwen server with up to four recent exchanges. You can reconnect to a completed request for up to five minutes. Only the receipt hash is published. Your messages stay out of the public ledger.',
   'Avoid private keys, passwords and personal data. Downloaded receipts include the question, answer and any conversation used as context.'
 ]);
 function receipt(row){

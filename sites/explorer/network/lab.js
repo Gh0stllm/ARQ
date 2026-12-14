@@ -126,8 +126,8 @@ async function replay(){
     <p id="result" aria-live="polite"></p><div class="note" id="caution"></div>
     <details><summary>Inspect token IDs and state root</summary><p id="ids"></p><dl id="fields"></dl></details></section>
     <section class="band"><span class="label">Four validators · Category 5</span><h2>From signed history</h2>
-    <p>ARQ stores ${phi?"Phi’s":"Gemma’s"} Q4_K_M weights on this staging chain. Regular chat runs a restored copy on ARQ’s off-chain execution layer. Four staging validators reconstructed the model, generated the same token IDs and replayed the ledger after a restart. Each block also carried three payments. The animation follows five-second slots. The recorded work time varies by block.</p>
-    <p class="note">These are fixed 120-token samples. The last sentence can end mid-thought. Choose regular chat for an off-chain reply or publish a new question on the staging chain.</p>
+    <p>ARQ stores ${phi?"Phi’s":"Gemma’s"} Q4_K_M weights on this staging chain. Regular chat runs on the ARQ execution layer using a restored copy of the model. Four staging validators reconstructed the model, generated the same token IDs and replayed the ledger after a restart. Each block also carried three payments. The animation follows five-second slots. The recorded work time varies by block.</p>
+    <p class="note">These are fixed 120-token samples. The last sentence can end mid-thought. Open Regular chat to ask a new question on the ARQ execution layer.</p>
     <div class="tabs"><a class="tag" href="https://${view}.arq.fyi/">Chat with ${phi?"Phi":"Gemma"} ↗</a><a href="https://${view}.arq.fyi/onchain.html">Ask on staging ↗</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/qwen/dual">Measurements ↗</a></div></section>`
   let run=0,interval=0
   function show(i){

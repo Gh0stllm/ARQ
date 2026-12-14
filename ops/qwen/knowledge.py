@@ -52,7 +52,7 @@ PROJECT = {
               "wGH0ST. Standard EVM accounts use secp256k1. Protected accounts require two additional "
               "post-quantum signatures. Never send funds to a read-only Watch alias."),
     "rh": (GH, "Robinhood Chain (chain ID 4663) is GH0ST's home network. ARQ is a separate Layer 1."),
-    "ai": (QWEN, "Qwen3 1.7B is hosted on ARQ. Regular chat runs off-chain with four AI replicas on one server. "
+    "ai": (QWEN, "Qwen3 1.7B is hosted on ARQ. Regular chat runs on the ARQ execution layer with four AI replicas on one server. "
            "A receipt hash can enter a payment block. In separate On-chain mode at qwen.arq.fyi/public.html, "
            "mainnet validators execute up to 20 tokens per eligible block. That mode permanently publishes the new question "
            "and answer. ARQ sponsors the fee while funds last."),
@@ -76,7 +76,7 @@ def chapter(name, section):
 PROJECT.update({
     "identity": (QWEN, IDENTITY),
     "deployment": (chapter("Qwen on ARQ", "ai"),
-        "In regular chat, four replicas on one server run Qwen off-chain. ARQ can record a signed receipt commitment. "
+        "Regular chat runs on the ARQ execution layer with four Qwen replicas on one server. ARQ can record a signed receipt commitment. "
         "In public mode, ARQ validators across three servers compute inference on-chain. Input and output IDs are permanent."),
     "origin": (QWEN, "Alibaba developed the Qwen model family. This Qwen3 1.7B deployment is hosted on ARQ in the GH0ST ecosystem."),
     "model": (chapter("Model and inference", "ai"),
@@ -284,7 +284,7 @@ PUBLIC = {
     "wallet": "GH0ST Wallet for ARQ is at wallet.arq.fyi with passkey approval. Android and Chrome downloads are at wallet.arq.fyi/download/.",
     "rabby": "Rabby supports ARQ EVM. RPC https://rpc.arq.fyi, chain ID 1095913729, gas wGH0ST. Standard accounts use secp256k1.",
     "rh": "GH0ST is native to Robinhood Chain (ID 4663, gas ETH). ARQ is a separate Layer 1.",
-    "ai": "This public Qwen3 1.7B inference runs on ARQ mainnet. Regular chat runs off-chain and can anchor a receipt hash.",
+    "ai": "This public Qwen3 1.7B inference runs on ARQ mainnet. Regular chat runs on the ARQ execution layer and can anchor a receipt hash.",
     "icp": "GH0ST Whispers runs Qwen on ICP after Robinhood buys. This public chat instead runs Qwen on ARQ.",
     "gl3": "GL3 was a GH0ST layer above Robinhood Chain. ARQ has its own genesis and validators.",
     "projects": "GH0ST includes ARQ, GH0ST Wallet, Whispers on ICP, Forge and Synapse.",
@@ -320,7 +320,7 @@ def public_contexts(text, block=None):
     fact = PUBLIC[top]
     if top == "deployment":
         yield "You are Qwen on ARQ. Describe your deployment exactly: " + fact
-        yield "My inference runs on-chain on ARQ. The web UI runs off-chain."
+        yield "My inference runs on-chain on ARQ. Your browser displays the answer."
         return
     if top == "identity":
         yield "Respond in one sentence using your deployment facts: " + fact

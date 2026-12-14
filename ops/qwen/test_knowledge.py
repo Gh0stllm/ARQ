@@ -14,7 +14,7 @@ class Notes(unittest.TestCase):
             ("What is Category 5 security on ARQ?", "SLH-DSA"),
             ("How do I bridge GH0ST?", "locks original GH0ST"),
             ("How does wGH0ST move between Robinhood and ARQ?", "burns wGH0ST"),
-            ("Is Qwen inference on chain?", "off-chain"),
+            ("Is Qwen inference on chain?", "ARQ execution layer"),
             ("What is GH0ST Forge?", "classifiers"),
         ]:
             with self.subTest(text=text):

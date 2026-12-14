@@ -20,7 +20,7 @@ class Context(unittest.TestCase):
                 self.assertIn("on-chain", note)
                 self.assertIn("ARQ", note)
                 self.assertIn("validators", note)
-                self.assertIn("off-chain", chat.instructions([text]))
+                self.assertIn("ARQ execution layer", chat.instructions([text]))
                 self.assertIn("public.html", chat.instructions([text]))
 
     def test_routing(self):

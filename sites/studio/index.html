@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100f10">
 <title>@NAME@ · ARQ</title>
-<meta name="description" content="@NAME@ on ARQ. ARQ’s execution layer runs regular chat off-chain.">
+<meta name="description" content="@NAME@ on ARQ. Regular chat runs on the ARQ execution layer.">
 <link rel="icon" href="./assets/arq-icon.png">
 <link rel="stylesheet" href="./studio.css?v=modes1">
 <script type="module" src="./app.js"></script>
@@ -52,13 +52,13 @@
 <h1>@HEAD@ <em>@ITALIC@</em></h1>
 </div>
 <div id="write">
-<div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt><a href="/private.html">Private ↗</a></dt><dd>Browser encryption. The server sees your text.</dd></div><div><dt><a href="https://qwen.arq.fyi/public.html">Public · Qwen ↗</a></dt><dd>Mainnet records the question and reply.</dd></div></dl></div>
-<p class="model-note">ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt><a href="/private.html">Private ↗</a></dt><dd>Browser encryption. The server sees your text.</dd></div><div><dt><a href="https://qwen.arq.fyi/public.html">Public · Qwen ↗</a></dt><dd>Mainnet records the question and reply.</dd></div></dl></div>
+<p class="model-note">Replies stream from a dedicated model server. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="problem" role="alert" hidden></div>
 <form id="form">
 <textarea id="prompt" rows="1" maxlength="1800" aria-label="Message @NAME@" placeholder="Ask @SHORT@ anything…" required></textarea>
 <div class="bar">
-<button id="privacy" type="button"><svg><use href="#stack"/></svg>Off-chain chat</button>
+<button id="privacy" type="button"><svg><use href="#stack"/></svg>ARQ execution layer</button>
 <small id="count"></small>
 <button type="submit" id="send" aria-label="Send message" disabled><svg><use href="#arrow"/></svg></button>
 </div>

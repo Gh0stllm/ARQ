@@ -23,7 +23,7 @@
 <button id="sculpt" aria-label="Spin the model sculpture"><canvas id="field"></canvas></button>
 <div class="eyebrow"><span></span>On-chain · Public staging<span></span></div>
 <h1>One question, <em>six blocks.</em></h1>
-<p id="desc">ARQ stores @SHORT@’s weights on its staging chain. Here, four validators on one test server compute and sign 20 tokens per block. Regular chat uses ARQ’s off-chain execution layer instead.</p>
+<p id="desc">ARQ stores @SHORT@’s weights on its staging chain. Here, four validators on one test server compute and sign 20 tokens per block. Regular chat runs on the ARQ execution layer.</p>
 </div>
 <div class="proof">
 <div class="bar"><small id="state" role="status">Checking staging ledger…</small><span id="progress">0 / 120 tokens</span></div>
@@ -43,7 +43,7 @@
 <label><input type="checkbox" required id="consent" autocomplete="off"><span>I agree to publish this question and reply. <b>Anyone can read or copy them permanently.</b> No regular chat history is included.</span></label>
 <button id="send" disabled>Publish to staging ↑</button>
 </form>
-<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div aria-current="true"><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt>Private</dt><dd>Browser encryption. The model server can read your message.</dd></div><div aria-current="true"><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
 <div class="foot"><a href="https://explorer.arq.fyi/@MODEL@/">Earlier signed runs ↗</a><a href="https://docs.arq.fyi/#ai">ARQ docs ↗</a></div>
 </section>
 </main>
