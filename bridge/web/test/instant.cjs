@@ -1,0 +1,49 @@
+// Run with wallet pointing to a local GH0ST Wallet source tree.
+const path=require('node:path'),assert=require('node:assert/strict')
+const wallet=path.resolve(process.env.wallet)
+const modules=path.join(wallet,'node_modules')
+const build=require(path.join(modules,'esbuild'))
+function load(entry){
+ const api={}
+ const bundle=build.buildSync({entryPoints:[entry],nodePaths:[modules],platform:'node',target:'node22',format:'cjs',bundle:true,write:false})
+ new Function('module','require',bundle.outputFiles[0].text)(api,require)
+ return api.exports
+}
+const r=load(path.join(__dirname,'../route.js'))
+const {createReceivingKey,receivingAddress,signEnvelope}=load(path.join(wallet,'vendor/arq-native.mjs'))
+const {chain,box,instantBox,instantRoster,token,abi,scale}=r
+const keyFile=createReceivingKey()
+try{
+ const addr='0x'+'55'.repeat(20),sender=receivingAddress(keyFile)
+ const j={escrow:instantBox,out:true,arq:sender,addr,n:'1000000000',tx:'cc'.repeat(32),paid:'0x'+'dd'.repeat(32)}
+ const ac={registered:true,nonce:'1',height:101,wrapped_balance:'9999999999',instant_balance:'1000005981',
+    instant_escrow:instantBox.slice(2).toLowerCase()}
+ assert.equal(r.routeAccount(ac,instantBox).wrapped_balance,'1000005981')
+ assert.equal(r.routeAccount(ac,box).wrapped_balance,'9999999999')
+ assert.throws(()=>r.routeAccount({...ac,instant_escrow:''},instantBox))
+ for(const action of ['register','burn']){
+  const {wire,id}=signEnvelope({keyFile,chain,sender,nonce:ac.nonce,expiry:'140',recipient:addr,
+    amount:j.n,register:false,wrapped:{action,escrow:instantBox,returnWallet:addr}})
+  const state={...ac,registered:action==='burn'}
+  assert.equal(r.checkWire(wire,j,state),id)
+  assert.throws(()=>r.checkWire(wire,{...j,escrow:box},state))
+ }
+ for(const patch of [{escrow:addr},{n:'1000000001'},{arq:Buffer.from('ARQ-EVM-0001').toString('hex')+addr.slice(2)}])
+  assert.throws(()=>r.escrowFor({...j,...patch}))
+ const a={chain,tx:j.tx,asset:'wGH0ST',success:true,profile:'ARQ_CAT5_BLOCK_V1',validator_count:12,quorum:8,
+  roster:instantRoster,seats:[4,5,6,7,8,9,10,11],robinhood_escrow:instantBox,action:'wgh0st-burn',
+  fee_asset:'wGH0ST',sender,amount:j.n,robinhood_recipient:addr}
+ r.verifyARQ(a,j)
+ for(const patch of [{seats:[0,1,2,3,4,5,6,6]},{roster:'ff'.repeat(32)},{quorum:7},{seats:[0,1,2]},{robinhood_escrow:box}])
+  assert.throws(()=>r.verifyARQ({...a,...patch},j))
+ const event=(address,name,args)=>({address,...abi.encodeEventLog(abi.getEvent(name),args)})
+ const n=BigInt(j.n)
+ const moved=event(token,'Transfer',[instantBox,addr,n*scale])
+ const paid=event(instantBox,'Released',['0x'+j.tx,addr,n*scale,n])
+ const receipt={transactionHash:j.paid,status:1,logs:[moved,paid]}
+ r.verifyRH(receipt,j)
+ for(const logs of [[moved],[paid],[paid,paid,moved],[moved,event(instantBox,'Advanced',['0x'+j.tx,addr,n])]])
+  assert.throws(()=>r.verifyRH({...receipt,logs},j))
+ assert.throws(()=>r.verifyRH(receipt,{...j,escrow:box}))
+ console.log('PASS wallet signatures, independent balances, escrow, alias, committee, amount and payout checks')
+}finally{keyFile.fill(0)}
