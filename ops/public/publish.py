@@ -8,7 +8,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from proof_archive import unpack, read_cert
+from proof_archive import unpack, read_cert, profile
 
 STATE = Path(os.environ.get("ARQ_STATE", "/var/lib/arq-chain"))
 VIEW = Path(os.environ.get("ARQ_VIEW", "/var/lib/arq-public/view"))
@@ -118,8 +118,12 @@ def record(h):
         if envelope != signed:
             raise ValueError("Envelope differs from archived body")
         domain = b"ARQ_CAT5_BLOCK_V1"
-        roster = "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a"
+        seats, threshold, roster, anchor = profile(h)
         previous = json.loads((VIEW/"blocks"/f"{h-1}.json").read_bytes())
+        if anchor and previous['root'] != anchor:
+            raise ValueError("Activation parent mismatch")
+        if seats == 12:
+            row.update(validator_count=seats, quorum=threshold, roster=roster)
         if empty:
             expected = b"ARQ_EMPTY_BLOCK_V1" + bytes.fromhex(CHAIN) + struct.pack("<Q",h) + bytes.fromhex(previous["root"])
             if data != expected or row["fee"] != "0" or not row["success"]:
@@ -211,7 +215,7 @@ def announce():
         if now-started>7:
             # A service restart can separate proposal creation from live voting.
             # Only an actual validator start for this round can revive a stale hint.
-            markers=(file.parent/f"started-{i}" for i in range(4))
+            markers=(file.parent/f"started-{i}" for i in range(profile(top+1)[0]))
             started=max((m.stat().st_mtime for m in markers if m.is_file()),default=started)
         if not 0<=now-started<=7:
             return
