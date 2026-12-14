@@ -85,7 +85,13 @@ def inject():
             for i in halted:
                 stop(i)
             cut=time.time()
-            time.sleep(10)
+            # Every host must still be short of quorum during inspection.
+            # A relative sleep followed by an immediate restart raced the
+            # slowest host's assertion. Keep a separate shared restore time.
+            inspect_at=start+81.5
+            resume_at=start+84
+            assert cut < start+75
+            time.sleep(max(0,inspect_at-time.time()))
             for i in workers:
                 if plan.get('fresh'):
                     assert (folder(i)/'rounds/19/promise').exists()
@@ -94,6 +100,10 @@ def inject():
                     assert (folder(i)/f'rounds/{19+offset}/resume-{i}-prevote').exists()
                 assert not (folder(i)/f'rounds/{19+offset}/resume-{i}-precommit').exists()
                 assert not (folder(i)/f'val-{i}/blocks/{19+offset}').exists()
+            checked=time.time()
+            assert checked<resume_at-.5
+            print('minority checked',cut,checked,flush=True)
+            time.sleep(max(0,resume_at-time.time()))
             print('minority gap',cut,time.time(),flush=True)
             for i in halted:
                 launch(i)
