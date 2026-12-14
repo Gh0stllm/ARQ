@@ -71,13 +71,16 @@ def record(h):
     batch = h >= 5 and data.startswith(batch_tag)
     deposit_tag = b"ARQ_GH0ST_DEPOSIT_V1"
     fast_deposit = data.startswith(deposit_tag+b"\x02") and len(data)==len(deposit_tag)+81
-    deposit = h >= 5 and data.startswith(deposit_tag) and (len(data)==len(deposit_tag)+32 or fast_deposit)
+    instant_box = "06749a7162b0de81ff6d28466b6f58428778a01a"
+    instant_deposit = data.startswith(deposit_tag+b"\x03"+bytes.fromhex(instant_box)) and len(data)==len(deposit_tag)+101 and profile(h)[0]==12
+    deposit = h >= 5 and data.startswith(deposit_tag) and (len(data)==len(deposit_tag)+32 or fast_deposit or instant_deposit)
     if (not cert.startswith(MAGIC if h < 4 else b"ARQ_LOCAL_COMMIT_V2") or height != h or cert[start:start+size] != signed
             or receipt["tx"] != tid or int(receipt["height"]) != h or receipt["chain"] != CHAIN
             or (not empty and not deposit and not batch and not evm and data[2:34].hex() != CHAIN)):
         raise ValueError("Committed archive and receipt disagree")
     votes = cert[start+size]
-    if not 3 <= votes <= 4:
+    total, minimum, _, _ = profile(h)
+    if not minimum <= votes <= total:
         raise ValueError("Malformed archived certificate")
     tag = None if empty or deposit or batch or evm else data[114]
     recipient = data[115:147].hex() if tag in (1,3) else receipt.get("deployed") or None
@@ -96,6 +99,9 @@ def record(h):
         row.update(asset="wGH0ST",amount="1000000000000000",
                    recipient="609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd570b4068bbb73",
                    proof_digest=data[-32:].hex())
+        if instant_deposit:
+            fields=data[len(deposit_tag)+21:]
+            row.update(recipient=fields[:32].hex(),amount=str(int.from_bytes(fields[32:48],"little")),robinhood_escrow="0x"+instant_box)
         if fast_deposit:
             fields=data[len(deposit_tag)+1:]
             row.update(recipient=fields[:32].hex(),amount=str(int.from_bytes(fields[32:48],"little")),robinhood_escrow="0xda369b5a2109441e9d74d9e909c65d0a661ee609")
