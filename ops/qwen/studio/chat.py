@@ -1,0 +1,143 @@
+"""Bounded streaming relay. Only the public ARQ web proxy can reach this listener."""
+import http.client, json, os, ssl, subprocess, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT=Path('/opt/arq-studio')
+PORT=18465
+LIMIT=384
+SLOTS=threading.BoundedSemaphore(2)
+
+def validate(payload):
+    turns=payload.get('turns') if isinstance(payload,dict) else None
+    if not isinstance(turns,list) or not 1<=len(turns)<=9 or len(turns)%2!=1:
+        raise ValueError
+    if any(type(s)!=str or not s.strip() or len(s.encode())>(4096 if i%2==0 else 8192)
+           or '\x00' in s for i,s in enumerate(turns)):
+        raise ValueError
+    return turns
+
+def tokenize(text,special=False):
+    c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=8)
+    try:
+        data=json.dumps(dict(content=text,parse_special=special,add_special=False))
+        c.request('POST','/tokenize',data,{'Content-Type':'application/json'})
+        r=c.getresponse()
+        if r.status!=200: raise RuntimeError
+        return json.loads(r.read(131072))['tokens']
+    finally: c.close()
+
+def prompt(model,turns,encode=tokenize):
+    gemma=model=='gemma'
+    begin=encode('<bos>',True) if gemma else []
+    user=encode('<start_of_turn>user\n' if gemma else '<|user|>',True)
+    answer=encode('<start_of_turn>model\n' if gemma else '<|assistant|>',True)
+    end=encode('<end_of_turn>\n' if gemma else '<|end|>',True)
+    parts=[]
+    for i in range(len(turns)-1,-1,-1):
+        parts.insert(0,(answer if i%2 else user)+encode(turns[i])+end)
+        if i%2==0:
+            candidate=begin+sum(parts,[])+answer
+            if len(candidate)>2440:
+                if i==len(turns)-1: raise ValueError
+                break
+            result=candidate
+    return result
+
+def available():
+    c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=2)
+    try:
+        c.request('GET','/health')
+        return c.getresponse().status==200
+    except OSError: return False
+    finally: c.close()
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def reply(self,code,obj):
+        self.send_response(code)
+        self.send_header('Content-Type','application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(obj).encode())
+
+    def do_GET(self):
+        if self.path!='/status': return self.reply(404,{})
+        self.reply(200 if available() else 503,dict(model=self.server.model,limit=LIMIT))
+
+    def do_POST(self):
+        if self.path!='/chat': return self.reply(404,{})
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<=32768 or self.headers.get_content_type()!='application/json':raise ValueError
+            turns=validate(json.loads(self.rfile.read(size).decode()))
+        except (ValueError,TypeError,RecursionError):
+            return self.reply(400,dict(error='Check your message and try again.'))
+        if not SLOTS.acquire(blocking=False): return self.reply(429,dict(error='Both sessions busy'))
+        c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=45)
+        started=False
+        try:
+            ids=prompt(self.server.model,turns)
+            req=dict(prompt=ids,n_predict=LIMIT,temperature=0.55,top_p=0.91,top_k=40,
+                     repeat_penalty=1.08,cache_prompt=False,stream=True,
+                     stop=['<end_of_turn>','<start_of_turn>','<|end|>','<|user|>','<|assistant|>'])
+            c.request('POST','/completion',json.dumps(req),{'Content-Type':'application/json'})
+            r=c.getresponse()
+            if r.status!=200:raise RuntimeError
+            self.send_response(200)
+            self.send_header('Content-Type','application/x-ndjson')
+            self.send_header('X-Accel-Buffering','no')
+            self.end_headers()
+            started=True
+            deadline=time.monotonic()+150
+            while time.monotonic()<deadline:
+                line=r.readline(65536)
+                if not line:break
+                if not line.startswith(b'data: '):continue
+                row=json.loads(line[6:])
+                if not isinstance(row.get('content'),str):raise RuntimeError
+                chunk={'text':row['content']}
+                if row.get('stop'):
+                    chunk.update(done=True,tokens=row.get('tokens_predicted'),limit=row.get('stop_type')=='limit')
+                self.wfile.write(json.dumps(chunk).encode()+b'\n')
+                if chunk.get('done'):break
+        except ValueError:
+            if not started:self.reply(400,dict(error='Please shorten your message.'))
+        except (OSError,http.client.HTTPException,RuntimeError,KeyError):
+            if not started:self.reply(503,{})
+        finally:
+            c.close()
+            SLOTS.release()
+
+class Server(ThreadingHTTPServer):
+    def verify_request(self,request,address):
+        return address[0]==self.proxy
+    def process_request_thread(self,request,address):
+        request.settimeout(12)
+        try:
+            with self.ctx.wrap_socket(request,server_side=True) as conn:
+                super().process_request_thread(conn,address)
+        except OSError:request.close()
+    def handle_error(self,*args): pass
+
+def main(model,proxy):
+    if model not in ('phi','gemma'):raise ValueError
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(ROOT/'server.crt',Path(os.environ['CREDENTIALS_DIRECTORY'])/'server.key')
+    with Server(('0.0.0.0',18466),Handler) as srv:
+        srv.ctx=ctx
+        srv.proxy=proxy
+        srv.model=model
+        srv.timeout=2
+        proc=subprocess.Popen([ROOT/'llama-b13171/llama-server','-m',ROOT/'model.gguf',
+          '--host','127.0.0.1','--port',str(PORT),'-np','2','-c','6144','-ngl','0','-t','4','-tb','4',
+          '--cache-ram','0','--no-cache-prompt','--no-context-shift','--no-webui','--no-warmup'],
+          env={'OMP_NUM_THREADS':'1','LD_LIBRARY_PATH':str(ROOT/'llama-b13171')+':'+str(ROOT/'deps/usr/lib/x86_64-linux-gnu')},
+          stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            while proc.poll() is None:srv.handle_request()
+            raise RuntimeError('inference process exited')
+        finally:
+            if proc.poll() is None:proc.terminate()
+
+if __name__=='__main__':main(*sys.argv[1:])

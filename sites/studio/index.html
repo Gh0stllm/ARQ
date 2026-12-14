@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-model="@MODEL@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100f10">
+<title>@NAME@ · ARQ</title>
+<meta name="description" content="Chat with @NAME@ on ARQ’s dedicated AI servers. Stream replies and explore the model’s signed test runs.">
+<link rel="icon" href="./assets/arq-icon.png">
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+<symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6 8h1m-1 3h1"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M12 4H6q-3 0-3 3v11q0 3 3 3h11q3 0 3-3v-6M9 15l1-4L19 2l3 3-9 9Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 5v15"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z"/></symbol>
+</svg>
+<button id="veil" aria-label="Close menu"></button>
+<aside id="side">
+<div class="brand"><a href="https://arq.fyi/"><img src="./assets/arq-icon.png" alt="">ARQ</a><button id="collapse" aria-label="Close sidebar"><svg><use href="#panel"/></svg></button></div>
+<button class="new"><svg><use href="#edit"/></svg>New chat<kbd>⌘ K</kbd></button>
+<div class="bar"><small>Recent chats</small><button id="clear">Clear</button></div>
+<nav id="history" aria-label="Recent chats"></nav>
+<div id="library">
+<small>Models</small>
+<a href="https://qwen.arq.fyi/"><i class="dot q"></i>Qwen3<span>1.7B</span></a>
+<a href="@GEMMA@" data-route="gemma"><i class="dot g"></i>Gemma 3<span>4B</span></a>
+<a href="@PHI@" data-route="phi"><i class="dot p"></i>Phi-4<span>Mini</span></a>
+</div>
+<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Staging replay<svg><use href="#out"/></svg></a>
+<button id="info" class="link"><svg><use href="#star"/></svg>About this chat</button>
+</aside>
+<main>
+<header>
+<button id="expand" aria-label="Open sidebar"><svg><use href="#panel"/></svg></button>
+<button id="name">@NAME@ <span>· ARQ</span></button>
+<button id="health" aria-controls="activity" aria-expanded="false"><i></i><span id="status">Connecting</span><svg><use href="#pulse"/></svg></button>
+<button id="motion" aria-label="Pause animation">Ⅱ</button>
+<button id="mini" class="new" aria-label="New chat"><svg><use href="#edit"/></svg></button>
+</header>
+<div id="thread" hidden tabindex="0" aria-label="Conversation"><div id="log"></div></div>
+<section id="stage">
+<div id="intro">
+<button id="sculpt" aria-label="Spin the @NAME@ sculpture"><canvas id="field"></canvas></button>
+<div class="eyebrow"><span></span>@MAKER@ / @NAME@<span></span></div>
+<h1>@HEAD@ <em>@ITALIC@</em></h1>
+</div>
+<div id="write">
+<div id="problem" role="alert" hidden></div>
+<form id="form">
+<textarea id="prompt" rows="1" maxlength="1800" aria-label="Message @NAME@" placeholder="Ask @SHORT@ anything…" required></textarea>
+<div class="bar">
+<button id="privacy" type="button"><svg><use href="#stack"/></svg>Off-chain</button>
+<small id="count"></small>
+<button type="submit" id="send" aria-label="Send message" disabled><svg><use href="#arrow"/></svg></button>
+</div>
+</form>
+<div id="starters"></div>
+</div>
+</section>
+<footer>Answers can be wrong. <button id="notice">Keep secrets out of chat.</button></footer>
+</main>
+<section id="activity" hidden aria-label="Session statistics">
+<div class="bar"><h2>Live activity</h2><button id="close" aria-label="Close activity">×</button></div>
+<small id="phase">Waiting for a prompt</small>
+<div id="graph"></div>
+<dl><dt>First text</dt><dd id="latency">—</dd><dt>Elapsed</dt><dd id="elapsed">—</dd><dt>Output tokens</dt><dd id="tokens">—</dd><dt>Model</dt><dd>Q4_K_M</dd></dl>
+<p>This chat runs on an ARQ server. Responses stream straight here without a blockchain transaction.</p>
+<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Signed staging runs <svg><use href="#out"/></svg></a>
+</section>
+<dialog id="about"><div class="bar"><h2>@NAME@</h2><button id="dismiss" aria-label="Close">×</button></div>
+<p>@MAKER@’s @NAME@ runs on a dedicated ARQ server using the original Q4_K_M model. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
+<p>Each message sends up to four previous exchanges from this chat, trimmed to fit. Chat history stays in this tab’s session storage and may return if your browser restores the tab. Use Clear to remove it.</p>
+<p>The server processes text in memory. This chat has no wallet, signatures or on-chain record. Keep passwords, seeds and private keys out of messages.</p>
+<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Explore recorded staging blocks <svg><use href="#out"/></svg></a></dialog>
+</body></html>

@@ -133,8 +133,8 @@ async function replay(){
     <details><summary>Inspect token IDs and state root</summary><p id="ids"></p><dl id="fields"></dl></details></section>
     <section class="band"><span class="label">Four validators · Category 5</span><h2>From signed history</h2>
     <p>This test used the original Q4_K_M weights. Four staging validators reconstructed the model, generated the same token IDs and replayed the ledger after a restart. Each block also carried three payments. The animation follows five-second slots. The recorded work time varies by block.</p>
-    <p class="note">These are fixed 120-token samples. The last sentence can end mid-thought. For new prompts, use Qwen.</p>
-    <div class="tabs"><a class="tag" href="https://qwen.arq.fyi/">Open Qwen ↗</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/qwen/dual">Measurements ↗</a></div></section>`
+    <p class="note">These are fixed 120-token samples. The last sentence can end mid-thought. Open the live chat to send your own prompt.</p>
+    <div class="tabs"><a class="tag" href="https://${view}.arq.fyi/">Chat with ${phi?"Phi":"Gemma"} ↗</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/qwen/dual">Measurements ↗</a></div></section>`
   let run=0,interval=0
   function show(i){
     step=i;const b=r.blocks[run*6+i],item=r.runs[run]
