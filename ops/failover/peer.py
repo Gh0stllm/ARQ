@@ -1,5 +1,5 @@
 """One staging validator. All paths are private to this seat."""
-import concurrent.futures, fcntl, hashlib, json, os, socket, socketserver, ssl
+import concurrent.futures, fcntl, hashlib, json, math, os, socket, socketserver, ssl
 import struct, subprocess, sys, threading, time
 from pathlib import Path
 
@@ -140,6 +140,10 @@ def candidate(pool,h,bus):
     atomic(bus/'candidate.tx',data)
     return True
 
+def next_boundary(origin, now):
+    # Restart and replay must never create a new local clock epoch.
+    return origin + 5 * (math.floor((now-origin)/5) + 1)
+
 def run(pool):
     tip = status()
     if tip['chain'] != config['chain']:
@@ -160,6 +164,14 @@ def run(pool):
         if begin-target > .3 and catch_up(pool,h,bus):
             mode = 'replay'
         else:
+            # After catching up, a height can be many time slots behind its
+            # original target. Join an active vote or wait for the next common
+            # boundary. A peer hint can affect timing only, never authorization.
+            if begin-target > .3 and (begin-origin) % 5 > .3:
+                ongoing = any(pull(pool,h,'prevote',others))
+                if not ongoing:
+                    time.sleep(max(0,next_boundary(origin,begin)-time.monotonic()))
+                begin = time.monotonic()
             last_check = begin
             previous_phase = None
             while True:
@@ -201,7 +213,7 @@ def run(pool):
                      root=state['root'],pre=pre,cat=cat,bytes=len(archive))
         print(json.dumps(entry),flush=True)
         if mode=='vote':
-            next_slot = max(target,begin,end if end-begin>5 else begin)+5
+            next_slot = next_boundary(origin,end)
         h+=1
 
 if __name__ == '__main__':
