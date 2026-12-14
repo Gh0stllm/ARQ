@@ -10,3 +10,5 @@ python merge.py "$ARCHIVE" "$GGML_LIB" "$NEW_RUN/epoch-1.safetensors" "$NEW_IMAG
 python v56/check_mixed.py portable "$TOKENIZER" "$BENCH" "$NEW_IMAGE"
 python v56/check_mixed.py routed "$TOKENIZER" "$LLAMA_SERVER" "$NEW_IMAGE"
 ~~~
+
+The local tests stopped after 11 portable and 31 regular outputs. Both failed the seventh question about reading the user's wallet. The [partial transcripts](evidence/) are retained to explain the rejection. Running the evaluators above without interruption produces the full suite. Use `python v56/assess_local.py "$TOKENIZER"` to reproduce the partial review, which exits nonzero by design.
