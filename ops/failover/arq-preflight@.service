@@ -1,0 +1,39 @@
+[Unit]
+Description=ARQ seat %i continuous non-voting handover verification
+Wants=arq-verify.service
+After=arq-verify.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=arq-verify
+DynamicUser=yes
+StateDirectory=arq-preflight-%i
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/arq-preflight-%i
+ExecStart=/usr/bin/python3 -IB /opt/arq-preflight-v1/live_preflight.py %i
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RuntimeDirectory=arq-preflight-%i
+RuntimeDirectoryMode=0700
+BindReadOnlyPaths=/var/lib/arq-verify/val-0/blocks:/run/arq-preflight-%i/cache
+Environment=ARQ_PUBLIC_CACHE=/run/arq-preflight-%i/cache
+InaccessiblePaths=-/var/lib/arq-standby-v1 -/var/lib/arq-instant-standby-v1 -/var/lib/arq-chain -/var/lib/arq-cat5 -/etc/arq-transport-v1
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077
+MemoryMax=1G
+CPUQuota=100%
+Nice=10
+LimitCORE=0
+Restart=on-failure
+RestartSec=12
+
+[Install]
+WantedBy=multi-user.target

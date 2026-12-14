@@ -249,3 +249,9 @@ The [archived mainnet exercise](contabo-ingress.json) used a signed snapshot at 
 The [signed transport exercise](contabo-signed-ingress.json) used temporary keys and a separate chain. All twelve histories agreed across 21 blocks. The three server outages each left eight active workers. Seven workers halted until recovery. Eighteen ordinary intervals averaged 5.0001 seconds, ranging from 4.6647 to 5.3556. The deliberate minority interval lasted 15.0033 seconds. This measures the five-second target with scheduling jitter.
 
 Each of three Linux hosts independently passed the read-only handover check on the 78,185 copy with all twelve seat indices and rejected nine malformed cases. No production journal was sealed. These exercises do not certify operation of the paid RPC, cross-host inference, deposit proofs or the publisher through a live handover.
+
+### Continuous mainnet replay
+
+All eight additional processes on the two new hosts started at a verified height of 78,425. They independently executed the block bodies, verified the current committee certificates and checked readiness for the successor at each height. Seats 7 and 11 restarted during the check. All eight agreed at height 78,475 with state root `026e5a6b1100829da23a4baf9d32c08fa75a6404c153fb59c474df30fe689f21`. These processes have no voting keys. Mainnet was still on the original four-seat epoch at this checkpoint.
+
+The [transport check](contabo-transport.json) covered all 132 directed connections with pinned identities. The [model check](contabo-runtime.json) compares the GPT-2 output hash and Qwen timing for two historical answers on each new host. Four parallel workers per new host each reproduced both 120-token outputs. The longest 20-token step took 3,274 ms, excluding consensus and publication. Model files and the compressed feed are mounted read-only inside the services.

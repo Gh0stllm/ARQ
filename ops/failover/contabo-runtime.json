@@ -1,0 +1,61 @@
+{
+  "gpt2_digest": "c54df664dd97341fd7959a171a08a1532fccd2b7e4a0132f9345102d4bb57f9d",
+  "qwen": [
+    [
+      {
+        "image": "tuned",
+        "workers": 4,
+        "tokens_each": 120,
+        "elapsed_ms": [
+          2958,
+          1766,
+          1868,
+          1856,
+          1861,
+          1955
+        ]
+      },
+      {
+        "image": "base",
+        "workers": 4,
+        "tokens_each": 120,
+        "elapsed_ms": [
+          3274,
+          1948,
+          1973,
+          2000,
+          1898,
+          2112
+        ]
+      }
+    ],
+    [
+      {
+        "image": "tuned",
+        "workers": 4,
+        "tokens_each": 120,
+        "elapsed_ms": [
+          2508,
+          1518,
+          1513,
+          1616,
+          1786,
+          1704
+        ]
+      },
+      {
+        "image": "base",
+        "workers": 4,
+        "tokens_each": 120,
+        "elapsed_ms": [
+          2879,
+          1537,
+          1571,
+          1699,
+          1782,
+          1762
+        ]
+      }
+    ]
+  ]
+}

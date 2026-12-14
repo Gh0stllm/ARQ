@@ -1,0 +1,37 @@
+[Unit]
+Description=Qwen validation kernel for local ARQ seat %i
+After=local-fs.target
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+User=arq-verify
+DynamicUser=yes
+RuntimeDirectory=arq-replay-kernel
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+BindReadOnlyPaths=/opt/arq-validation-v1/tuned.gguf:/run/arq-replay-kernel/image-%i
+ExecStartPre=/usr/bin/python3 -I -c "from pathlib import Path; Path('/run/arq-replay-kernel/tuned-%i').unlink(missing_ok=True)"
+ExecStart=/opt/arq-preflight-v1/kernel /run/arq-replay-kernel/image-%i serve /run/arq-replay-kernel/tuned-%i
+UMask=0077
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/var/lib/arq-standby-v1 -/var/lib/arq-instant-standby-v1 -/var/lib/arq-chain -/var/lib/arq-cat5 -/etc/arq-transport-v1
+MemoryMax=5G
+MemorySwapMax=0
+LimitCORE=0
+Nice=10
+CPUQuota=110%
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
