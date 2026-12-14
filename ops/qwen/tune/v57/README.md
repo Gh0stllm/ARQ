@@ -33,3 +33,11 @@ python v57/fresh_check.py routed "$TOKENIZER" "$LLAMA_SERVER" "$NEW_IMAGE"
 python v57/fresh_check.py portable "$TOKENIZER" "$BENCH" "$NEW_IMAGE"
 python v57/verify_fresh.py "$TOKENIZER"
 ~~~
+
+## Local results
+
+Both decoders passed all 94 [development cases](evidence/local.json). For comparison, the original v5 passed 7 of 16 regular and 14 of 16 portable questions on the subset then available. v5.7 passed 16 of 16 in each mode on that same subset. The [regular answers](evidence/routed.jsonl) include exactly the formatted input. The [portable answers](evidence/portable.jsonl) include the user token IDs and output up to the end marker.
+
+For the earlier Robinhood deposit fee question, both modes now distinguish ETH on Robinhood Chain, wGH0ST on ARQ EVM and ARQ for native transfers. A public reply to the five-second payment question declined to confirm receipt and suggested checking the wallet or explorer. It did not mention looking up the transaction hash. This passes the live-visibility question but is incomplete troubleshooting advice.
+
+These checks cover single-turn wallet and bridge topics. Regular multi-turn behavior and general knowledge were not measured by this suite. Recurring answers are expected because examples share reviewed wording.
