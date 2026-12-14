@@ -69,3 +69,24 @@ The December 14 distributed test ran on three separate Contabo instances with fo
 The timing measurement is the ninth observed local commit. Normal timing excludes the three blocked heights and the first interval following each recovery. No interval is omitted from the JSON. Three stopped voters leave nine. Four stopped voters leave eight. With four seats per machine, losing one whole machine therefore stops finalization. The test simulated a host outage by stopping the four staging processes together. It never rebooted a production server. A potential fourth independent machine with one additional full voter would leave 9 of 13 available after any single machine failure. That topology has not been deployed or tested here.
 
 A separate public mainnet check during the rehearsal verified all 108 dual-signature votes on 27 consecutive blocks from 72,718 to 72,744. The 26 proposal intervals averaged 5.00194 s and ranged from 5.00102 to 5.00702 s. Mainnet remained on its previous roster.
+
+## Eight votes on three Contabo servers
+
+The second distributed rehearsal used twelve disposable seats with four per host. We selected eight for each certificate threshold. Mainnet kept its existing four-validator configuration. The three hosts communicated directly. No computer outside those hosts voted or relayed messages. See [all 20 intervals and archive sizes](eight-vote-results.json).
+
+| Check | Result |
+| --- | --- |
+| Signed workload | 41 transfers across 21 Category 5 blocks |
+| Four stopped on host A | Eight seats certified heights 7 and 8. Intervals were 5.0272 and 5.1411 seconds. |
+| Four stopped on host B | Eight seats certified heights 11 and 12. Intervals were 5.0940 and 5.0502 seconds. |
+| Four stopped on host C | Eight seats certified heights 15 and 16. Intervals were 5.5403 and 4.6900 seconds. |
+| Five stopped across three hosts for ten seconds | Seven seats produced no precommit or block. Finalization resumed after recovery. The intervals were 12.5326 and 2.4584 seconds. |
+| Timing | The eighth completion averaged 4.9976 seconds between heights across 18 intervals, including all three single-host outages. Only the two intervals in the preceding row are excluded. |
+| Replays and recovery | All 12 histories agreed across 252 records. There were 55 replays. All 18 local archive pair recovery checks passed. |
+| Service peak memory | 159.9, 154.7 and 153.4 MiB on hosts A, B and C respectively |
+
+Each single-host test stopped four processes for 11.5 seconds. None of the servers was rebooted. Recovery from two pieces was tested separately on each host. The reported shard size is the manifest plus one of four pieces. Keeping all four pieces adds redundancy and storage overhead.
+
+This test covered a silent failure with fixed proposals. Two eight-vote certificates can overlap in just four seats, all held on one host. A host that equivocates can therefore undermine safety. The offline enumeration covers all 495 minimal signer sets. The local voting test also checked three heights where seven votes failed to finalize, followed by eight successful votes and four replays per height.
+
+During the distributed run, the public explorer returned 29 consecutive mainnet blocks at heights 73,001 through 73,029. The receipt verifier checked 116 Category 5 votes against the pinned mainnet roster. The 28 proposal intervals averaged 5.00222 seconds and ranged from 5.00001 to 5.00401 seconds. This observation covers the rehearsal window only.
