@@ -1,0 +1,8 @@
+rh_fee|Is the fee currency on Robinhood Chain GH0ST, or do I need ETH?|gas
+reverse|Is it true I need wGH0ST on RH and ETH for ARQ EVM gas?|gas
+native|On a native ARQ payment outside the EVM which asset actually pays the fee?|gas
+both|Compare gas currencies for bridging on Robinhood and sending on ARQ EVM.|gas
+eth|I've got ETH for the EVM on ARQ. Is this the right gas asset?|gas
+gh|I only hold GH0ST on Robinhood. Will that cover the network fee?|gas
+three|Which currencies pay for execution on native ARQ, Robinhood Chain and ARQ EVM respectively?|gas
+wrapped|Is wrapped GH0ST the gas currency of Robinhood Chain itself?|gas

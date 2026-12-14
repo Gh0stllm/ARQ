@@ -1,0 +1,23 @@
+{
+  "base": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+  "checkpoint": "44621cd0cbcd452ae49f2a8848b9e2f654e65f1909cb305d5ab969ad26bbfffb",
+  "model": "f8e6277cf3cd592dc7a9378413d24217174530049409c70b90a4168a00b332b4",
+  "bytes": 1107409472,
+  "training": [
+    {
+      "epoch": 1,
+      "steps": 52,
+      "train_loss": 0.005112995126547371,
+      "sha256": "44621cd0cbcd452ae49f2a8848b9e2f654e65f1909cb305d5ab969ad26bbfffb",
+      "seconds": 38.989034458005335,
+      "peak_bytes": 7248435483
+    }
+  ],
+  "examples": 378,
+  "questions": 189,
+  "rate": 4.5e-05,
+  "seed": 743,
+  "rank": 16,
+  "scale": 2,
+  "status": "staging"
+}
