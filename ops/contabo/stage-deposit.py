@@ -36,11 +36,20 @@ def stage(source, fast_fields=b""):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("proof",type=Path)
-    parser.add_argument("--fast",nargs=2,metavar=("RECEIVER","UNITS"))
+    routes=parser.add_mutually_exclusive_group()
+    routes.add_argument("--instant",nargs=3,metavar=("ESCROW","RECEIVER","UNITS"))
+    routes.add_argument("--fast",nargs=2,metavar=("RECEIVER","UNITS"))
     args=parser.parse_args()
     fields=b""
     if args.fast:
         receiver=bytes.fromhex(args.fast[0])
         if len(receiver)!=32: raise ValueError("invalid ARQ recipient")
         fields=b"\x02"+receiver+int(args.fast[1]).to_bytes(16,"little")
+    if args.instant:
+        box,receiver,units=args.instant
+        box=bytes.fromhex(box[2:] if box.startswith('0x') else box)
+        receiver=bytes.fromhex(receiver)
+        if len(box)!=20 or not any(box) or len(receiver)!=32 or not any(receiver) or not 0<int(units)<=10**10:
+            raise ValueError("invalid instant deposit")
+        fields=b"\x03"+box+receiver+int(units).to_bytes(16,"little")
     stage(args.proof,fields)
