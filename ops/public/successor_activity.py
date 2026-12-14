@@ -5,6 +5,7 @@ leaves an idle slot. Only the original service account has an activity key.
 """
 from pathlib import Path
 import json,os,time,subprocess,shutil
+import tempfile
 import fleet
 from coordination import CHAIN,digest,require
 from dispatch import enqueue,once
@@ -24,6 +25,15 @@ def queue_batch(data,tx,attachments,prepared):
         rd.mkdir(mode=0o700,exist_ok=True)
         once(rd/'candidate.tx',body)
         once(rd/'qwen.json',json.dumps(attachments).encode())
+    if prepared is None:
+        require(not body.startswith(b'ARQ_QWEN_STEP_2'))
+        with tempfile.NamedTemporaryFile(dir=state) as candidate:
+            candidate.write(body)
+            candidate.flush()
+            prepared=fleet.fields(fleet.run("arq-local-validator","preview-batch",
+                                            fleet.db(0),candidate.name))
+    elif not (body.startswith(b'ARQ_QWEN_STEP_2') and body[55:87].hex()==parent['root']):
+        raise ValueError('stale execution preview')
     receipt=dict(prepared,chain=parent['chain'])
     enqueue(state/'bodies',parent,h,body,receipt,fleet.check_bridge)
     until=time.monotonic()+12
