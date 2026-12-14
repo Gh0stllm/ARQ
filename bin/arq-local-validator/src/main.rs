@@ -506,6 +506,27 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    // Validate every kind of candidate through the normal execution path.
+    // The peer cannot supply a receipt or replace the local parent or proof directory.
+    if let [cmd, root, db, local, next, parent, file] = args.as_slice()
+        && cmd == "check-candidate"
+    {
+        let seat = local.parse::<usize>()?;
+        ensure!(seat < 12, "unknown validator");
+        #[cfg(feature="qwen-execution-trial")]
+        arq_state::ai::set_seat(seat % 4)?;
+        let mut ledger = Store::read_snapshot(Path::new(db))?;
+        let h: u64 = next.parse()?;
+        ensure!(ledger.height().checked_add(1) == Some(h) && hex::encode(ledger.root()) == *parent &&
+                category5::required(ledger.chain(), ledger.height()), "stale candidate scope");
+        let bytes = candidate_file(Path::new(file))?;
+        let witness = check_deposit(Path::new(root), &bytes)?;
+        let r = apply_body(&mut ledger, &bytes, witness.as_ref())?;
+        ensure!(r.success && r.height == h && ledger.height() == h && r.root == ledger.root()
+                && r.tx_id == hash(&[&bytes]), "candidate failed execution");
+        println!("height={h} parent={parent} tx={} root={} gas={}", hex::encode(r.tx_id), hex::encode(r.root), r.gas);
+        return Ok(());
+    }
     if let [cmd, db] = args.as_slice() && cmd == "reserve-totals" {
         let state = Store::read_snapshot(Path::new(db))?;
         ensure!(hex::encode(state.chain()) == arq_local_validator::handoff::CHAIN, "wrong network");

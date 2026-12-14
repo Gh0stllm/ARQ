@@ -1,4 +1,5 @@
 // Isolated test with disposable validator and bridge keys and a mock token.
+import {packBinding} from './boundary.mjs'
 import {ethers as e} from 'ethers'
 import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
@@ -94,7 +95,12 @@ test('instant withdrawal with local Category 5 checks and one EVM release',async
     const eightSeats=ops.slice(0,8).sort((x,y)=>BigInt(x.address)<BigInt(y.address)?-1:1)
     const approvals=await Promise.all(eightSeats.map(k=>k.signTypedData(binding.domain,binding.types,binding.value)))
     const fields=['0x'+pin.committee,'0x'+pin.roster,pin.first,'0x'+pin.parent]
-    const bindArgs=[...fields,e.concat(approvals)]
+    const packed=packBinding(binding,seats,[...approvals].reverse())
+    assert.equal(packed,e.concat(approvals))
+    assert.throws(()=>packBinding(binding,seats,approvals.slice(1)))
+    assert.throws(()=>packBinding(binding,seats,[approvals[1],...approvals.slice(1)]))
+    assert.throws(()=>packBinding({...binding,value:{...binding.value,parent:e.id('fork')}},seats,approvals))
+    const bindArgs=[...fields,packed]
     await assert.rejects(disabled.connect(one).bind.staticCall(...bindArgs))
     await assert.rejects(disabled.bind.staticCall(...fields,e.concat(approvals.slice(1))))
     await assert.rejects(disabled.bind.staticCall(e.id('changed'),...bindArgs.slice(1)))
