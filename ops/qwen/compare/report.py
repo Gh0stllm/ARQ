@@ -1,10 +1,21 @@
 """Reduce four isolated run logs. Do not include generated URLs in public results."""
-import json,sys,statistics
+import json,sys,statistics,re
+from decimal import Decimal
 from pathlib import Path
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'four'))
 from score import answers
 models=json.loads((here/'models.json').read_text())
+
+def leading(key,text):
+    # Also count leading yes/no, old/new and numerically equivalent forms.
+    # Exact symbol spelling matters. Never accept a substring of a URL.
+    if key in ('authority','logic','quorum','seed'):
+        return re.match(r'^(yes|no|old|new)\b',text.lower()) is not None and text.lower().startswith(answers[key])
+    if key in ('clock','cash','overlap','fee'):
+        m=re.fullmatch(r'[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?',text)
+        return bool(m) and Decimal(text.replace(',',''))==Decimal(answers[key])
+    return text.rstrip('/')==answers[key] if key=='wallet' else text==answers[key]
 
 def digest(path,idx):
     if not __debug__:raise ValueError('use assertions')
@@ -40,13 +51,14 @@ def digest(path,idx):
     assert result['root']==events[-1]['root'] and result['height']==n+7 and result['tokens']==40
     assert result['model']==start['model'] and result['chain']==start['chain']
     assert data[-1]['event']=='done' and data[-1]['name']==model['name']
-    grades={}
+    grades,leading_hits={},{}
     for item in group('local'):
         key=item['case']
         assert key in answers and key not in grades
         text=item['answer'].strip().partition('\n')[0].strip().removesuffix('.')
         if key in ('authority','logic','quorum','seed'):text=text.lower()
         grades[key]=text==answers[key]
+        leading_hits[key]=leading(key,text)
     assert grades.keys()==answers.keys()
     worst=max(s['seconds'] for s in upload+events)
     first=group('prompt')[0]
@@ -59,8 +71,27 @@ def digest(path,idx):
                 slot_s={s['phase']:s['seconds'] for s in events},
                 restore_s=[s['seconds'] for s in group('reconstructed')],
                 audit_s=[s['seconds'] for s in group('audit')],rejections=6,
-                all_commit_work_under_5s=worst<5,local_first_lines=grades,local_hits=sum(grades.values()))
+                all_commit_work_under_5s=worst<5,local_first_lines=grades,local_hits=sum(grades.values()),
+                leading_answers=leading_hits,leading_hits=sum(leading_hits.values()),
+                slot_ids=[s["tx"] for s in events],prompt_ids=first["ids"],output_ids=events[0]["tokens"]+events[2]["tokens"])
+def follow(base,i,r):
+    data=[json.loads(l) for l in (base/f'short{i}.jsonl').read_text().splitlines()]
+    assert [row['event'] for row in data]==['reconstructed','prompt','slot','slot','audit','short']
+    image,question,a,b,audit,last=data
+    assert image['model']==last['model']==r['sha256']
+    assert last['chain']==r['chain'] and question['parent']==r['final_root']
+    assert a['phase']=='open' and b['phase']=='resume' and b['cursor']==4
+    assert a['height']==r['final_height']+1 and b['height']==a['height']+1
+    assert all(x['payments']==3 and x['votes']==4 and len(x['tokens'])==x['count']==4 for x in [a,b])
+    assert audit['roots']==[last['root']]*4 and last['root']==b['root']
+    assert last['height']==audit['height']==b['height'] and last['tokens']==8
+    peak,=[int(l) for l in (base/f'short{i}.err').read_text().splitlines() if l.isdigit()]
+    r.update(first_trial_cgroup_peak_bytes=peak,
+             short_trial=dict(slot_s=[a['seconds'],b['seconds']],question=question['question'],
+                              request=last['request'],tokens=8,answer=last['answer'],root=b['root'],
+                              height=b['height'],payments=6,work_under_5s=max(a['seconds'],b['seconds'])<5))
 if __name__=='__main__':
     records=[digest(Path(sys.argv[1])/f'test{i}.jsonl',i) for i in range(4)]
     assert len({r['chain'] for r in records})==4 and len({r['roster'] for r in records})==4
+    for i,r in enumerate(records):follow(Path(sys.argv[1]),i,r)
     print(json.dumps(records,indent=2))
