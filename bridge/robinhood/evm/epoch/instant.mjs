@@ -69,3 +69,18 @@ export function aggregate(request,seats,signatures){
   const claim=coder.encode(fields,fields.map(s=>value[s.split(' ')[1]]))
   return e.concat([claim,...sorted.slice(0,8).map(k=>approvals.get(k))])
 }
+
+export function rosterCommitment(pin){
+  return e.keccak256(coder.encode(['bytes32','bytes32','bytes32'],['0x'+chain,'0x'+pin.committee,'0x'+pin.roster]))
+}
+
+// Construct only after independently validating the signed handover. This
+// helper cannot decide the canonical activation height or sign on behalf of a seat.
+export function handover(pin,box,verifier){
+  assert(Number.isSafeInteger(pin.first)&&pin.first>4&&/^[a-f0-9]{64}$/.test(pin.parent)&&!/^0+$/.test(pin.parent))
+  const domain={name:'GH0ST instant',version:'1',chainId:4663,verifyingContract:e.getAddress(verifier)}
+  const types={Handover:['address box','bytes32 roster','uint64 first','bytes32 parent','bytes32 epoch']
+    .map(s=>{const [type,name]=s.split(' ');return {type,name}})}
+  return {domain,types,value:{box:e.getAddress(box),roster:rosterCommitment(pin),first:pin.first,
+    parent:'0x'+pin.parent,epoch:epochId(pin)}}
+}
