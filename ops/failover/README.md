@@ -48,3 +48,23 @@ Send only seat0 to host 0, seat1 to host 1 and so on. Each directory contains it
 ## Limits before promotion
 
 The single-machine harness simulates link cuts at the application layer. It shares a kernel, user and disk. The split mode prepares individual seat directories for a later physical test. Its clocks and peer latencies must be measured there. The fixture uses a pinned workload in round zero and does not accept arbitrary wallet traffic. Production requires a reviewed proposal and view-change protocol for different mempools, private per-host key generation, safe key migration without duplicate signers, independent storage recovery, and testing with the RPC, AI and bridge services. Never run the staging fixture with a production roster.
+
+## Lossless archive rehearsal
+
+The optional [offline packer](cold.py) runs outside block production on copies of finalized V2 certificates. It preserves every byte, including all signatures. Each segment has a separately trusted SHA3-512 manifest digest. It uses Zstandard when smaller and a systematic (4,2) Reed–Solomon code. The four equally sized pieces are A, B, A+B and A+2B over GF(256) with reduction polynomial 0x11d. Any two distinct intact pieces reconstruct the segment. The manifest must be retained separately.
+
+Use Python 3.10 or newer with the zstd executable. Run from this directory with a directory of contiguous height.commit files. Output directories must be new.
+
+```sh
+python3 -B -m unittest test_cold test_peer
+python3 -B bench_cold.py /path/to/copies 70998 76
+python3 -B cold.py pack 70998 16 /path/to/copies sample
+```
+
+Save the printed digest in a trusted catalog independent of the archive. Supply that digest, the manifest and any two good pieces to recover into a new directory.
+
+```sh
+python3 -B cold.py restore "$trusted_digest" sample restored
+```
+
+For a real deployment the recent recovery window should stay local in full. Use one verified canonical certificate stream for all four pieces. Different valid quorum subsets may have different bytes. Mixing separately packed histories will fail validation. The manifest digest needs independent authentication and the recovered blocks still require the usual consensus checks. Distribution, catalog replication, read routing, repair and pruning are outside this experiment. Never delete a source archive on the strength of this output alone. The tool has no deletion or production write path.
