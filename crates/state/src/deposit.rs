@@ -12,6 +12,21 @@ pub const RECEIVER: &str = "609f60300bda14baf0c96fff51d7d5e6489a6ca86b8743ed9fd5
 const DESTINATION: &str = "8d6b11cfdf079e27c17e05cb7ea81235887691c6";
 
 pub const FAST_ESCROW:[u8;20] = [0xda,0x36,0x9b,0x5a,0x21,0x09,0x44,0x1e,0x9d,0x74,0xd9,0xe9,0x09,0xc6,0x5d,0x0a,0x66,0x1e,0xe6,0x09];
+// Set only in a release that has verified the deployed escrow and handover.
+// No proposal, RPC data or environment variable can select a contract.
+#[cfg(not(test))]
+pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = None;
+#[cfg(test)]
+pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = Some(([0x77;20], 8));
+pub(super) const INSTANT_TAG: &[u8] = b"ARQ_INSTANT_ESCROW_V1";
+pub(super) const SINGLE: u128 = 1_000_000_000;
+pub(super) const CAPACITY: u128 = 10 * SINGLE;
+
+pub(super) fn instant_allowed(chain: Id, height: u64, escrow: [u8;20]) -> bool {
+    INSTANT_ROUTE.is_some_and(|(address, first)| address == escrow && first > 4 && height >= first
+        && address != [0;20] && address != FAST_ESCROW && hex::encode(chain) == MAINNET)
+}
+
 pub struct VerifiedDeposit {
     fast: Option<(Id,u128)>,
     id: Id,
@@ -28,7 +43,14 @@ fn fixed<const N: usize>(s: &str) -> Result<[u8; N]> {
 impl VerifiedDeposit {
     pub fn verify(body: &[u8], proofs: &Path) -> Result<Self> {
         let suffix=body.strip_prefix(TAG).context("invalid deposit tag")?;
-        let (digest,fast,escrow)=if suffix.len()==81 && suffix[0]==2 {
+        let (digest,fast,escrow)=if suffix.len()==101 && suffix[0]==3 {
+            let (allowed, _) = INSTANT_ROUTE.context("instant route disabled")?;
+            ensure!(suffix[1..21] == allowed && allowed != FAST_ESCROW && allowed != [0;20], "wrong instant escrow");
+            let receiver: Id = suffix[21..53].try_into()?;
+            let units = u128::from_le_bytes(suffix[53..69].try_into()?);
+            ensure!(units > 0 && units <= CAPACITY && receiver != [0;32], "invalid instant deposit");
+            (&suffix[69..], Some((receiver,units)), allowed)
+        } else if suffix.len()==81 && suffix[0]==2 {
             let receiver:Id=suffix[1..33].try_into()?;
             let units=u128::from_le_bytes(suffix[33..49].try_into()?);
             (&suffix[49..], Some((receiver,units)), FAST_ESCROW)
@@ -49,6 +71,7 @@ impl VerifiedDeposit {
             .arg(proofs.join(format!("{digest}.json")))
             .arg(digest)
             .arg(format!("0x{}", hex::encode(escrow)))
+            .args((suffix.len()==101).then_some("--instant"))
             .output()
             .context("could not run offline finality verifier")?;
         ensure!(
@@ -78,6 +101,19 @@ impl Ledger {
             "requires ARQ mainnet Category 5"
         );
         if let Some((receiver,units))=proof.fast {
+            if proof.escrow != FAST_ESCROW {
+                let next = self.height.checked_add(1).context("height overflow")?;
+                ensure!(instant_allowed(self.chain, next, proof.escrow) && self.fast.is_some()
+                    && self.wrapped.as_ref().is_some_and(|w| w.escrow()!=proof.escrow), "invalid instant epoch");
+                ensure!(self.accounts.get(&receiver).is_none_or(|a|a.contract.is_none())
+                    && !receiver.starts_with(b"ARQ-EVM-0001"), "requires native recipient");
+                let mut route = self.instant.clone().unwrap_or_else(|| wrapped::FastReserve::for_escrow(proof.escrow));
+                route.credit(proof.id,receiver,units)?;
+                ensure!(route.asset.supply <= CAPACITY,"instant capacity");
+                self.instant = Some(route);
+                self.height = next;
+                return Ok(Receipt{height:next,tx_id:proof.body_hash,gas:0,success:true,root:self.root(),output:vec![],events:vec![],deployed:None});
+            }
             ensure!(self.wrapped.is_some() && proof.escrow==FAST_ESCROW,"requires historical pilot");
             ensure!(self.accounts.get(&receiver).is_none_or(|a|a.contract.is_none()),"contract receiver");
             let next=self.height.checked_add(1).context("height overflow")?;
@@ -109,6 +145,9 @@ impl Ledger {
             events: vec![],
             deployed: None,
         })
+    }
+    pub fn instant_balance(&self, address: &Id) -> u128 {
+        self.instant.as_ref().map_or(0, |route| route.asset.balance(address))
     }
     pub fn wrapped_escrow(&self) -> Option<[u8; 20]> {
         self.fast.as_ref().map(|f|f.asset.escrow()).or_else(||self.wrapped.as_ref().map(|w|w.escrow()))
@@ -174,6 +213,71 @@ mod tests {
         }
         assert!(roots.windows(2).all(|r| r[0] == r[1]));
         fs::remove_dir_all(&base)?;
+        Ok(())
+    }
+
+    #[test]
+    fn instant_route_preserves_legacy_backing_on_restart() -> Result<()> {
+        use arq_crypto::Keys;
+        use arq_types::Transaction;
+        let key = Keys::generate(Scheme::Ml)?;
+        let sender = key.policy().address();
+        let (escrow, start) = INSTANT_ROUTE.unwrap();
+        let mut genesis = Ledger::genesis([9;32], &[(sender, 100_000), (fixed(RECEIVER)?,42)])?;
+        genesis.chain = fixed(MAINNET)?;
+        let base = std::env::temp_dir().join(format!("arq-instant-restart-{}",std::process::id()));
+        fs::create_dir(&base)?;
+        let db = disk::Store::open(&base)?;
+        db.init(&genesis)?;
+        for _ in 0..4 { db.commit_empty(&db.load()?.empty_body()?)?; }
+        let credit = |escrow, id, fast| VerifiedDeposit{fast,id:[id;32],body_hash:[id;32],escrow};
+        db.commit_deposit(&credit([3;20],1,None))?;
+        db.commit_deposit(&credit(FAST_ESCROW,2,Some((sender,11_000_000_000))))?;
+        let next = credit(escrow,3,Some((sender,SINGLE+5_981)));
+        assert!(db.commit_deposit(&next).is_err());
+        db.commit_empty(&db.load()?.empty_body()?)?;
+        let before = db.load()?.root();
+        for invalid in [
+            credit([0x78;20],4,next.fast),
+            credit(escrow,5,Some((sender,CAPACITY+1))),
+            credit(escrow,6,Some(([0;32],1))),
+        ] {
+            assert!(db.commit_deposit(&invalid).is_err());
+            assert_eq!(db.load()?.root(),before);
+        }
+        let receipt=db.commit_deposit(&next)?;
+        assert_eq!(receipt.height,start);
+        drop(db);
+        let db=disk::Store::open(&base)?;
+        assert_eq!(db.load()?.root(),receipt.root);
+        assert_eq!(db.load()?.instant_balance(&sender),SINGLE+5981);
+        assert!(db.commit_deposit(&next).is_err());
+        let sign=|nonce,action|->Result<Envelope>{
+            let tx=Transaction{chain:genesis.chain,sender,nonce,policy_version:0,expiry:100,
+                gas_limit:70_000,max_fee_per_gas:1,action};
+            let auth=key.sign(&tx.signing_input()?,TX_DOMAIN)?;
+            Ok(Envelope{tx,auth})
+        };
+        db.submit(&sign(0,Action::Register(key.policy()))?)?;
+        let burn=|recipient,units|sign(1,Action::WrappedBurn{escrow,recipient,units});
+        let before=db.load()?.root();
+        assert!(db.submit(&burn(escrow,1)?).is_err());
+        assert!(db.submit(&burn([8;20],SINGLE+1)?).is_err());
+        assert_eq!(db.load()?.root(),before);
+        let tx=burn([8;20],SINGLE)?;
+        let paid=db.submit(&tx)?;
+        assert_eq!(paid.gas,5981);
+        drop(db);
+        let db=disk::Store::open(&base)?;
+        assert!(db.submit(&tx).is_err());
+        assert!(db.commit_deposit(&next).is_err());
+        let end=db.load()?;
+        assert_eq!(paid.root,end.root());
+        assert_eq!(end.wrapped_balance(&sender),11_000_000_000);
+        assert_eq!(end.instant_balance(&sender),0);
+        assert_eq!(end.instant.unwrap().asset.supply,5981);
+        drop(db);
+        fs::remove_dir_all(base)?;
         Ok(())
     }
 }
