@@ -279,3 +279,34 @@ To exercise the unsigned path, supply a copied snapshot directory with `anchor.j
 ```sh
 python3 -B ops/failover/check_recovery.py target/release/arq-local-validator "$OBSERVER_COPY" "$BODY"
 ```
+
+### Integrated handover rehearsal
+
+The resident Rust worker verifies the signed transition and validates every successor archive from the checkpoint on each start. It takes the same exclusive seat journal lock as the old process. Its local control pipe supports stepping the current proposal and replaying an incoming certificate. It cannot choose a roster or change its own activation height. Each archived decision is checked against both the signatures and a fresh execution before committing to the local database. A partial write after archive publication can be recovered from that archive.
+
+Build a new isolated chain with a fresh private directory. Do not use the trial binaries or keys on a live ledger.
+
+```sh
+python3 -B ops/failover/build_fleet.py "$TRIAL" 12 --threshold 8 --fresh --instant
+python3 -B ops/failover/build_joint.py "$TRIAL/ledger"
+python3 -B ops/failover/fleet_pack.py "$TRIAL/ledger" "$PEERS" "$PRIVATE_OUTPUT"
+```
+
+Run the three bundles as described above, then check all local audits and the independent cross-host checks.
+
+```sh
+python3 -B ops/failover/check_fleet.py --threshold 8 --joint --selection host0.log host1.log host2.log
+node bridge/robinhood/evm/epoch/replay-fleet.mjs "$TRIAL/ledger" host0.log host1.log host2.log
+```
+
+The trial creates a synthetic old committee checkpoint after three registrations, repins only an isolated build and starts successor voting at height four. Its local fixture prepares all endorsements before distributing the sealed decision files. It tests process-group loss, candidate recovery, journal replay, transfers, burns and lossless archive recovery. There is no production RPC ingress in this harness. The fixtures do not implement production provisioning, large AI witness transport, live guardian signing or live settlement.
+
+### Standby journals
+
+Use the public export directory from the standby roster audit. The read-only validator subcommand `check-standby GROUP EXPORTS` validates the host's public vote, peer and strong keys, checks the roster pins and reports whether signing history exists. The one-time `initialize-standby` subcommand accepts the same paths and creates journals only for never-used groups starting at 4 or 8. It creates a marker first. A partial setup requires operator inspection. Never use initialization to recover a lost journal.
+
+The test `python3 -B ops/failover/check_standby_init.py target/release/arq-local-validator "$EXPORTS"` runs entirely in temporary directories and needs only public keys.
+
+### Late deposits at the original escrow
+
+`node ops/failover/late-deposits.mjs HEIGHT BLOCK_HASH NONCE` starts after the last independently reconciled Robinhood block and its deposit counter. It verifies the chain and both block hashes, checks event order and scaling against the current counter and canonical receipts, and preserves the full recipient including any EVM alias. The RPC can prune historical state, so the original counter must come from a trusted reconciliation. Save reports outside public source and keep the last known checkpoint if a scan fails. A completed scan exits 2 for new deposits. Investigate those deposits before continuing. This read-only check cannot stop, refund, approve or credit a deposit.
