@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Qwen3.5-4B",
+    "file": "Qwen3.5-4B-Q4_K_M.gguf",
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "size": 2740937888,
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523"
+  },
+  {
+    "name": "Qwen3.5-9B",
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "size": 5680522464,
+    "revision": "3885219b6810b007914f3a7950a8d1b469d598a5"
+  },
+  {
+    "name": "gemma-3-4b-it",
+    "file": "gemma-3-4b-it-Q4_K_M.gguf",
+    "sha256": "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19",
+    "size": 2489894016,
+    "revision": "5a3566e716d80f709ed7b79817eaf7733d2a1fce"
+  },
+  {
+    "name": "Phi-4-mini-instruct",
+    "file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+    "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+    "size": 2491874272,
+    "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80"
+  }
+]
