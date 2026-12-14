@@ -19,6 +19,7 @@ def check(paths, threshold=9):
     roots=set()
     outages={}
     minority=[]
+    inspections=[]
     sizes=[]
     epochs=set()
     anchors=set()
@@ -69,6 +70,8 @@ def check(paths, threshold=9):
                 outages[int(h)+1]=(float(t),float(u))
             if line.startswith('minority gap '):
                 minority.append(tuple(map(float,line.split()[2:])))
+            if line.startswith('minority checked '):
+                inspections.append(tuple(map(float,line.split()[2:])))
             if line.startswith('compression '):
                 assert line.endswith('six pairs ok')
                 sizes.append(tuple(map(int,line.split()[1:3])))
@@ -120,6 +123,10 @@ def check(paths, threshold=9):
         cut=max(t for t,_ in minority)
         restore=min(u for _,u in minority)
         assert restore-cut>=8 and times[18]<cut+.3
+        if payments or inspections:
+            assert len(inspections)==3
+            assert sorted(t for t,_ in inspections)==sorted(t for t,_ in minority)
+            assert all(cut<checked<restore-.3 for _,checked in inspections)
         assert min(rows[i,19][0] for i in range(12))>=restore-.3
         blocked={19}
     for i in range(12):
