@@ -52,3 +52,23 @@ class TestRace(TestCase):
         r=Round('a',[1]*180,20,True)
         self.assertEqual(r.wire,bytes([84])+hashlib.sha256(r.frame).digest())
         self.assertRaises(ValueError,Round,'a',[1]*81,20,False)
+
+    def test_remote_rebuilds_committed_prefix(self):
+        from execution import warm_open,warm_successor
+        from unittest.mock import patch
+        import io
+        import sys
+        r=Round('a',[1,2,3,4],20,True)
+        output=struct.pack('<20I',*range(20))
+        state='active=true updated=11 prompt=1,2 tokens=3,4 limit=120'
+        with patch.dict(sys.modules,{'warm_successor':warm_successor}), \
+             patch.object(warm_open.subprocess,'check_output',return_value=state) as view, \
+             patch.object(warm_open.socket,'socket') as sock:
+            worker=sock.return_value.__enter__.return_value
+            worker.makefile.return_value=io.BytesIO(output)
+            self.assertEqual(warm_open.local(8,r.wire),hashlib.sha256(r.frame+output).digest())
+            worker.sendall.assert_called_once_with(r.frame)
+            for bad in [state.replace('3,4','4,3'),state.replace('true','false'),state.replace('11','0')]:
+                view.return_value=bad
+                with self.assertRaises(ValueError):warm_open.local(8,r.wire)
+            worker.sendall.assert_called_once()

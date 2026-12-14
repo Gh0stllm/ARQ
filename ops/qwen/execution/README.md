@@ -65,3 +65,19 @@ The Unix socket accepts fixed public requests. The web user cannot read the hot 
 The first sponsored question was “List the first five prime numbers.” The reported answer began “The first five prime numbers are” followed by **2, 3, 5, 7, 11**. The first end marker followed 40 output IDs. All 120 generated IDs matched the independent ARM64 reference. The opening fee was 0.01482 ARQ. Six consecutive blocks, 62,214 through 62,219, carried 10 payment records and 120 generated IDs. Mean proposal interval was 5.00151 seconds across these six blocks, including the interval into the opening block. The polling client observed completion after 38.63 seconds.
 
 The [106-block observation](mainnet-timing.jsonl) includes the model upload and sponsor setup. All 106 blocks had four votes. Intervals ranged from 4.98501 to 5.41301 seconds. Run `python3 ops/qwen/execution/check_evidence.py` to compare the [saved block records](mainnet-run.json) against the observed roots and [reference run](../safety/evidence/portable-long-arm.jsonl). This consistency check uses saved records. It does not revalidate signatures or rerun inference. See the [staging checks](../safety/) for cross-platform tests and failure handling.
+
+## Twelve-seat replay measurements
+
+The [original public run](https://explorer.arq.fyi/qwen/runs.html#8127be7688a70c9ec3ed9ab9f0f0d3d7cef2123876ef536aae179977451e7cc8) spans blocks 79,801, 79,842, 79,847, 79,849, 79,852 and 79,854. The opening interval was 7.743 seconds. The timing guard paused chat. After recovery, the remaining steps were certified. The six certificates and the single 0.0145 ARQ charge belong to that original run.
+
+Each production host replayed the six prefixes read-only at five-second spacing after the scheduling update. Each cell is the elapsed time in seconds for all four workers on the host. The opening was cached. All 72 outputs matched the certified 20-token segment for their cursor.
+
+| Seats | 0 cached | 20 | 40 | 60 | 80 | 100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0–3 | 0.005 | 1.788 | 1.972 | 1.783 | 1.835 | 1.995 |
+| 4–7 | 0.005 | 1.695 | 1.773 | 1.892 | 1.917 | 2.005 |
+| 8–11 | 0.006 | 1.789 | 1.886 | 1.904 | 2.153 | 1.975 |
+
+In a separate opening test over the internal readiness route, the 15-token original prefix produced the first report in 2.587 seconds after a different prefix. It reached the eight-worker check with a local proposer in 2.771 seconds and all twelve in 2.807 seconds. A synthetic 80-token prefix took 7.422 seconds for the first report from seat 8 and 8.145 seconds for all twelve. The scheduler defers slow work across block boundaries. These checks did not submit a new question or test concurrent paid execution.
+
+The independently checked window from block 79,975 to 80,008 contained 34 Category 5 certificates. All twelve seats appeared across the window. Proposal intervals averaged 5.00001 seconds and ranged from 4.986 to 5.013 seconds.
