@@ -212,3 +212,11 @@ The first build exercised the extra durable selection lock. The second also used
 Each burn collected eight remote test signatures during a different four-seat outage. A subsequent local EVM replay with a mock token and simulated clock verified all six releases, exact recipients, amounts, retry safety and duplicate rejection. No Robinhood mainnet release was attempted.
 
 A separate read-only test at mainnet block 77,389 reproduced the certified result from a copied 77,388 snapshot with each of 12 seat indices. These were local executions of one historical batch. During the second trial both nonvoting observers matched 49 mainnet blocks from 77,457 through 77,505. The 48 mainnet intervals averaged 5.0018 seconds.
+
+## Unsigned proposal recovery at height 77,389
+
+Each of the three Contabo servers separately ran the unmodified Linux release validator with qwen-execution-v2 on a private copy of the same certified parent at 77,388. Each process simulated twelve proposal journals with networking disabled. Each of three simulated proposer group losses forced the replacement leader to recover the original 10,453-byte payment batch instead of a valid idle alternative. The tests covered all 495 eight-seat subsets for each of the three cases per server. Snapshot hashes were unchanged. Wrong parent, sender mismatch, duplicate seat, stale promise, inconsistent stored body, damaged payload, and seven-seat acceptance were rejected.
+
+The last runs took 0.600, 1.009 and 0.565 seconds for the entire local suite on the three hosts respectively. These times exclude networking, consensus and finality. No signature or payment was requested. The earlier distributed runs above used a separate proposal driver. An integrated rollout remains pending.
+
+Both read-only observers matched all 50 explorer roots at heights 77,610 through 77,659. The average proposal interval was 5.0018 seconds. These were four-seat mainnet blocks.

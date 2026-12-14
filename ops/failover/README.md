@@ -267,3 +267,15 @@ For the new Robinhood route, `bridge/robinhood/evm/epoch/boundary.mjs` decodes t
 Every local seat must seal its own signing journal, including seats whose endorsements are absent from the published bundle. After verifying the bundle, use `Successor::signer` on that same directory. It checks the local vote policy, first height and seat-specific handoff digest, holds the same exclusive lock and preserves the retirement record across new votes. The ordinary opener must continue to reject it. Replay missed blocks from a trusted checkpoint before voting. The signing directory and execution lock must travel together during recovery.
 
 The ignored `joint_signers` test uses twelve temporary keys. It retires the first four after a precommit, enrolls eight new seats, and reopens each signing directory between selection, prevote and precommit. It exercises bad commitments, incorrect local keys, concurrent use, early execution, insufficient votes, retry and attempted rollback. It does not retire a live signer.
+
+### Durable proposal recovery on a certified parent
+
+`coordination.py` holds one SQLite record per seat and height. It stores the highest promise, accepted bytes and leader offer before returning a report. The digest includes the network, successor committee, height and parent in the report scope. A new proposer must use the highest accepted value in eight matching promises, even when idle execution would also succeed. The unmodified validator rechecks each proposed body on a local snapshot. The caller must supply a trusted parent, synchronize ledger advancement, and authenticate each report's sender directly. An unsigned report forwarded by a proposer is insufficient.
+
+Create a journal only on first entry to a height. A missing journal during restart requires recovery. Keep records until the height has a verified commit and all local consumers have advanced. Never use a proposal report as a signature or a finality certificate. This crash recovery component and the signed selection primitive still require a combined live driver. A peer that violates the protocol can prevent progress.
+
+To exercise the unsigned path, supply a copied snapshot directory with `anchor.json` from `anchor.mjs`, and the exact raw body extracted from its verified successor archive. Use a block with a successful nonempty payment batch. The test never calls the signing CLI.
+
+```sh
+python3 -B ops/failover/check_recovery.py target/release/arq-local-validator "$OBSERVER_COPY" "$BODY"
+```
