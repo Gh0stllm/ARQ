@@ -81,7 +81,31 @@ def build(fixture,checkpoint,out):
         ('ledger.height() == 0 && tip.chain() == ledger.chain()',
          f'ledger.height() == {anchor} && ledger.root()=={list(bytes.fromhex(report["roots"][0]))} && tip.chain() == ledger.chain()'),
         ('for h in 1..=tip.height() {',f'for h in {anchor+1}..=tip.height() {{')])
+    # Compile only the isolated copy with this trial's two public roster pins.
+    # The scope guard in checkpoint.mjs excludes the four production signers.
+    chain=bytes.fromhex(CHAIN)
+    legacy=[(work/'public'/f'vote-{i}').read_bytes() for i in range(12)]
+    category=[(work/f'cat{i}'/'key.pub').read_bytes() for i in range(12)]
+    def pins(n):
+        old=b''.join(k+bytes([1])+bytes(7) for k in legacy[:n])
+        return (hashlib.sha3_256(b'ARQ_COMMITTEE_V1'+old).hexdigest(),
+                hashlib.sha3_256(b'ARQ_CAT5_ROSTER_V1'+chain+b''.join(category[:n])).hexdigest())
+    previous,current=pins(4),pins(12)
+    assert current==(committee,report['shadow']['roster'])
+    # Existing checkpoint verifier excludes production seats. Also forbid
+    # any trial public key reused among the 12 generated seats.
+    assert len(set(legacy))==len(set(category))==12
+    path=src/'handoff.rs'
+    import re
+    hashes=re.findall(r'"([0-9a-f]{64})"',path.read_text().split('const ENTRY')[0])
+    assert len(hashes)==5 and hashes[0]==CHAIN and not set(hashes)&set(previous+current)
+    edit(path,list(zip(hashes[1:],previous+current)))
+    (src/'bin').mkdir(exist_ok=True)
+    shutil.copyfile(HERE/'fixture_transition.rs',src/'bin/fixture-transition.rs')
     compile_shadow(out)
+    subprocess.run([out/'target/release/fixture-transition'],cwd=out,check=True)
+    subprocess.run([out/'target/release/arq-local-validator','verify-handoff',
+                    work/'genesis',work/'genesis/transition.bin'],check=True)
 
 def compile_shadow(out):
     work=out/'net'

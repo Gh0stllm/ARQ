@@ -263,6 +263,21 @@ pub fn trial_verify(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) ->
     verify_inner(statement, seat, key, vote)
 }
 
+/// Signature primitive for a twelve-seat roster authenticated by the joint
+/// handover verifier. The caller selects the key from that verified roster.
+pub fn verify_successor_vote(
+    statement: &Statement,
+    seat: u8,
+    key: &[u8],
+    vote: &[u8],
+) -> Result<()> {
+    ensure!(
+        statement.chain == MAINNET_CHAIN && statement.height > 4 && seat < 12,
+        "bad successor coordinates"
+    );
+    verify_inner(statement, seat, key, vote)
+}
+
 fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Result<()> {
     let expected_pk_len = ML_DSA_87_PK_LEN + SLH_DSA_PK_LEN;
     ensure!(

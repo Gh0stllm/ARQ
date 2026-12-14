@@ -477,8 +477,38 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
     );
     Ok(())
 }
+// Verify the parent, both handover quorums and every successor against a
+// private in-memory copy. No signer or writable store is opened.
+fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:usize) -> Result<()> {
+    ensure!(seat<12, "bad replay seat");
+    #[cfg(feature="qwen-execution-trial")]
+    arq_state::ai::set_seat(seat)?;
+    let mut ledger=Store::read_snapshot(&root.join("genesis"))?;
+    let start=ledger.height();
+    ensure!(last>start && last<=9_007_199_254_740_991,"invalid final height");
+    let mut epoch=arq_local_validator::handoff::verified_successor(bundle,ledger.chain(),start,ledger.root())?;
+    for h in start+1..=last {
+        let f=File::open(blocks.join(h.to_string()))?;
+        let size=36_000_041 + 12 * (3312 + arq_cat5::VOTE_SIZE);
+        ensure!(f.metadata()?.is_file() && f.metadata()?.len()<=size as u64, "invalid archive");
+        let mut buf=Vec::new();
+        f.take(size as u64+1).read_to_end(&mut buf)?;
+        epoch.replay(&mut ledger,&buf,|state,body|{
+            let import=check_deposit(root,body)?;
+            apply_body(state,body,import.as_ref())
+        })?;
+    }
+    println!("successor_verified={} height={} root={} activated=false",last-start,last,hex::encode(ledger.root()));
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [cmd, root, bundle, blocks, last, seat] = args.as_slice()
+        && cmd == "audit-successors"
+    {
+        return audit_successors(Path::new(root),Path::new(bundle),Path::new(blocks),last.parse()?,seat.parse()?);
+    }
     if let [cmd, db, bundle] = args.as_slice()
         && cmd == "verify-handoff"
     {

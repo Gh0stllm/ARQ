@@ -34,10 +34,10 @@ impl Proof<'_> {
     /// Check the pinned 4 -> 12 roster extension at a locally chosen checkpoint.
     /// Block execution, persistence and replay remain separate requirements.
     pub fn verify(&self, chain: Id, height: u64, root: Id) -> Result<()> {
-        self.check(chain, height, root, [OLD, NEW])
+        self.check(chain, height, root, [OLD, NEW]).map(|_| ())
     }
 
-    fn check(&self, chain: Id, height: u64, root: Id, pins: [[&str; 2]; 2]) -> Result<()> {
+    fn check(&self, chain: Id, height: u64, root: Id, pins: [[&str; 2]; 2]) -> Result<Vec<Policy>> {
         let (payload, keys) = self.payload(chain, height, root, pins)?;
         for (role, (n, min, records)) in [(4, 3, self.release), (12, 8, self.accept)]
             .into_iter()
@@ -62,7 +62,7 @@ impl Proof<'_> {
                 )?;
             }
         }
-        Ok(())
+        Ok(keys)
     }
 
     fn payload(
@@ -199,6 +199,25 @@ impl Endorser<'_> {
 /// Fixed key arrays followed by two unsigned count bytes and both sets of
 /// endorsements. Validate lengths before slicing. Recompute all signed fields.
 pub fn verify_file(path: &std::path::Path, chain: Id, height: u64, root: Id) -> Result<()> {
+    verified_successor(path, chain, height, root).map(|_| ())
+}
+
+pub struct Successor {
+    chain: Id,
+    height: u64,
+    root: Id,
+    committee: Id,
+    roster: Id,
+    legacy: Vec<Policy>,
+    category: Vec<u8>,
+}
+
+pub fn verified_successor(
+    path: &std::path::Path,
+    chain: Id,
+    height: u64,
+    root: Id,
+) -> Result<Successor> {
     use std::io::Read;
     const PREFIX: usize = 12 * (ML + SEAT_PK_LEN) + 2;
     const MAX: usize = PREFIX + 16 * ENTRY;
@@ -213,14 +232,25 @@ pub fn verify_file(path: &std::path::Path, chain: Id, height: u64, root: Id) -> 
     let (old, new) = (counts[0] as usize, counts[1] as usize);
     ensure!((old + new) * ENTRY == records.len(), "bad handoff records");
     let (release, accept) = records.split_at(old * ENTRY);
-    Proof {
+    let keys = Proof {
         legacy,
         category,
         release,
         accept,
     }
-    .verify(chain, height, root)
+    .check(chain, height, root, [OLD, NEW])?;
+    Ok(Successor {
+        chain,
+        height,
+        root,
+        committee: committee(&keys)?,
+        roster: hash(&[b"ARQ_CAT5_ROSTER_V1", &chain, category]),
+        legacy: keys,
+        category: category.to_vec(),
+    })
 }
+
+mod successor;
 
 #[cfg(test)]
 mod tests {
