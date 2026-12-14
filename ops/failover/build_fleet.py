@@ -18,7 +18,9 @@ def edit(path, changes):
         data=data.replace(before,after)
     path.write_text(data)
 
-def build(work, seats, threshold=9, fresh=False):
+def build(work, seats, threshold=9, fresh=False, instant=False):
+    if instant and not fresh:
+        raise ValueError("instant requires fresh disposable clients")
     if fresh and (seats,threshold)!=(12,8):
         raise ValueError("fresh workload requires the 12-seat outage trial")
     if (seats,threshold) not in ((12,8),(12,9),(13,9)):
@@ -55,6 +57,23 @@ def build(work, seats, threshold=9, fresh=False):
     edit(ops/'quorum.rs',[(f'{part}.len() < 3',f'{part}.len() < {threshold}') for part in ('set','extra')])
     edit(ops/'build.py',[('for i in range(4):',f'for i in range({seats}):')])
     d=work/'ledger'
+    if instant:
+        # Only this disposable tree receives simulated deposit balances.
+        # No network RPC, live signer or production configuration is used.
+        edit(src/'crates/state/src/lib.rs', [('wrapped: None,', '''wrapped: Some({
+                ensure!(allocations.len()==3, "three test clients");
+                let mut pool = wrapped::Wrapped::pilot(
+                    [231,138,15,126,89,140,200,176,187,135,137,75,15,96,221,42,136,214,168,171],
+                    [85;20], network, allocations[0].0);
+                pool.supply = 3_000_000_000;
+                pool.balances = allocations.iter().map(|(id,_)| (*id,1_000_000_000)).collect();
+                pool
+            }),''')])
+        edit(src/'bin/arq-wallet/src/main.rs', [('["transfer", to, n] =>', '''["trial-burn", n] => Action::WrappedBurn {
+                    escrow: [231,138,15,126,89,140,200,176,187,135,137,75,15,96,221,42,136,214,168,171],
+                    recipient: [85;20], units:n.parse()?
+                },
+                ["transfer", to, n] =>''')])
     if fresh:
         # Register a distinct disposable client on each host at bootstrap.
         edit(src/'scripts/stress-category5.py',[
@@ -81,6 +100,9 @@ def build(work, seats, threshold=9, fresh=False):
             std::thread::sleep(delay);
         }
         archive::save(&dir,''')])
+    if instant:
+        edit(target,[("body.len()==3473\n        && body[114]==1",
+                      "if matches!(h,7|11|15) {body.len()==3481 && body[114]==10} else {body.len()==3473 && body[114]==1}")])
     builder=runpy.run_path(str(ops/'build.py'))
     builder['prepare'](d,1 if fresh else 120)
     path=d/'net/plan.json'
@@ -90,7 +112,7 @@ def build(work, seats, threshold=9, fresh=False):
         raise ValueError("disposable chain required")
     plan.update(voting_threshold=threshold)
     if fresh:
-        plan.update(fresh=True,schedule={})
+        plan.update(fresh=True,schedule={},instant=instant)
     path.write_text(json.dumps(plan,sort_keys=True))
     if threshold==8:
         # Only this freshly generated 12-key test chain can use the exception.
@@ -119,5 +141,6 @@ if __name__=='__main__':
     parser.add_argument("seats",type=int)
     parser.add_argument("--threshold",type=int,choices=(8,9),default=9)
     parser.add_argument("--fresh",action="store_true")
+    parser.add_argument("--instant",action="store_true")
     args=parser.parse_args()
-    build(args.work.resolve(),args.seats,args.threshold,args.fresh)
+    build(args.work.resolve(),args.seats,args.threshold,args.fresh,args.instant)
