@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
+import {outbox} from './outbox.mjs'
 import {relay,delivery} from './relay.mjs'
 import solc from 'solc'
 import ganache from 'ganache'
@@ -125,6 +126,17 @@ try{
   for(const client of plan.signers)await send(box.deposit(unit,'0x'+client))
   const route={box:box.target,verifier:await box.verifier(),epoch:epochId(pin),generation:await box.generation()}
   const releases=[]
+  const dir=mkdtempSync(join(tmpdir(),'arq-test-outbox-'))
+  const files=[]
+  const gasPayer=new e.Wallet(Object.values(dev.getInitialAccounts())[1].secretKey,provider)
+  const nonceBefore=await gasPayer.getNonce()
+  const realBroadcast=provider.broadcastTransaction.bind(provider)
+  let interrupted,repeat=false
+  provider.broadcastTransaction=async raw=>{
+    if(!interrupted){interrupted=raw;throw Error('test lost connection')}
+    if(!repeat){assert.equal(raw,interrupted);repeat=true}
+    return realBroadcast(raw)
+  }
   let paid=0n
   for(const h of [7,11,15]){
     const {archive,commit}=records.get(h)
@@ -146,15 +158,19 @@ try{
     const final=Math.max(...events.filter(([i,height])=>height===h&&Math.floor(i/4)!==absent).map(row=>row[2]))
     const collectedMs=Math.round(1000*(Math.max(...voters.map(v=>v.collected))-final))
     const proof=aggregate(req,seats,sigs)
-    const runner=await provider.getSigner(1+absent)
+    const sendFromJournal=outbox(dir,gasPayer,box)
     let receipt
     const job={box,verifier,seats,request:req,signatures:sigs,fromBlock:0,submit:async tx=>{
       assert(!receipt,'duplicate send')
-      return receipt=await send(runner.sendTransaction(tx))
+      return receipt=await sendFromJournal(tx,req.value.burnId)
     }}
     await assert.rejects(relay({...job,signatures:sigs.slice(1)}),/below quorum/)
     await assert.rejects(relay({...job,signatures:[...sigs.slice(1),sigs[1]]}),/duplicate/)
-    const result=await relay(job)
+    if(!absent)await assert.rejects(relay(job),/test lost connection/)
+    // Reopen the journal, including after a lost broadcast.
+    const result=await relay({...job,submit:async(tx,id)=>receipt=await outbox(dir,gasPayer,box)(tx,id)})
+    files.push(join(dir,req.value.burnId+'.signed'))
+    assert.equal(result.hash,receipt.hash)
     assert.deepEqual(await relay({...job,signatures:[]}),result)
     assert.throws(()=>delivery(box,receipt,{...req.value,recipient:e.ZeroAddress}))
     assert.throws(()=>delivery(box,{status:1,to:box.target,logs:receipt.logs.filter(l=>l.address===box.target)},req.value))
@@ -166,6 +182,11 @@ try{
     assert(await box.consumed(req.value.burnId))
     releases.push({height:h,absent,gas:Number(receipt.gasUsed),amount:report.get(h).amount,collectedMs})
   }
+  assert(repeat)
+  assert.equal(await gasPayer.getNonce(),nonceBefore+3)
+  for(const file of files)unlinkSync(file)
+  rmdirSync(dir)
+  audit.identical_signed_retry=true
   audit.signed_transfers-=releases.length
   console.log(JSON.stringify({...audit,chain:id,releases,settlement:'post-run local Ganache with mock deposits, simulated clock and eight remote test signatures per burn'},null,2))
 }finally{await dev.disconnect()}
