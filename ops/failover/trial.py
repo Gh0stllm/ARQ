@@ -1,6 +1,7 @@
 """Staging fault injector. No signing, vote collection, RPC or live assets."""
 import hashlib, json, os, resource, shutil, signal, ssl, statistics, subprocess, sys, time
 from pathlib import Path
+from ipaddress import IPv4Address, IPv4Network
 from peer import atomic
 
 seats = range(4)
@@ -12,7 +13,19 @@ plan = json.loads(Path('plan.json').read_text())
 if not __debug__ or last < 22 or last > max(map(int,plan['schedule'])):
     raise RuntimeError('invalid trial')
 
-def provision():
+def split_parameters(argv):
+    if len(argv)!=9 or argv[3]!='--split-for-hosts' or delay!=0:
+        raise ValueError("expected LAST 0 --split-for-hosts START_UNIX IP0 IP1 IP2 IP3")
+    start=int(argv[4])
+    ips=[IPv4Address(s) for s in argv[5:]]
+    networks=list(map(IPv4Network,('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')))
+    if len(set(ips))!=4 or not all(any(ip in n for n in networks) for ip in ips):
+        raise ValueError("four distinct private tunnel addresses required")
+    if not 60 <= start-time.time() <= 3600:
+        raise ValueError("schedule one minute to one hour ahead")
+    return dict(start=start,endpoints=[[str(ip),39120+i] for i,ip in enumerate(ips)])
+
+def provision(split=None):
     trust = ''
     pins = []
     for i,d in enumerate(paths):
@@ -35,6 +48,8 @@ def provision():
     assert len(set(pins)) == 4
     plan.update(pins=pins,start=time.time()+2,last=last,delay_ms=delay,
                 endpoints=[['127.0.0.1',39120+i] for i in seats])
+    if split:
+        plan.update(split)
     for i,d in enumerate(paths):
         (d/'trust.pem').write_text(trust)
         (d/'config.json').write_text(json.dumps(dict(plan,seat=i)))
@@ -170,6 +185,10 @@ def check():
 
 if __name__=='__main__':
     os.umask(0o077)
+    if len(sys.argv)>3:
+        provision(split_parameters(sys.argv))
+        print("Prepared four private seat directories. No network started.")
+        sys.exit(0)
     provision()
     try:
         for i in seats:
