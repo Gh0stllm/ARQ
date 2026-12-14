@@ -40,6 +40,7 @@ def digest(body):
 
 class Round:
     def __init__(self, path, seat, height, parent, validator, root, db):
+        self.policy = None
         self.path = Path(path).resolve()
         self.seat = index(seat, 12)
         self.height = index(height, 2**53)
@@ -96,6 +97,8 @@ class Round:
 
     def _preview(self, body):
         tx = digest(body)
+        if self.policy is not None:
+            self.policy(body)
         with (self.db / 'snapshot').open('rb') as f:
             require(f.read(47) == b'ARQ_LOCAL_DB_V1' + CHAIN)
         with tempfile.TemporaryDirectory() as tmp:

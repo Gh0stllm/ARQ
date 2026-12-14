@@ -58,7 +58,7 @@ def persist(dest, data):
         os.close(fd)
 
 
-def select(root, db, exe, me, height, parent, target, source, pull, fetch, replay, *, filter_offer=None):
+def select(root, db, exe, me, height, parent, target, source, pull, fetch, replay, *, filter_offer=None, policy=None):
     """The caller holds the exclusive seat lock. Clock is monotonic.
     Each contender executes the winning body against its own certified parent.
     A restart cannot create a new journal for a previously entered height.
@@ -66,6 +66,7 @@ def select(root, db, exe, me, height, parent, target, source, pull, fetch, repla
     root = Path(root)
     bus = root/'rounds'/str(height)
     state = Round(bus/'proposal.db', me, height, parent, exe, root, db)
+    state.policy = policy
     if not bus.exists():
         bus.mkdir(mode=0o700)
         fd = os.open(bus.parent, os.O_DIRECTORY | os.O_RDONLY)

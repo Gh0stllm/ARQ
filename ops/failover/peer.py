@@ -23,13 +23,13 @@ def sync_dir(path):
     finally:
         os.close(fd)
 
-def tls(role):
+def tls(role, identity_key="peer.key"):
     ctx = ssl.SSLContext(role)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_REQUIRED
     ctx.load_verify_locations('trust.pem')
-    ctx.load_cert_chain('peer.pem','peer.key')
+    ctx.load_cert_chain('peer.pem',identity_key)
     return ctx
 
 def identity(conn):
@@ -37,6 +37,8 @@ def identity(conn):
     return config['pins'].index(fingerprint)
 
 def allowed(peer):
+    if config.get("continuous"):
+        return peer != me
     # Test-only link cut, applied in both directions.
     path = Path('cut')
     return peer != me and not (path.exists() and str(peer) in path.read_text().split())
@@ -196,6 +198,54 @@ def slot_epoch(start,origin,height,selected):
     elapsed=math.floor((selected-origin)/5)
     return start+5*max(0,elapsed-(height-4))
 
+def release_time(start, first, h, origin, selected):
+    # Keep 600 ms between the common release and the next proposal.
+    # A late election still requires all the same signature checks.
+    if h < first:
+        raise ValueError('height before first slot')
+    slot=max(h-first,math.floor((selected-origin)/5))
+    return (start+slot*5)*1000+4400
+
+
+def finalize(pool,h,bus,release_ms):
+    mode='vote'
+    last_check = time.monotonic()
+    previous_phase = None
+    while True:
+        if config.get('joint'):
+            result=resident.call('step',h,release_ms)
+        else:
+            result = command(V,'drive',str(me),str(h)).split()
+        if result[0] == 'done':
+            break
+        if result[0] != 'need':
+            raise RuntimeError('bad driver reply')
+        phase = result[1]
+        if time.monotonic() - last_check > 1.8:
+            last_check = time.monotonic()
+            if catch_up(pool,h,bus):
+                mode = 'replay'
+                break
+        # Rust counts distinct verified seats only. Invalid votes never
+        # replace the local one. Refresh peer copies on every retry.
+        until = time.monotonic()+(.42 if config.get('joint') else 0)
+        while True:
+            received = 0
+            for i,data in pull(pool,h,phase,others):
+                path=location(h,phase,i)
+                if not path.exists() or path.read_bytes()!=data:
+                    atomic(path,data)
+                received += 1
+                if received >= quorum-1 and previous_phase != phase:
+                    break
+            if received >= quorum-1 or time.monotonic() >= until:
+                break
+            time.sleep(.018)
+        previous_phase = phase
+        if received < quorum-1:
+            time.sleep(.025)
+    return mode
+
 def run(pool):
     tip = status()
     if tip['chain'] != config['chain']:
@@ -244,41 +294,9 @@ def run(pool):
                 if not ongoing:
                     time.sleep(max(0,next_boundary(origin,begin)-time.monotonic()))
                 begin = time.monotonic()
-            last_check = begin
-            previous_phase = None
-            while True:
-                if config.get('joint'):
-                    result=resident.call('step',h,(publication_epoch+5*(h-4)+4)*1000)
-                else:
-                    result = command(V,'drive',str(me),str(h)).split()
-                if result[0] == 'done':
-                    break
-                if result[0] != 'need':
-                    raise RuntimeError('bad driver reply')
-                phase = result[1]
-                if time.monotonic() - last_check > 1.8:
-                    last_check = time.monotonic()
-                    if catch_up(pool,h,bus):
-                        mode = 'replay'
-                        break
-                # Rust counts distinct verified seats only. Invalid votes never
-                # replace the local one. Refresh peer copies on every retry.
-                until = time.monotonic()+(.42 if config.get('joint') else 0)
-                while True:
-                    received = 0
-                    for i,data in pull(pool,h,phase,others):
-                        path=location(h,phase,i)
-                        if not path.exists() or path.read_bytes()!=data:
-                            atomic(path,data)
-                        received += 1
-                        if received >= quorum-1 and previous_phase != phase:
-                            break
-                    if received >= quorum-1 or time.monotonic() >= until:
-                        break
-                    time.sleep(.018)
-                previous_phase = phase
-                if received < quorum-1:
-                    time.sleep(.025)
+            release_ms = (release_time(config['start'],config['first'],h,origin,selected_time)
+                          if config.get('joint') else 0)
+            mode=finalize(pool,h,bus,release_ms)
         end = time.monotonic()
         state = status()
         if int(state['height']) != h:
