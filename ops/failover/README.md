@@ -173,4 +173,14 @@ To add three burns to a fresh transfer run, add `--instant` to the twelve-seat `
 node bridge/robinhood/evm/epoch/replay-fleet.mjs "$base/fresh/ledger" "$host0" "$host1" "$host2"
 ```
 
-The script checks the ordinary timing gate, outages, minority halt and replay counts. It verifies the three certificates using the test chain and roster, then simulates a guardian and eight disposable bridge signers binding the test epoch in a private EVM. It checks a separate payout for each burn, verifies both balances and rejects repeated payouts. Only the public aggregate results belong in Git.
+The [three-host run](remote-approval-results.json) used one disposable bridge identity per seat. Each seat checked the committed body and both sets of votes locally before signing. During each outage only the surviving eight seats contributed to settlement. The handover used eight separately recovered approvals for the test roster. The collector requires all eight surviving identities to be distinct and the collection times to fall within the outage. `collectedMs` measures the interval from the last surviving commit to the last collection using the host clocks. It excludes EVM execution.
+
+The private EVM uses a test token and replays the test timestamps. It rejects seven approvals, duplicate signers, wrong recipients and repeated releases. The payer journal test interrupts the first attempt after signing. Reopening the journal must broadcast identical bytes. The test checks the release and token events, the canonical block, the consumed flag and both balances. A second reconciliation must leave the payer nonce unchanged.
+
+The staging run exercised 18 fresh transfers and three burns in 21 blocks. With one four-seat process group stopped at a time, 18 ordinary intervals averaged 5.000 seconds and ranged from 4.9982 to 5.0022 seconds. Deliberately dropping to seven voters produced intervals of 12.6109 and 7.3889 seconds. All 12 histories matched after recovery. All six two-piece archive combinations restored on each of the three machines. These checks do not exercise an OS reboot or an outage of the production RPC.
+
+### Mainnet handover remains disabled
+
+The trial uses a separate chain, preloaded accounts, known heights and a test escrow. Its binary must never be used as a production validator. Production needs an authenticated migration from the last four-seat block and a replay with every currently supported transaction type, including AI and EVM. Each signer must retain its last signed height across restarts. Restoring signing keys alone cannot safely restore a validator. Fence the old instance and reconcile its signing history first.
+
+Keep existing burns and advances on the original escrow. Do not redirect them to the new balance. Before relaying live withdrawals, verify the one-time guardian binding, escrow generation and quorum on the target chain. Both routes must share a single serialized payer queue. A signed transaction that has expired or reverted requires reconciliation before replacement. The EVM trusts eight ECDSA approvals. Category 5 verification occurs on ARQ.
