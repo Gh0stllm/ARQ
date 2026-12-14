@@ -90,3 +90,26 @@ Each single-host test stopped four processes for 11.5 seconds. None of the serve
 This test covered a silent failure with fixed proposals. Two eight-vote certificates can overlap in just four seats, all held on one host. A host that equivocates can therefore undermine safety. The offline enumeration covers all 495 minimal signer sets. The local voting test also checked three heights where seven votes failed to finalize, followed by eight successful votes and four replays per height.
 
 During the distributed run, the public explorer returned 29 consecutive mainnet blocks at heights 73,001 through 73,029. The receipt verifier checked 116 Category 5 votes against the pinned mainnet roster. The 28 proposal intervals averaged 5.00222 seconds and ranged from 5.00001 to 5.00401 seconds. This observation covers the rehearsal window only.
+
+## Replay from a signed mainnet checkpoint
+
+On 14 December 2026 three Contabo hosts replayed [21 finalized blocks](checkpoint-results.json) in isolation. The input was a copy of the ledger at height 73,103 and the original signed payment batches at heights 73,104–73,124. The four original public voting policies and the Category 5 roster matched both pinned hashes. The offline verifier checked 88 ML-DSA-65 precommits and 88 paired ML-DSA-87 and SLH-DSA-SHAKE-256s votes across the checkpoint and those successors. The copied state root matched the signed checkpoint. No payment was submitted again.
+
+The test used 12 disposable validators and an eight-vote threshold. Each of the 252 local state results matched the original sequence. The SHA3-512 digest of the ordered roots also matched the reference history. All 45 transfers were already on chain. The rehearsal accepted only these 21 historical bodies and state roots. It had no production signing keys, competing proposals or live admission.
+
+| Condition | Eighth local completion intervals |
+| --- | --- |
+| Four processes stopped on A | 5.0978 and 5.2166 seconds |
+| Four processes stopped on B | 5.2793 and 4.9023 seconds |
+| Four processes stopped on C | 5.1727 and 4.9704 seconds |
+| Five processes stopped across A, B and C | 12.6192 seconds to resume and 7.3672 seconds to the following completion |
+
+The 18 intervals that retained at least eight voters averaged 4.9881 seconds and ranged from 4.7701 to 5.2793. All 18 local two-piece recovery checks passed. Each reported piece size includes the manifest. No pruning or cross-host shard placement was performed. All three transient services exited successfully and the staging listeners closed. During this run 29 consecutive live blocks at heights 73,150–73,178 carried 116 verified Category 5 votes. The 28 mainnet proposal intervals averaged 5.00176 seconds and ranged from 5.00101 to 5.00801 seconds.
+
+### Activation remains pending
+
+The current mainnet producer uses a single local submission lock and waits for four local snapshots. The distributed replay has a predetermined proposal for each height. It cannot replace live transaction admission, proposal selection or recovery from a failed proposer. The production handover needs to bind the final old height and state root to the new committee and roster, preserve earlier proofs, provision independent signing journals, and serve the same activation record to every verifier. A rollback after signing a new height must preserve its decisions.
+
+The Robinhood lockbox uses an immutable verifier. A direct read at Robinhood block 137,684,779 confirmed both original pins in the verifier bytecode. The offline [compiler](../../bridge/robinhood/evm/epoch/build.mjs) produces a candidate for a separate lockbox. Its threshold function passed all 4,096 masks in a local EVM. This covers vote counting only. Full burn proof verification, gas measurement, reconciliation of pending advances and existing backing, route migration and relayer testing are still required before deployment. No bridge contract, balance or live validator was changed.
+
+The [certificate verifier](../../evm/epoch-certificate.mjs) checks both legacy and Category 5 votes. Its synthetic 12-seat test includes signer indices 4–11, an invalid parent, duplicate voters, short sets, corrupted signatures and epoch mismatch. The optional archive reader defaults to the original roster. Live wallet builds and the funded bridge require their own upgrade.
