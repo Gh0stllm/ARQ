@@ -4,6 +4,8 @@ After=local-fs.target
 
 [Service]
 User=arq-member
+RuntimeDirectory=arq-qwen-in
+RuntimeDirectoryMode=0711
 ExecStart=/usr/bin/python3 -IB /opt/arq-epoch12/warm_successor.py %i --seconds 0
 PrivateNetwork=yes
 ProtectSystem=strict

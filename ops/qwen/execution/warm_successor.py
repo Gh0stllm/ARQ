@@ -79,4 +79,11 @@ if __name__=='__main__':
     p.add_argument('group',type=int,choices=(0,1,2))
     p.add_argument('--seconds',type=int,default=120)
     args=p.parse_args()
+    if args.group and args.seconds==0:
+        import sys
+        import threading
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import warm_open
+        listener=threading.Thread(target=warm_open.serve,args=(args.group,),daemon=True)
+        listener.start()
     main(args.group,args.seconds)

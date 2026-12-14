@@ -102,6 +102,27 @@ class Handler(BaseHTTPRequestHandler):
             c.close()
 
     def do_POST(self):
+        if self.path=='/internal/qwen-opening':
+            # This path has no public nginx location. Server.verify_request
+            # admits only the ARQ gateway, over the pinned TLS listener.
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if (not 5<=size<=321 or self.headers.get_content_type()!='application/octet-stream'
+                        or size%4!=1):
+                    raise ValueError
+                data=self.rfile.read(size)
+                if len(data)!=size:raise ValueError
+                with socket.socket(socket.AF_UNIX) as c:
+                    c.settimeout(12)
+                    c.connect('/run/arq-qwen-in/open.sock')
+                    c.sendall(data)
+                    c.shutdown(socket.SHUT_WR)
+                    with c.makefile('rb') as stream:
+                        result=stream.read(33)
+                if len(result)!=32:raise ValueError
+                return self.reply(200,dict(digest=result.hex()))
+            except (ValueError,OSError):
+                return self.reply(503,{})
         if self.path=='/public/submit':
             return self.reply(410,{})
         if self.path in ('/api/sealed-key','/api/sealed'):
