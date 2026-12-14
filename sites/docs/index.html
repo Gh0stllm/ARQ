@@ -184,6 +184,10 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
    <tr><td><a data-route="kimi-distill" href="https://kimi.arq.fyi/">Kimi 2.5 Distill</a></td><td>13.48 s</td><td>13.33–13.52 s</td></tr>
    <tr><td><a data-route="opus-distill" href="https://opus.arq.fyi/">Opus 4.6 Distill</a></td><td>17.01 s</td><td>11.07–17.17 s</td></tr>
   </tbody></table>
+  <h3 id="chat-capacity">How many people can chat at once?</h3>
+  <p>On 15 December 2026, twelve people in a simulation each asked a question and a follow-up across ten models. All 24 replies arrived. The median wait was 4.79 seconds. Gemma and Phi can each answer two people at once. The other models each generate one answer at a time. Qwen can also queue requests.</p>
+  <p>Four people comparing two models side by side received all 16 replies, including follow-ups. At six people, three completed both chats. Some shared a connection. At 22 simultaneous single questions, 15 got replies and seven got a busy response.</p>
+  <p>These were short tests. Long answers and several people choosing the same model can increase wait times. Across 158 certified blocks, the average block interval stayed at five seconds. <a href="https://github.com/Gh0stllm/ARQ/blob/mainnet/participation-private-chat/ops/models/chat-capacity.md">Results and receipt checks ↗</a></p>
   <h3>Which model answers in a Distill chat?</h3>
   <p>Qwen runs on the ARQ execution layer. Community developers trained these smaller models on example answers. Your messages go to the ARQ model server. The original model providers do not receive them. The three chats use Regular mode and publish separate prompt and reply receipts.</p>
   <table><caption>Qwen distillations</caption><thead><tr><th>Chat</th><th>Execution model</th><th>Weight file</th></tr></thead><tbody>

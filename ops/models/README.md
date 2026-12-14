@@ -18,6 +18,11 @@ determinism and timing sample. No model votes, consensus execution or archive
 uploads were produced by the benchmark. A scheduled five-second block cannot
 wait for this work. Gemma and Phi answer on the ARQ execution layer.
 
+## Public chat measurements
+
+See the [speed ranking](chat-latency.json) and [simultaneous chat tests](chat-capacity.md)
+for public ARQ execution layer timings, model limits and receipt verification.
+
 ## Mainnet weight archive
 
 Archive publication started with [Gemma at 80580](https://explorer.arq.fyi/#block/80580)
