@@ -18,7 +18,7 @@ const result=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',setting
 assert.deepEqual((result.errors||[]).filter(e=>e.severity==='error'),[])
 
 import {createHash} from 'node:crypto'
-import {epochId,withdrawal,aggregate} from './instant.mjs'
+import {epochId,withdrawal,aggregate,handover,rosterCommitment} from './instant.mjs'
 import {keyDigests,chain} from '../../../../evm/epoch-certificate.mjs'
 const noble=createRequire(new URL('../../../../evm/package.json',import.meta.url))
 const {ml_dsa65:a,ml_dsa87:b}=await import(noble.resolve('@noble/post-quantum/ml-dsa.js'))
@@ -86,14 +86,30 @@ test('instant withdrawal with local Category 5 checks and one EVM release',async
     const box=await deploy(names.Gh0stInstantLockbox,...args)
     assert.equal(box.target,predicted)
     await assert.rejects(factory.deploy([seats[1],...seats.slice(1)],...args.slice(1)))
-    const second=await deploy(names.Gh0stInstantLockbox,...args)
+    const second=await deploy(names.Gh0stInstantLockbox,seats,rosterCommitment(pin),0,treasury.address,10n*unit,unit,2n*unit)
+    const disabled=new e.Contract(await second.verifier(),names.Gh0stAttestations.abi,treasury)
+    assert.equal(await disabled.first(),0n)
+    await assert.rejects(second.setPaused.staticCall(false))
+    const binding=handover(pin,second.target,disabled.target)
+    const eightSeats=ops.slice(0,8).sort((x,y)=>BigInt(x.address)<BigInt(y.address)?-1:1)
+    const approvals=await Promise.all(eightSeats.map(k=>k.signTypedData(binding.domain,binding.types,binding.value)))
+    const fields=['0x'+pin.committee,'0x'+pin.roster,pin.first,'0x'+pin.parent]
+    const bindArgs=[...fields,e.concat(approvals)]
+    await assert.rejects(disabled.connect(one).bind.staticCall(...bindArgs))
+    await assert.rejects(disabled.bind.staticCall(...fields,e.concat(approvals.slice(1))))
+    await assert.rejects(disabled.bind.staticCall(e.id('changed'),...bindArgs.slice(1)))
+    await assert.rejects(disabled.bind.staticCall(...fields.slice(0,3),e.id('fork'),bindArgs[4]))
+    await assert.rejects(disabled.bind.staticCall(...fields,e.concat([approvals[1],...approvals.slice(1)])))
+    await sent(disabled.bind(...bindArgs))
+    assert.equal(await disabled.epoch(),epochId(pin))
+    await assert.rejects(disabled.bind.staticCall(...bindArgs))
     await sent(token.mint(treasury.address,10n*unit))
     for(const x of [box,second]){
       await sent(token.approve(x.target,5n*unit))
       await assert.rejects(x.deposit.staticCall(unit,e.id('entry')))
       await assert.rejects(x.connect(one).setPaused.staticCall(false))
       await sent(x.setPaused(false))
-      await assert.rejects(x.deposit.staticCall(5n*unit,e.id('entry')))
+      await assert.rejects(x.deposit.staticCall((await x.capacity())+unit,e.id('entry')))
       await sent(x.deposit(4n*unit,e.id('entry')))
     }
     const now=(await provider.getBlock('latest')).timestamp
