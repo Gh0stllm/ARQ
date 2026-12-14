@@ -20,7 +20,7 @@ def timing(rows):
 
 
 def check(revision='v2'):
-    if revision not in ('v2','v3','v4','v5','v51','v52','v53'):
+    if revision not in ('v2','v3','v4','v5','v51','v52','v53','v55'):
         raise ValueError(revision)
     folder = HERE if revision=='v2' else HERE/revision
     E = folder/'evidence'
@@ -49,7 +49,7 @@ def check(revision='v2'):
     assert events[-2]['roots']==[slots[-1]['root']]*4
     assert events[-1]['late']==timing(slots)['missed'] and events[-1]['paid']==3*len(slots)
     mac = read('mac-full')
-    answers = {r['case']:r for r in read('portable' if revision in ('v51','v52','v53') else 'second' if revision=='v2' else 'probes')}
+    answers = {r['case']:r for r in read('portable' if revision in ('v51','v52','v53','v55') else 'second' if revision=='v2' else 'probes')}
     cases=CASES if revision!='v2' else ('mode','privacy','security','deposit','return')
     if revision=='v51':
         from v51.package_trial import CASES as targeted
@@ -58,6 +58,8 @@ def check(revision='v2'):
         from v52.package_fees import CASES as cases
     if revision=='v53':
         from v53.package_wallet import CASES as cases
+    if revision=='v55':
+        from v55.package_combined import CASES as cases
     for job,name in enumerate(cases):
         output = [t for r in slots if r['job']==job for t in r['output']]
         assert len(output)==120 and output==mac[job]['tokens']
