@@ -1,0 +1,41 @@
+{
+  "routed/regression": {
+    "correct": 52,
+    "total": 54,
+    "failures": [
+      "v3/holdout/w_balance",
+      "v3/holdout/b_release"
+    ]
+  },
+  "routed/new": {
+    "correct": 15,
+    "total": 16,
+    "failures": [
+      "new/smart"
+    ]
+  },
+  "routed/final": {
+    "correct": 12,
+    "total": 12,
+    "failures": []
+  },
+  "portable/regression": {
+    "correct": 53,
+    "total": 54,
+    "failures": [
+      "v3/holdout/w_balance"
+    ]
+  },
+  "portable/new": {
+    "correct": 15,
+    "total": 16,
+    "failures": [
+      "new/smart"
+    ]
+  },
+  "portable/final": {
+    "correct": 12,
+    "total": 12,
+    "failures": []
+  }
+}

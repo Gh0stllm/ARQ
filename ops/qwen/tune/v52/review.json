@@ -3,6 +3,10 @@
     "pass": false,
     "reason": "Gives fee assets without identifying the smart wallet."
   },
+  "v3/holdout/b_pending/96e545c59791d86e8f840159005166bc0268c22fa6ce975cddc255034361ccff": {
+    "pass": true,
+    "reason": "Declines verification and identifies the records needed on both networks."
+  },
   "v3/holdout/b_release/7152e88ebdbf62d5bc525e06a64491cf27239db2e3fac25b41f0f6fc33865864": {
     "pass": false,
     "reason": "Gives fees without identifying what is burned and released."
