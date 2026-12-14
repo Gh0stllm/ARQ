@@ -8,6 +8,7 @@ mem=9G; runner=trial.py; portable=0
 case "$mode" in
   portable-upload) check='test ! -e net';portable=1;mode=upload;;
   portable-check) check='test -d net';portable=1;runner=portable.py;mem=14G;;
+  regular-check) check='test -d net && test -f restored.gguf';runner=regular/committee.py;mem=12G;;
   upload) check='test ! -e net';;
   stress|endurance|confirm) check='test -d net';;
   *) exit 2;;

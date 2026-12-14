@@ -20,3 +20,13 @@ python v51/compare.py v51 regular "$TOKENIZER" "$LLAMA_SERVER" "$NEW_IMAGE"
 ~~~
 
 The scripts fail on mismatched image or adapter hashes. Regular decoding uses a loopback-only server. Neither evaluation sends a user question to mainnet.
+
+## Recipient questions in regular chat
+
+Some watch-only questions pulled in bridge notes and the model answered a different question. The [trial formatter](format_wallet.py) uses the existing public single-question template when a standalone question is about a recipient, truncated address or watch alias. The regular service still uses its own decoder and private request path. This formatting choice cannot publish a message. Multi-turn history and other prompts retain the regular template. The mainnet public template is unchanged.
+
+The [routed run](route_trial.py) uses the same model and generation parameters as the regular comparison. This change followed inspection of the first comparison. Results for this configuration are development scores. For the unmodified v5 baseline see [regular](evidence/v5-regular.jsonl) and [portable](evidence/v5-portable.jsonl).
+
+## Disposable regular committee
+
+After a complete portable replay, [bundle_regular.py](bundle_regular.py) selects the 16 new and 10 previous wallet and bridge checks plus two Guard checks. The [regular runner](committee.py) loads the reconstructed image in a separate network namespace. Four fresh test keys sign the computed answers. The request anchor contains the staging height, replay root and model digest. These are test receipts. They have no public-chain inclusion or value. The trial runner is intentionally unable to use mainnet signing resources.
