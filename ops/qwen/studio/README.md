@@ -8,8 +8,11 @@
 | [Huihui GLM-4.7 Flash](https://phi.arq.fyi/glm-open/) | [Huihui community variant](https://huggingface.co/mradermacher/Huihui-GLM-4.7-Flash-abliterated-GGUF) | 1 |
 | [Huihui Qwen3 4B](https://gemma.arq.fyi/huihui/) | [Huihui GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF) | 1 |
 | [Dolphin Mistral 7B](https://phi.arq.fyi/dolphin/) | [Dolphin GGUF](https://huggingface.co/bartowski/dolphin-2.9.3-mistral-7B-32k-GGUF) | 1 |
+| [Opus 4.6 Distill](https://gemma.arq.fyi/opus-distill/) | [Qwen3.5 4B Heretic v2](https://huggingface.co/mradermacher/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-heretic-GGUF) | 1 |
+| [GPT-5.2 High Distill](https://phi.arq.fyi/gpt-distill/) | [Qwen3 4B Thinking](https://huggingface.co/TeichAI/Qwen3-4B-Thinking-2507-GPT-5.2-High-Reasoning-Distill-GGUF) | 1 |
+| [Kimi 2.5 Distill](https://gemma.arq.fyi/kimi-distill/) | [Qwen3 4B Thinking](https://huggingface.co/khazarai/Qwen3-4B-Kimi2.5-Reasoning-Distilled-GGUF) | 1 |
 
-Gemma and Phi have mainnet archive jobs. The other four images live on
+Gemma and Phi have mainnet archive jobs. The other seven images live on
 the execution servers. [Revision, byte length and SHA-256 pins](../../models/execution-images.json)
 identify each file. GLM uses two CPU cores per host, a 24 GiB memory
 limit, one slot per variant and a 3,072-token context. The regular chat
@@ -52,6 +55,33 @@ The links below let you inspect the public inclusion records.
 
 - GLM-4.7 Flash · [Prompt](https://explorer.arq.fyi/models/#1dab65cb6f2535187efd818d6cdc77c038dc5410f5dfa986f026ab543801bf9c) · [Reply](https://explorer.arq.fyi/models/#c6f839a536d23011c8adcffde02a8a3776d48ac4f860fb73fc28e11f37c4895e)
 - Huihui GLM-4.7 Flash · [Prompt](https://explorer.arq.fyi/models/#d349f80a87a9b5a3caec41744387061c9b242cfc4e0dabb55786961ee425adbe) · [Reply](https://explorer.arq.fyi/models/#d34476dc02b161491f375bb0c5120d82bfcb06751e93a35f4dabf8044f0f01fb)
+
+### Community Qwen distillations
+
+The model names describe example answers used in training. ARQ runs each
+Qwen image on the execution layer. The three chats have Regular mode only.
+The service filters extra reasoning delimiters and commits to the visible
+final answer. It never includes an intermediate token stream in a receipt.
+A prompt marker can appear before the reply. Each chat has a distinct
+animated shape on its own page, in Explorer and on the block detail view.
+
+Each instance of `arq-distill@.service` takes a non-secret `PORT` from
+`/opt/arq-execution-images/<slug>.env`. On the Gemma host, use port 18469 for
+`opus-distill` and 18470 for `kimi-distill`. On the Phi host, use port 18469 for
+`gpt-distill`. All listeners are loopback only. The two-core limit, 7 GiB memory
+limit and single slot apply to each instance. Review licenses before reuse.
+The GPT derivative card omits its own license. No weights are in this repository.
+
+The release checks sent the same multiplication question to all three
+routes. All returned 42 in digits or words. The checks matched the client
+nonce and final answer to each commitment and checked membership in the
+certified payment block. Here are the public inclusion proofs.
+
+| Qwen variant | Prompt | Reply |
+| --- | --- | --- |
+| Opus 4.6 | [#81181](https://explorer.arq.fyi/models/#37ac64735839a157d5fdb32d76a9abce0f2bf0fe45b8ecfafda2e09221e0fe30) | [#81183](https://explorer.arq.fyi/models/#cc3f8ef11fa8bd26045e266ed83f79c1d3db8b2af6583931cc2e4196fde80d17) |
+| GPT-5.2 High | [#81181](https://explorer.arq.fyi/models/#af0329a3469b300c1763fa949d46f3b0b4d9c9d36dcfd1a19864f9e418f67569) | [#81183](https://explorer.arq.fyi/models/#cdd0afb00a2598ffcf9edcd527b1abf57cd4462a62cbc780d580f707b68fca7c) |
+| Kimi 2.5 | [#81186](https://explorer.arq.fyi/models/#487280138d5f116ea259121990b29de98098f28dbf9a4cc669d2df40fd3082a4) | [#81188](https://explorer.arq.fyi/models/#bd755ab170790e70ed222c85524d99c21d83dda0da7b8499d3dfe069c8a724de) |
 
 ### Historical public test ledgers
 

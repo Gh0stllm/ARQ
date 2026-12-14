@@ -169,6 +169,14 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
   <p><a href="https://qwen.arq.fyi/">Qwen chat ↗</a> runs on ARQ’s execution layer using the same weights as public Qwen on mainnet. Four AI workers on one server generate and sign matching replies. The service submits the signed receipt’s hash for inclusion in a mainnet block. Your messages stay out of the public ledger. Check the receipt with the <a href="https://explorer.arq.fyi/qwen/">receipt checker</a>.</p>
   <p><a href="https://qwen.arq.fyi/public.html">On-chain Qwen ↗</a> starts a new public question. Validators compute up to 20 tokens per eligible mainnet block. The sponsor pays while funding lasts. <strong>Your question and answer are permanent.</strong> The <a href="https://explorer.arq.fyi/qwen/runs.html">run timeline</a> links each set of token IDs to its block.</p>
   <p><a href="https://gpt2.arq.fyi/">GPT-2 staging ↗</a> continues short text on a separate public test ledger. Start with a few words. The staging validators run the model. Your browser receives token IDs and displays the text. Leave out private information.</p>
+  <h3>Which model answers in a Distill chat?</h3>
+  <p>Qwen runs on the ARQ execution layer. Community developers trained these smaller models on example answers. Your messages go to the ARQ model server. The original model providers do not receive them. The three chats use Regular mode and publish separate prompt and reply receipts.</p>
+  <table><caption>Qwen distillations</caption><thead><tr><th>Chat</th><th>Execution model</th><th>Weight file</th></tr></thead><tbody>
+   <tr><td><a href="https://gemma.arq.fyi/opus-distill/">Opus 4.6 Distill</a></td><td>Qwen3.5 4B Heretic v2</td><td>3.07 GB · Q5_K_M</td></tr>
+   <tr><td><a href="https://phi.arq.fyi/gpt-distill/">GPT-5.2 High Distill</a></td><td>Qwen3 4B Thinking</td><td>2.50 GB · Q4_K_M</td></tr>
+   <tr><td><a href="https://gemma.arq.fyi/kimi-distill/">Kimi 2.5 Distill</a></td><td>Qwen3 4B Thinking</td><td>3.31 GB · Q6_K</td></tr>
+  </tbody></table>
+  <p>All three files stay on the execution servers. The <a href="https://github.com/Gh0stllm/ARQ/blob/mainnet/participation-private-chat/ops/models/execution-images.json">file manifest</a> lists their revisions and SHA-256 hashes. The community Heretic version changes refusal behavior. Check answers independently.</p>
   <h3>Two versions of GLM</h3>
   <p>Use <a href="https://gemma.arq.fyi/glm/">GLM-4.7 Flash</a> for Z.ai’s original instruction model or <a href="https://phi.arq.fyi/glm-open/">Huihui GLM</a> for a community variant with fewer filters. Both run on the ARQ execution layer. Each has one chat slot and a 384-token reply limit. The servers process your messages. Only Regular mode is available for GLM.</p>
   <h3>What a receipt proves</h3>
