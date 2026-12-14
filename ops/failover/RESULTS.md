@@ -179,3 +179,11 @@ On 14 December 2026 the two additional hosts started as non-voting mainnet obser
 For the [isolated replay](contabo-replay-76932.json), the offline checker verified 88 precommits and 88 Category 5 votes on the anchor and 21 successors. Twelve disposable validators re-executed 40 historical transfers through height 76,953 on three Contabo hosts. Each group of four processes was stopped for 11.5 seconds in turn. The other eight seats completed two heights during each outage. All twelve histories matched, including 56 catch-up replays. Each group's compressed archive passed all six two-fragment recovery tests.
 
 The 18 ordinary intervals averaged 4.9878 seconds, ranging from 4.6698 to 5.4871. With five processes offline, the remaining seven stopped as required. The affected intervals measured 14.3422 and 5.8517 seconds. This exercise used a fixed sequence of already-finalized transfers and disposable keys. Production voting stayed on the original committee. Neither live bridge withdrawals nor public model execution were part of that replay.
+
+## Joint handoff rehearsal on three Contabo hosts
+
+The [second run](contabo-joint-76932.json) used a disposable outgoing committee and 12 disposable successors. Every seat checked the outgoing and incoming endorsements on the same checkpoint, re-executed all 21 blocks and matched the archived mainnet state root at 76,953. This covered 40 recorded transfers. No live signing journal was opened. The production verifier rejected the disposable committee.
+
+During each of three simulated outages, four validator processes were offline on one host while the other eight completed two heights. Seven votes could not advance the chain. The affected interval took 13.9942 seconds and the next took 5.9043 seconds. The remaining 18 intervals averaged 5.0111 seconds and ranged from 4.5099 to 5.7509 seconds. There were 52 catch-up replays. Each host recovered its compressed archive from every pair of four fragments.
+
+These results cover a historical workload and process failures. They do not establish live proposal safety, full host isolation, mixed AI and payment performance, or withdrawal compatibility after rotation. Two eight-seat quorums can share just four seats, all on one host. A malicious host signing both histories can defeat that safety assumption.

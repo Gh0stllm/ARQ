@@ -482,7 +482,9 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
 fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:usize) -> Result<()> {
     ensure!(seat<12, "bad replay seat");
     #[cfg(feature="qwen-execution-trial")]
-    arq_state::ai::set_seat(seat)?;
+    // The replay worker uses one of four local kernel sockets on each host.
+    // Keep the global voter identity intact for every signing and audit check.
+    arq_state::ai::set_seat(seat % 4)?;
     let mut ledger=Store::read_snapshot(&root.join("genesis"))?;
     let start=ledger.height();
     ensure!(last>start && last<=9_007_199_254_740_991,"invalid final height");
@@ -504,6 +506,14 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [cmd, db] = args.as_slice() && cmd == "reserve-totals" {
+        let state = Store::read_snapshot(Path::new(db))?;
+        ensure!(hex::encode(state.chain()) == arq_local_validator::handoff::CHAIN, "wrong network");
+        let (supply, fees, spendable, balances, deposits) = state.reserve_totals()?;
+        println!("height={} root={} supply={supply} fees={fees} spendable={spendable} balances={balances} deposits={deposits}",
+            state.height(), hex::encode(state.root()));
+        return Ok(());
+    }
     if let [cmd, root, bundle, blocks, last, seat] = args.as_slice()
         && cmd == "audit-successors"
     {

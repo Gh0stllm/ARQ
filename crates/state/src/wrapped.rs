@@ -412,3 +412,17 @@ impl FastReserve {
         Ok(Self{asset,deposits})
     }
 }
+
+impl Ledger {
+    /// Independent accounting at the local finalized tip, in 9-decimal base units.
+    /// Never combine the reserve, pilot or instant escrow balances.
+    pub fn reserve_totals(&self) -> Result<(u128, u128, u128, usize, usize)> {
+        let route = self.fast.as_ref().context("missing fast reserve")?;
+        let asset = &route.asset;
+        ensure!(asset.escrow == deposit::FAST_ESCROW, "wrong reserve");
+        let circulating = asset.balances.values().try_fold(0u128, |a,b| a.checked_add(*b))
+            .context("reserve overflow")?;
+        ensure!(circulating.checked_add(asset.fees) == Some(asset.supply), "reserve mismatch");
+        Ok((asset.supply, asset.fees, circulating, asset.balances.len(), route.deposits.len()))
+    }
+}

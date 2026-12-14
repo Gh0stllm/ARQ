@@ -7,7 +7,7 @@ use arq_types::{Id, Policy, Scheme, Signatures, hash};
 use std::collections::BTreeSet;
 
 const DOMAIN: &[u8] = b"ARQ_ROSTER_HANDOFF_V1";
-const CHAIN: &str = "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f";
+pub const CHAIN: &str = "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f";
 const OLD: [&str; 2] = [
     "7baf5dd8f4a7b9cd8489f1d157a13a0589343a01cb5b0adf84208a219de8c19f",
     "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a",

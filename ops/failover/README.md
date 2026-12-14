@@ -222,3 +222,22 @@ cargo build --locked --release -p arq-cat5
 ARQ_TEST_KEYGEN="$PWD/target/release/arq-cat5" cargo test --locked --release -p arq-local-validator --lib joint_signers -- --ignored
 cargo test --locked --release -p arq-consensus --test certificates
 ```
+
+For a historical rehearsal, check the second replay for each seat in addition to the ordinary archive audit. Supply logs in host order. The checker requires four distinct local reports per host with the expected height and root.
+
+```sh
+python3 ops/failover/check_fleet.py --threshold 8 --joint host0.log host1.log host2.log
+python3 ops/failover/test_check_fleet.py
+```
+
+## Read-only legacy bridge reconciliation
+
+Run on a private copy of a recent observer database containing `snapshot` and supply the corresponding finalized block archive. The tool validates the old committee certificate, checks the root against the Rust snapshot reader, then queries both Robinhood contracts at one block. Its output uses 9-decimal ARQ units and 18-decimal Robinhood token units. Exit code 2 indicates legacy accounts remain. A mismatch produces an error.
+
+```sh
+cargo build --offline --locked --release -p arq-local-validator --features qwen-execution-v2
+node --test ops/failover/bridge-audit.test.mjs
+node ops/failover/bridge-audit.mjs "$OBSERVER_COPY" "$CERTIFICATE"
+```
+
+Equal totals are a point-in-time check. They cannot establish individual payout delivery, prevent a new direct deposit or authorize a switch. Reconcile transaction IDs, recipients and the relayer queue separately at the boundary. The old contract can still receive transfers. Leave its original proof and receipt path available. The replacement route needs a compatible live validator epoch, guardian enrollment, a tested return and a reviewed release pin. Its Robinhood authorization uses ECDSA. The new route currently excludes EVM aliases.

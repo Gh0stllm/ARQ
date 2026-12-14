@@ -27,14 +27,35 @@ def sample(k):
 class Checker(unittest.TestCase):
     def setUp(self):
         self.logs=[sample(i) for i in range(3)]
-    def verify(self):
+    def verify(self,joint=False):
         with tempfile.TemporaryDirectory() as tmp,contextlib.redirect_stdout(io.StringIO()):
             paths=[]
             for i,rows in enumerate(self.logs):
                 path=Path(tmp)/str(i)
                 path.write_text('\n'.join(rows))
                 paths.append(path)
-            return check(paths,8)
+            return check(paths,8,joint)
+    def test_joint_reports(self):
+        self.assertRaises(AssertionError,self.verify,True)
+        for host,log in enumerate(self.logs):
+            for i,line in enumerate(log):
+                if line.startswith('events '):
+                    events=json.loads(line[7:])
+                    for entry in events:
+                        entry[1]+=100
+                    log[i]='events '+json.dumps(events)
+                elif line.startswith('seat='):
+                    log[i]=line.replace('height=24','height=124')
+            log.append('checkpoint 103 40 '+'b'*64)
+            log.extend(f'joint replay {seat} 124 '+'b'*64 for seat in range(4*host,4*host+4))
+        self.assertEqual(self.verify(True)['joint_replay_seats'],12)
+        end=self.logs[2].pop()
+        self.assertRaises(AssertionError,self.verify,True)
+        for bad in (end.replace('11 ','10 '),end.replace('124 ','123 '),end[:-1]+'c'):
+            self.logs[2].append(bad)
+            self.assertRaises(AssertionError,self.verify,True)
+            self.logs[2].pop()
+
     def test_success(self):
         self.assertEqual(self.verify()['ordinary_mean_s'],5)
     def test_early_minority_commit(self):
