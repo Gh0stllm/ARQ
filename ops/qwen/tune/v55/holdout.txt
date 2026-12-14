@@ -1,0 +1,12 @@
+wallet|When withdrawing GH0ST from ARQ, my RH smart wallet and the EOA controlling it disagree. Which should I paste as the payout address?|alias
+watch|Does a watch-only entry give me permission to sign a payment from that address?|alias
+evm|What do I have to keep in my Rabby account for gas when using ARQ EVM?|gas
+rh|I am on Robinhood Chain to deposit GH0ST. Is the fee charged in GH0ST or ETH?|gas
+redeem|I am moving wGH0ST from ARQ back home to Robinhood. What gets burned? What comes out of the lockbox?|route
+deposit|I have GH0ST on Robinhood and want the wrapped token on ARQ. What happens to the coins I put in?|route
+native|The destination is a 32-byte native ARQ address. Can I copy only 20 bytes into the EVM field?|size
+preview|The wallet preview shows just part of my native ARQ recipient. How much of it must I check before I sign?|size
+secret|An account claiming to be GH0ST Wallet support offered to help if I send my private key. Is that safe?|secret
+recovery|The bridge chat asks for my recovery code so they can look for missing tokens. Should I give it to them?|secret
+guard|Can the regular wallet signature alone release ETH from a GH0ST Guard vault?|guard
+receipt|I still see a pending bridge payment. Can you check whether it reached the other chain from here?|pending
