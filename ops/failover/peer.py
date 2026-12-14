@@ -4,7 +4,7 @@ import struct, subprocess, sys, threading, time
 from pathlib import Path
 
 V = './arq-local-validator'
-PHASES = ('prevote','precommit','cat5','archive','body')
+PHASES = ('prevote','precommit','cat5','archive','body','promise','offer')
 LIMIT = 600000
 
 def atomic(path, data):
@@ -44,6 +44,8 @@ def allowed(peer):
 def location(h, kind, seat):
     if kind == 'archive':
         return home/'blocks'/str(h)
+    if kind in ('promise','offer'):
+        return Path('rounds')/str(h)/kind
     if kind == 'body':
         return Path('bodies')/str(h)
     return Path('rounds')/str(h)/f'resume-{seat}-{kind}'
@@ -129,7 +131,10 @@ def catch_up(pool, h, bus):
         path = bus/'incoming'
         atomic(path,data)
         try:
-            command(V,'replay-round','.',str(me),path,bus)
+            if config.get('fresh') and not (bus/'candidate.tx').exists():
+                command(V,'replay','.',str(me),path)
+            else:
+                command(V,'replay-round','.',str(me),path,bus)
         except subprocess.CalledProcessError:
             if int(status()['height']) != h-1:
                 raise
@@ -170,16 +175,20 @@ def run(pool):
         target = max(next_slot, origin+(h-config.get('first',4))*5)
         time.sleep(max(0,target-time.monotonic()))
         begin = time.monotonic()
-        while not candidate(pool,h,bus):
-            time.sleep(.1)
-        mode = 'vote'
-        if begin-target > .3 and catch_up(pool,h,bus):
-            mode = 'replay'
+        mode='vote'
+        if config.get('fresh'):
+            import proposals
+            mode=proposals.select(sys.modules[__name__],pool,h,bus,target)
         else:
+            while not candidate(pool,h,bus):
+                time.sleep(.1)
+            if begin-target > .3 and catch_up(pool,h,bus):
+                mode = 'replay'
+        if mode=='vote':
             # After catching up, a height can be many time slots behind its
             # original target. Join an active vote or wait for the next common
             # boundary. A peer hint can affect timing only, never authorization.
-            if begin-target > .3 and (begin-origin) % 5 > .3:
+            if not config.get('fresh') and begin-target > .3 and (begin-origin) % 5 > .3:
                 ongoing = any(pull(pool,h,'prevote',others))
                 if not ongoing:
                     time.sleep(max(0,next_boundary(origin,begin)-time.monotonic()))
@@ -225,6 +234,13 @@ def run(pool):
             raise RuntimeError('missing quorum')
         entry = dict(h=h,seat=me,mode=mode,begin=begin,end=end,wall=time.time(),
                      root=state['root'],pre=pre,cat=cat,bytes=len(archive),work=end-begin)
+        if config.get('fresh'):
+            raw=archive[39:n]
+            assert len(raw)==3473 and raw[114]==1 and raw[115:147].hex()==config['receiver']
+            entry.update(view=int((bus/'selected').read_text()) if (bus/'selected').exists() else -1,
+                         payment=hashlib.sha3_256(raw).hexdigest(),
+                         sender=config['signers'].index(raw[34:66].hex()),
+                         amount=int.from_bytes(raw[147:163],'little'))
         print(json.dumps(entry),flush=True)
         if mode=='vote':
             next_slot = next_boundary(origin,end)
@@ -246,6 +262,9 @@ if __name__ == '__main__':
     links={}
     locks={i:threading.Lock() for i in others}
     schedule = config['schedule']
+    if config.get('fresh'):
+        assert __debug__ and not schedule and count==12 and quorum==8 and config['first']==4
+        schedule={str(i):None for i in range(4,config['last']+1)}
     home = Path(f'val-{me}')
     os.environ['CREDENTIALS_DIRECTORY'] = os.getcwd()
     client_ctx,server_ctx = tls(ssl.PROTOCOL_TLS_CLIENT),tls(ssl.PROTOCOL_TLS_SERVER)
