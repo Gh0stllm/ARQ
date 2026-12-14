@@ -59,3 +59,21 @@ The original [v5 portable transcript](../v5/evidence/testset.jsonl) also gave an
 python v57/retention.py review "$TOKENIZER"
 python v57/review_candidate.py "$TOKENIZER" ../../../target/release/examples/ai-certificate
 ~~~
+
+## Contabo ledger rehearsal
+
+[The signed ledger](evidence/certificates.bin) and [timing report](evidence/report.json) cover the inference phase of a disposable chain. The 34 archive blocks each included a payment. The five prompts then ran alongside three payments per block for 41 blocks. All 600 generated token IDs matched the independent local run. All four replicas replayed to the same root in 71.78 seconds.
+
+| Measurement | Result |
+| --- | --- |
+| Successful 20-ID steps | 30 |
+| Inference deferrals | 9 deadlines, 1 disagreement, 1 unavailable worker |
+| Test payments during inference | 123 |
+| Verified Category 5 vote pairs during inference | 164 |
+| Mean slot start interval | 4.9999 s |
+| 95th percentile and worst block work including drift | 3.494 s and 4.226 s |
+| Blocks exceeding the five-second budget | 0 |
+| Concurrent mainnet sample | 111 consecutive blocks, heights 70,375 through 70,485 |
+| Mainnet voting and block interval | Four votes throughout, 5.0022 s mean, 5.0070 s maximum |
+
+One deadline was injected deliberately. Deferrals reduce generated tokens per unit time. The maximum 20 IDs per step is not a guarantee for every block. The [independent verifier](../../../../evm/verify-qwen-tune.mjs) rejected a changed vote, a changed hash-based signature, a changed output and a truncated record. All mainnet observations were read-only.
