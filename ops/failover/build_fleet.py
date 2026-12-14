@@ -60,13 +60,24 @@ def build(work, seats, threshold=9, fresh=False, instant=False):
     if instant:
         # Only this disposable tree receives simulated deposit balances.
         # No network RPC, live signer or production configuration is used.
-        edit(src/'crates/state/src/lib.rs', [('wrapped: None,', '''wrapped: Some({
-                ensure!(allocations.len()==3, "three test clients");
-                let mut pool = wrapped::Wrapped::pilot(
-                    [231,138,15,126,89,140,200,176,187,135,137,75,15,96,221,42,136,214,168,171],
-                    [85;20], network, allocations[0].0);
-                pool.supply = 3_000_000_000;
-                pool.balances = allocations.iter().map(|(id,_)| (*id,1_000_000_000)).collect();
+        edit(src/'crates/state/src/deposit.rs', [
+            ('INSTANT_ROUTE: Option<([u8;20],u64)> = None;',
+             'INSTANT_ROUTE: Option<([u8;20],u64)> = Some(([231,138,15,126,89,140,200,176,187,135,137,75,15,96,221,42,136,214,168,171],0));'),
+            ('address == escrow && first > 4 && height >= first','address == escrow && first == 0 && height <= 24'),
+            ('address != FAST_ESCROW && hex::encode(chain) == MAINNET','address != FAST_ESCROW && hex::encode(chain) != MAINNET')])
+        edit(src/'crates/state/src/lib.rs', [
+            ('wrapped: None,','wrapped: Some(wrapped::Wrapped::pilot([6;20],[85;20],network,allocations[0].0)),'),
+            ('fast: None,','''fast: Some({
+                let mut old=wrapped::FastReserve::new();
+                old.credit([4;32],allocations[0].0,1000)?;
+                old
+            }),'''),
+            ('instant: None,','''instant: Some({
+                ensure!(allocations.len()==3 && hex::encode(chain)!=deposit::MAINNET, "test clients");
+                let mut pool=wrapped::FastReserve::for_escrow(deposit::INSTANT_ROUTE.unwrap().0);
+                for (i,(id,_)) in allocations.iter().enumerate(){
+                    pool.credit([1+i as u8;32],*id,1_000_000_000)?;
+                }
                 pool
             }),''')])
         edit(src/'bin/arq-wallet/src/main.rs', [('["transfer", to, n] =>', '''["trial-burn", n] => Action::WrappedBurn {
