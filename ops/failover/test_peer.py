@@ -10,6 +10,15 @@ import peer
 
 
 class Clock(unittest.TestCase):
+    def test_post_outage_publication_uses_current_slot(self):
+        start,origin=1000000,501.25
+        for height in range(4,25):
+            for missed in (0,1,2,3,32):
+                slot=5*(height-4+missed)
+                for offset in (0,.08,.75,3.6,4.9999):
+                    epoch=peer.slot_epoch(start,origin,height,origin+slot+offset)
+                    self.assertEqual(epoch+5*(height-4)+4,start+slot+4)
+
     def test_rejoining_seats_share_the_same_next_boundary(self):
         # A late commit or replay must not add its own delay to the next slot.
         origin = 2140.125
