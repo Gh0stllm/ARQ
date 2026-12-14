@@ -50,3 +50,22 @@ On the same 76 public certificates the concatenated input SHA3-512 was `31c81160
 Plain Zstandard level 19 saved 1.83%. The segmented design used 50.02% less space per host relative to four complete copies. Total storage across all four hosts is still about two full copies. Today's shared-disk hard links already retain two physical copies of identical archives. No comparable 50% savings on that disk are implied.
 
 All six pairs per segment reconstructed the exact inputs across five segments. Median in-memory reconstruction took 28.6 ms and the maximum was 44.688 ms, excluding remote fetches and signature checks. One corrupted and one unavailable piece were tolerated together. Controls rejected a single piece, too few healthy pieces, a modified manifest and swapped pieces. A separate command-line restore from parity pieces alone matched all 16 input files. No source files were pruned.
+
+## Three-machine test with 12 validators
+
+The December 14 distributed test ran on three separate Contabo instances with four disposable seats each. Each group connected directly to the other hosts over mutually authenticated TLS. No Mac vote or traffic relay was needed. This exercised the fixed-order transfer workload with a nine-vote threshold in both signature systems. See the [checked results](distributed-results.json) and [reproduction steps](README.md#twelve-validators-on-three-hosts).
+
+| Test | Observed result |
+| --- | --- |
+| Payments and blocks | 41 signed transfers in 21 Category 5 blocks at heights 4–24 |
+| Normal cadence | Mean 5.0118 s, range 4.7095–5.7899 s across 14 intervals |
+| Stop all four workers on the first host for 10 s | Finalization paused. The next two intervals were 12.7991 s and 7.1711 s. |
+| Repeat on the second host | 12.5355 s and 7.4078 s |
+| Repeat on the third host | 12.7970 s and 7.1803 s |
+| Stop one seat per host | The remaining nine seats committed heights 19 and 20. All three returning seats replayed both. |
+| Final audits | All 12 histories agreed across 252 seat-height records. The workers recorded 33 certificate replays in total. |
+| Compression | All six recovery pairs per machine restored their exact local sample, 18 checks total. Distribution of shards across machines was not exercised. |
+
+The timing measurement is the ninth observed local commit. Normal timing excludes the three blocked heights and the first interval following each recovery. No interval is omitted from the JSON. Three stopped voters leave nine. Four stopped voters leave eight. With four seats per machine, losing one whole machine therefore stops finalization. The test simulated a host outage by stopping the four staging processes together. It never rebooted a production server. A potential fourth independent machine with one additional full voter would leave 9 of 13 available after any single machine failure. That topology has not been deployed or tested here.
+
+A separate public mainnet check during the rehearsal verified all 108 dual-signature votes on 27 consecutive blocks from 72,718 to 72,744. The 26 proposal intervals averaged 5.00194 s and ranged from 5.00102 to 5.00702 s. Mainnet remained on its previous roster.
