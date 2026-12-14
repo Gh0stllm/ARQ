@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Private chat · ARQ</title>
+<link rel="icon" href="/assets/arq-icon.png">
+<link rel="stylesheet" href="/private.css">
+<script type="module" src="/private.js"></script>
+</head>
+<body>
+<header><a class="brand" href="https://arq.fyi/"><img src="/assets/arq-icon.png" alt="" width="32" height="32">ARQ</a>
+<nav><a href="/">Regular</a><strong>Private</strong><a href="https://qwen.arq.fyi/public.html" id="public">Public · Qwen ↗</a></nav>
+<button type="button" id="clear">Clear</button></header>
+<main>
+<div class="visual"><canvas width="840" height="340" aria-hidden="true"></canvas></div>
+<div class="tag" id="tag">ARQ · Private beta</div>
+<h1>Just this <em>question.</em></h1>
+<p class="intro">Your browser encrypts the question and decrypts the reply. <b>The model server can read both.</b> This off-chain chat saves no history and creates no public record or proof.</p>
+<section id="answer" hidden><div id="asked"></div><h2 id="name"></h2><div id="reply" aria-live="polite"></div></section>
+<form autocomplete="off" id="composer">
+<textarea id="question" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Private question" placeholder="Ask one question…" required></textarea>
+<div class="row"><span id="state" role="status">Checking encryption…</span><button type="submit" id="send" disabled>Send ↗</button></div>
+</form>
+<div class="foot"><span>New key per question</span><span id="size"></span></div>
+<details><summary>What stays private?</summary>
+<p>Each question stands alone. ARQ encrypts messages in your browser before sending them over HTTPS. The model server decrypts them in memory to answer. It can see your text, and network services can see connection details and timing.</p>
+<p>The current exchange stays on this page until you clear it, send another question or leave. You still rely on this website, your browser, its extensions and the server operator. Keep passwords, recovery phrases and other secrets out of chat.</p>
+<p>Private beta uses ML-KEM-1024 and ChaCha20-Poly1305. This integration has no independent audit. <a href="/private-licenses.txt">Licenses</a></p></details>
+</main>
+</body></html>

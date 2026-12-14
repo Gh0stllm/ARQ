@@ -51,3 +51,9 @@
  .activityOpen #backdrop{display:block;position:fixed;inset:0;background:#0009;z-index:3}
 }
 @media(max-width:400px){#health svg{width:14px}.sidehead,header{gap:5px}}
+.mainnetSeats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0;text-decoration:none}
+.mainnetSeats span{font:11px monospace;color:#a6a8b0;text-align:center;padding:5px 0;border-radius:5px;border:1px solid #80808045}
+.mainnetSeats span.included{color:#ffcc87;background:#ffc47915;border-color:#ffc47965}
+.mainnetSeats span.voted{color:#8bf4cf;background:#76f3bf15;border-color:#76f3bf65}
+.mainnetSeats small{grid-column:1/-1;font-size:12px;margin-top:5px;color:inherit}
+@media(prefers-reduced-motion:no-preference){.mainnetSeats span:not(.unknown){animation:seatIn .55s ease-out both}@keyframes seatIn{from{transform:translateY(-3px);opacity:.5}to{transform:none;opacity:1}}}

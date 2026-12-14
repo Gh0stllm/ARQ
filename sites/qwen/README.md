@@ -4,6 +4,10 @@
 
 [On-chain Qwen](https://qwen.arq.fyi/public.html) has its own empty form and publication consent. A new question is public forever, including any text that can be reconstructed from token IDs. No previous turns are included. Only the pending request ID is saved in tab storage. Refreshing checks progress without posting the question again. The [execution guide](../../ops/qwen/execution/) describes sponsorship, validator computation and the first confirmed run.
 
+## Private beta
+
+[Private chat](https://qwen.arq.fyi/private.html) encrypts each exchange in the browser. The model server can read the text during inference. This mode has no saved chat history, blockchain publication or signed receipt. See [protocol and limits](../../ops/sealed/).
+
 ## Regular chat
 
 The studio runs Qwen3 1.7B Q4_K_M without a browser model download or a wallet. Four model processes on the same Contabo server produce a reply. The server compares the answers and verifies ML-DSA-87 and SLH-DSA-SHAKE-256s signatures from each seat. A certified answer is displayed only after all checks pass. After certification, the service queues a hash for the next eligible native payment batch. Follow the block link beneath the answer to check [mainnet inclusion](../../ops/qwen/anchor/mainnet/). A signature attests agreement under the included session keys. The single host and its operator are trusted, and answers may be wrong.

@@ -1,3 +1,4 @@
+import {ready} from './mainnet.bundle.js';
 import {showFees} from './fees.js';
 import {trace,live,sources} from './activity.js';
 import {animate} from './ghost.js';
@@ -91,11 +92,11 @@ $('details').onclick=e=>{const d=$('details'),b=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()};
 $('model').onclick=$('about').onclick=()=>{
   dialog('How it works',[
-    'ARQ mainnet stores the Qwen3 1.7B weights. For regular chat, four copies of the model run off-chain on one server in ARQ’s execution layer. The service checks that the replies match and verifies two Category 5 signatures per validator before showing an answer.',
-    'The starting block is the latest verified ARQ block when generation begins. The AI validators include its reference in your signed receipt. Your message stays off-chain.',
+    'ARQ mainnet stores the Qwen3 1.7B weights. For regular chat, four copies of the model run off-chain on one server in ARQ’s execution layer. The service checks that the replies match and verifies two Category 5 signatures per AI worker before showing an answer.',
+    'The starting block is the latest verified ARQ block when generation begins. The AI workers include its reference in your signed receipt. Your message stays off-chain.',
     'The service queues a hash of the signed receipt for a batch on ARQ mainnet. Follow the block link to check the proof. Your chat needs no wallet or gas.',
     'The signatures confirm agreement. Qwen can still be wrong.',
-    'A monitor checks the four mainnet validators and their five-second block target. If it loses a signature or blocks fall behind, chat pauses.',
+    'A monitor checks the 12 mainnet validators and their five-second block target. If quorum checks fail or blocks fall behind, chat pauses.',
     profile?.ready?'Last checked block #'+profile.height+' · '+profile.occupied+' of '+profile.capacity+' request slots in use.':'Chat is reconnecting.'
   ]);
   const link=dom('a','','View the code and benchmarks ↗');link.href='https://github.com/Gh0stllm/ARQ/tree/release/arq-evm/ops/qwen';link.target='_blank';link.rel='noopener';$('body').append(link);
@@ -107,7 +108,7 @@ $('privacy').onclick=()=>dialog('Your conversation',[
 ]);
 function receipt(row){
   dialog('Signed answer',[
-    '4 of 4 AI validators agreed. The server checked ML-DSA-87 and SLH-DSA-SHAKE-256s from each one.',
+    '4 of 4 AI workers agreed. The server checked ML-DSA-87 and SLH-DSA-SHAKE-256s from each one.',
     row.tokens+' output tokens · '+row.history+' earlier exchanges in context.',
     'Certificate commitment'
   ]);
@@ -136,9 +137,10 @@ async function status(){
     const r=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});
     if(!r.ok)throw Error();profile=await r.json();
   }catch{profile=null}
+  if(!ready(profile))profile=null;
   live(profile);
   $('health').classList.toggle('online',!!profile?.ready);
-  $('network').textContent=profile?.ready?'4 validators':profile?'Paused':'Reconnecting';
+  $('network').textContent=profile?.ready?'12 validators':profile?'Paused':'Reconnecting';
   $('health').title=profile?.ready?'ARQ block #'+profile.height:'Chat pauses if mainnet checks are unavailable.';
   if(!profile?.ready&&!pending)notice('Chat paused while ARQ checks the network. We’ll reconnect automatically.');
   else if($('notice').textContent.startsWith('Chat paused'))notice('');
@@ -206,7 +208,7 @@ function showProgress(d){
   trace(d,receipt);
   const steps=[0,1,2,3].map(i=>dom('b',d.seats?.includes(i)?'lit':''));
   const label=d.ahead?d.ahead+' ahead in queue':d.state==='signing'?'Checking signatures · '+d.seats.length+'/4':
-    d.state==='retry'?'Reconnecting…':'Generating on four validators…';
+    d.state==='retry'?'Reconnecting…':'Generating on four AI workers…';
   if(bar.textContent!==label)bar.replaceChildren(...steps,dom('span','',label));
 }
 function bottom(){requestAnimationFrame(()=>{thread.scrollTop=thread.scrollHeight})}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100f10">
 <title>@NAME@ · ARQ</title>
-<meta name="description" content="ARQ stores @NAME@ on its staging chain. ARQ’s execution layer runs regular chat off-chain.">
+<meta name="description" content="@NAME@ on ARQ. ARQ’s execution layer runs regular chat off-chain.">
 <link rel="icon" href="./assets/arq-icon.png">
 <link rel="stylesheet" href="./studio.css?v=modes1">
 <script type="module" src="./app.js"></script>
@@ -32,14 +32,14 @@
 <a href="@GEMMA@" data-route="gemma"><i class="dot g"></i>Gemma 3<span>4B</span></a>
 <a href="@PHI@" data-route="phi"><i class="dot p"></i>Phi-4<span>Mini</span></a>
 </div>
-<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Staging replay<svg><use href="#out"/></svg></a>
+<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Validator map<svg><use href="#out"/></svg></a>
 <button id="info" class="link"><svg><use href="#star"/></svg>About this chat</button>
 </aside>
 <main>
 <header>
 <button id="expand" aria-label="Open sidebar"><svg><use href="#panel"/></svg></button>
 <button id="name">@NAME@ <span>· ARQ</span></button>
-<a class="mode" href="./onchain.html">On-chain <span>· Test</span></a>
+<a class="mode" href="/private.html">Private ↗</a>
 <button id="health" aria-controls="activity" aria-expanded="false"><i></i><span id="status">Connecting</span><svg><use href="#pulse"/></svg></button>
 <button id="motion" aria-label="Pause animation">Ⅱ</button>
 <button id="mini" class="new" aria-label="New chat"><svg><use href="#edit"/></svg></button>
@@ -52,8 +52,8 @@
 <h1>@HEAD@ <em>@ITALIC@</em></h1>
 </div>
 <div id="write">
-<div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
-<p class="model-note">ARQ stores @SHORT@’s weights on its staging chain. ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt><a href="/private.html">Private ↗</a></dt><dd>Browser encryption. The server sees your text.</dd></div><div><dt><a href="https://qwen.arq.fyi/public.html">Public · Qwen ↗</a></dt><dd>Mainnet records the question and reply.</dd></div></dl></div>
+<p class="model-note">ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="problem" role="alert" hidden></div>
 <form id="form">
 <textarea id="prompt" rows="1" maxlength="1800" aria-label="Message @NAME@" placeholder="Ask @SHORT@ anything…" required></textarea>
@@ -73,12 +73,12 @@
 <small id="phase">Waiting for a prompt</small>
 <div id="graph"></div>
 <dl><dt>First text</dt><dd id="latency">—</dd><dt>Elapsed</dt><dd id="elapsed">—</dd><dt>Output tokens</dt><dd id="tokens">—</dd><dt>Model</dt><dd>Q4_K_M</dd></dl>
-<p>ARQ’s execution layer uses a copy of @SHORT@ restored from its staging blockchain. No prompt, reply or receipt goes on-chain in regular chat.</p>
-<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Signed staging runs <svg><use href="#out"/></svg></a>
+<p>ARQ runs @SHORT@ on a dedicated model server. No prompt, reply or receipt goes on-chain in regular chat.</p>
+<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">ARQ mainnet validators <svg><use href="#out"/></svg></a>
 </section>
 <dialog id="about"><div class="bar"><h2>@NAME@</h2><button id="dismiss" aria-label="Close">×</button></div>
-<p>ARQ’s staging chain holds @MAKER@’s @NAME@ model weights. In regular chat, ARQ’s execution layer runs a verified copy on a dedicated server. Mainnet validators do not process these messages. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
+<p>In regular chat, ARQ’s execution layer runs a verified copy on a dedicated server. Mainnet validators do not process these messages. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
 <p>Each message sends up to four previous exchanges from this chat, trimmed to fit. Chat history stays in this tab’s session storage and may return if your browser restores the tab. Use Clear to remove it.</p>
 <p>The server processes text in memory. This chat has no wallet, signatures or on-chain record. Keep passwords, seeds and private keys out of messages.</p>
-<a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Explore recorded staging blocks <svg><use href="#out"/></svg></a></dialog>
+<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">Live validator map <svg><use href="#out"/></svg></a></dialog>
 </body></html>

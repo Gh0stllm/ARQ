@@ -1,3 +1,4 @@
+import {ready,participation} from './mainnet.bundle.js'
 const $=id=>document.getElementById(id);
 const create=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const short=hash=>hash.slice(0,7)+'…'+hash.slice(-6);
@@ -23,7 +24,7 @@ document.addEventListener('keydown',e=>{
 narrow.addEventListener('change',()=>{document.querySelector('main').inert=false;opened(!narrow.matches)});
 opened(!narrow.matches);
 for(let n=1;n<=4;n++){
-  const v=create('div','peer');v.append(create('i'),create('span','','V0'+n));$('peers').append(v);
+  const v=create('div','peer');v.append(create('i'),create('span','','A0'+n));$('peers').append(v);
 }
 function hashLink(hash){
   const btn=create('button','hash',short(hash));btn.title=hash+' · Copy';
@@ -39,7 +40,7 @@ function line(label,value){
 let activeBlock=0;
 export function live(profile){
   const b=profile?.block;
-  const ok=profile?.ready&&b?.votes===4;
+  const ok=ready(profile);
   $('feedState').textContent=ok?'Live':'Paused';
   $('feedState').classList.toggle('live',!!ok);
   if(!ok){
@@ -49,7 +50,7 @@ export function live(profile){
   activeBlock=b.height;
   const block=link(explorer+'#block/'+b.height,'','currentBlock');
   block.append(create('strong','','#'+b.height.toLocaleString('en-US')),create('span','',b.count+(b.count===1?' transaction':' transactions')));
-  $('blocks').replaceChildren(block);
+  $('blocks').replaceChildren(block,participation(b));
   $('chainList').replaceChildren();
   for(const tx of b.txs){
     if(!/^[0-9a-f]{64}$/.test(tx.hash))continue;
@@ -67,9 +68,9 @@ export function trace(r,openProof){
     r.ahead?r.ahead+' ahead in queue':r.state==='retry'?'Reconnecting':seats.length?'Checking signatures':hash?'Generating answer':'Preparing request';
   for(const [i,v] of [...$('peers').children].entries()){
     v.classList.toggle('signed',seats.includes(i));
-    v.title='Validator '+(i+1)+(done?' · Both signatures verified':seats.includes(i)?' · Vote received':'');
+    v.title='AI worker '+(i+1)+(done?' · Both signatures verified':seats.includes(i)?' · Vote received':'');
   }
-  $('votes').textContent=done?'4/4 signed · 8 signatures checked':busy?seats.length+'/4 votes received':'4 AI validators';
+  $('votes').textContent=done?'4/4 signed · 8 signatures checked':busy?seats.length+'/4 votes received':'4 AI workers';
   const box=$('trace');box.replaceChildren();
   if(!r){box.append(create('p','','Send a question to follow its request, votes and signed receipt.'));return}
   if(hash)box.append(line('Request',hashLink(hash)));

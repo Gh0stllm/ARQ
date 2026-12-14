@@ -1,4 +1,5 @@
 import {animate} from './ghost.js'
+import {ready} from './mainnet.bundle.js'
 import {live} from './activity.js'
 
 export const $=id=>document.getElementById(id)
@@ -105,7 +106,7 @@ export function studio({name,about,validate,submit}){
     const r=active, blocks=r?.blocks||[]
     $('step').textContent=r?.phase||'Ready for input'
     $('flow').className=busy?'busy':r?.done?'done':'idle'
-    $('votes').textContent=gpt?(blocks.length?'4 / 4 dual votes':'Awaiting votes'):'4 validators · 20 tokens per block'
+    $('votes').textContent=gpt?(blocks.length?'4 / 4 dual votes':'Awaiting votes'):'8 of 12 quorum · 20 tokens per block'
     $('peers').hidden=!gpt
     for(const p of $('peers').children)p.classList.toggle('signed',gpt&&blocks.length>0)
     $('trace').replaceChildren()
@@ -171,9 +172,9 @@ export function studio({name,about,validate,submit}){
     update()
   }
   function network(p){
-    online=gpt?!!p&&p.online!==false&&(p.remaining===undefined||p.remaining>45):!!p?.ready&&p.block?.votes===4
+    online=gpt?!!p&&p.online!==false&&(p.remaining===undefined||p.remaining>45):ready(p)
     $('health').classList.toggle('online',online)
-    $('network').textContent=online?(gpt?'Staging live':'4 validators'):'Paused'
+    $('network').textContent=online?(gpt?'Staging live':'12 validators'):'Paused'
     if(gpt){
       $('feedState').textContent=online?'Live':'Paused'
       $('feedState').classList.toggle('live',online)

@@ -151,3 +151,7 @@ footer{font-size:11px}
 .ai-modes dl dt,.ai-modes dl dd{font-size:12px}
 .talking .ai-modes{display:none}
 @media(max-height:730px){#pet,#ghost,#sculpt{max-height:14dvh}.ai-modes dl>div{padding-block:3px}.ai-modes{margin-bottom:7px}}
+.ai-modes dt a{color:inherit;text-decoration:underline;text-decoration-color:#8888;text-underline-offset:3px}
+.ai-modes dl>div:has(a){transition:border-color .24s,transform .24s}
+.ai-modes dl>div:has(a):hover{border-color:var(--gold,#ffbd75)}
+@media(prefers-reduced-motion:no-preference){.ai-modes dl>div:has(a):hover{transform:translateY(-2px)}}
