@@ -11,7 +11,8 @@ def check(rows,i,baseline=None):
     if not __debug__:raise ValueError("enable assertions")
     base=previous[i]
     ahead=baseline is not None
-    h=108 if ahead else 90
+    h=baseline['final_height'] if ahead else 90
+    assert h in (90,108,126)
     parent=dict(height=h,root=baseline['final_root']) if ahead else base['series']
     expected=['original','reconstructed','audit']+(['request']+['slot']*6)*3+['answer']*3+['committed','reconstructed','audit','verified']
     if ahead:
@@ -53,6 +54,7 @@ def check(rows,i,baseline=None):
     assert len({r['request'] for r in runs})==3
     details={}
     if ahead:
+        assert start.get('head_start',0)==(1.55 if h==126 else 0)
         seats=rows[-5]['seats']
         assert len(seats)==4 and all(len(a)==18 for a in seats)
         for a in seats:
@@ -80,5 +82,7 @@ if __name__=='__main__':
     records=[]
     for i in (2,3):
         b=check(read(root,i),i)
-        records.append(dict(direct=b,overlap=check(read(root,i,'ahead'),i,b)))
+        overlap=check(read(root,i,'ahead'),i,b)
+        priority=check(read(root,i,'priority'),i,overlap)
+        records.append(dict(direct=b,overlap=overlap,priority=priority))
     print(json.dumps(records,indent=2))
