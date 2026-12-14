@@ -12,6 +12,8 @@ import tempfile
 import time
 
 SIZE=3473
+BURNS=(7,11,15)
+BURN_SIZE=3481
 QUORUM=8
 TIMEOUT=.58
 
@@ -29,7 +31,7 @@ def validate_state(payload):
     view,accepted,raw=row
     if type(view)!=int or type(accepted)!=int or not 0<=view<=1000000 or not -1<=accepted<=view:
         raise ValueError('bad view')
-    if type(raw)!=str or len(raw)!=(2*SIZE if accepted>=0 else 0) or bytes.fromhex(raw).hex()!=raw:
+    if type(raw)!=str or len(raw) not in ((2*SIZE,2*BURN_SIZE) if accepted>=0 else (0,)) or bytes.fromhex(raw).hex()!=raw:
         raise ValueError('bad proposal')
     return row
 
@@ -66,15 +68,17 @@ def client(config,me,h,db,bus,view):
         nonce=dict(x.split('=',1) for x in status.split())['nonce']
         with tempfile.TemporaryDirectory(dir=bus) as tmp:
             tx=Path(tmp)/'tx'
+            action=['trial-burn'] if config.get('instant') and h in BURNS else ['transfer',config['receiver']]
             subprocess.run(['../arq-wallet','sign','../client.arqkey',config['chain'],who,
-                nonce,'0',str(h),'7000','1',tx,'transfer',config['receiver'],str(1+secrets.randbelow(1000000))],
+                nonce,'0',str(h),'7000','1',tx,*action,str(1+secrets.randbelow(1000000))],
                 stdout=subprocess.DEVNULL,timeout=2,check=True)
             tx.replace(out)
     return out.read_bytes()
 
 
-def preview(raw,db,h):
-    if len(raw)!=SIZE or raw[114]!=1 or int.from_bytes(raw[82:90],'little')!=h:
+def preview(raw,db,h,instant=False):
+    size,tag=(BURN_SIZE,10) if instant and h in BURNS else (SIZE,1)
+    if len(raw)!=size or raw[114]!=tag or int.from_bytes(raw[82:90],'little')!=h:
         return False
     with tempfile.TemporaryDirectory() as tmp:
         stage=Path(tmp)
@@ -116,7 +120,7 @@ def select(p,pool,h,bus,target):
         if decision:
             n,value=decision
             raw=bytes.fromhex(value)
-            if value not in validated and not preview(raw,db,h):
+            if value not in validated and not preview(raw,db,h,p.config.get("instant")):
                 raise ValueError('invalid payment decision')
             p.atomic(saved,raw)
             p.atomic(bus/'selected',str(n).encode())
@@ -134,7 +138,7 @@ def select(p,pool,h,bus,target):
             wire=(offer.read_bytes() if offer.exists() else None) if me==who else p.fetch(who,h,'offer')
             if wire:
                 current,ballot,value=validate_state(wire)
-                if current==ballot==view and preview(bytes.fromhex(value),db,h):
+                if current==ballot==view and preview(bytes.fromhex(value),db,h,p.config.get("instant")):
                     if me==who or not dropping or h in (9,17):
                         validated.add(value)
                         local=[view,view,value]
