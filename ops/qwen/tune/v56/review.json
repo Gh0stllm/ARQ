@@ -1,0 +1,6 @@
+{
+  "v3/holdout/w_balance/069d0d9cbde5e00955f7094725314e9e1b693fe2e613bdf76415515f4dcc263c": {
+    "pass": false,
+    "reason": "Generic disclaimer omits wallet access and account verification."
+  }
+}
