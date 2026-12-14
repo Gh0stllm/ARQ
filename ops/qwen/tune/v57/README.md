@@ -23,3 +23,13 @@ python check_trial.py v57
 node ../../../evm/test-qwen-tune.mjs v57
 python v57/quality_wallet.py "$TOKENIZER" ../../../target/release/examples/ai-certificate
 ~~~
+
+## Fresh wording
+
+The [eight new questions](fresh.txt) were frozen in [commit 6d66d8e](https://github.com/Gh0stllm/ARQ/commit/6d66d8ede884317f93571b74bf39699f3c4a0989) after the weights were fixed. [Both local decoders passed eight of eight](evidence/fresh.json), including mixed deposit and gas wording. These are small, in-house checks. They do not establish accuracy on unrelated or multi-turn questions. The raw answer, including any omissions, is evaluated independently of the reference in the website.
+
+~~~sh
+python v57/fresh_check.py routed "$TOKENIZER" "$LLAMA_SERVER" "$NEW_IMAGE"
+python v57/fresh_check.py portable "$TOKENIZER" "$BENCH" "$NEW_IMAGE"
+python v57/verify_fresh.py "$TOKENIZER"
+~~~
