@@ -18,8 +18,8 @@ def require(enabled,message):
         raise ValueError(message)
 
 
-def load(name,mode,image,expected,tok):
-    records=list(map(json.loads,(E/(name+'.jsonl')).read_text().splitlines()))
+def load(name,mode,image,expected,tok,folder=E):
+    records=list(map(json.loads,(folder/(name+'.jsonl')).read_text().splitlines()))
     for row,(case,q,topic) in zip(records,expected,strict=True):
         require((row['case'],row['question'],row['topic'])==(case,q,topic),case)
         require(row['model']==image and row['mode']==mode and row['text'].strip(),case)

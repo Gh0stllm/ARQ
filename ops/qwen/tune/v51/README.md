@@ -44,3 +44,5 @@ The [12 follow-up questions](final.txt) were chosen after the recipient fix. No 
 ## Verdict
 
 Keep this version out of production. Regular chat with the formatter passed 74 of 74 local checks. The portable decoder passed 73 of 74. On the earlier Robinhood fee question it reversed ETH and wGH0ST. The [raw portable transcript](evidence/portable.jsonl) retains the error. Its [Contabo rehearsal](evidence/report.json) completed 34 archive slots and 37 inference slots within the block budget. Five inference deadlines and two other safety checks deferred work while payments continued. A successful replay says nothing about the truth of an answer.
+
+The [Contabo regular chat receipts](evidence/committee.jsonl) verified for 28 requests. Only 27 answers passed. The answer to `new/smart` described the bridge route instead of resolving a contract wallet versus its owner. The identical input passed on the local regular decoder. The [quality gate](verify_outputs.py) must exit with an error for this revision even after all receipt checks pass.

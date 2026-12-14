@@ -1,0 +1,97 @@
+{
+  "v5-regular/new": {
+    "correct": 7,
+    "total": 16,
+    "failures": [
+      "new/wire",
+      "new/fund",
+      "new/forward",
+      "new/false",
+      "new/cut",
+      "new/screen",
+      "new/backup",
+      "new/report",
+      "new/smart"
+    ]
+  },
+  "regular/new": {
+    "correct": 14,
+    "total": 16,
+    "failures": [
+      "new/smart",
+      "new/watch"
+    ]
+  },
+  "regular/regression": {
+    "correct": 44,
+    "total": 46,
+    "failures": [
+      "v5/check/w_native",
+      "v3/holdout/w_balance"
+    ]
+  },
+  "v5-portable/new": {
+    "correct": 14,
+    "total": 16,
+    "failures": [
+      "new/home",
+      "new/cut"
+    ]
+  },
+  "portable/new": {
+    "correct": 16,
+    "total": 16,
+    "failures": []
+  },
+  "portable/regression": {
+    "correct": 45,
+    "total": 46,
+    "failures": [
+      "v4/unseen/b_gas"
+    ]
+  },
+  "portable/final": {
+    "correct": 12,
+    "total": 12,
+    "failures": []
+  },
+  "routed/new": {
+    "correct": 16,
+    "total": 16,
+    "failures": []
+  },
+  "routed/regression": {
+    "correct": 46,
+    "total": 46,
+    "failures": []
+  },
+  "routed/final": {
+    "correct": 12,
+    "total": 12,
+    "failures": []
+  },
+  "recipient-only/new": {
+    "correct": 16,
+    "total": 16,
+    "failures": []
+  },
+  "recipient-only/regression": {
+    "correct": 45,
+    "total": 46,
+    "failures": [
+      "v3/holdout/w_balance"
+    ]
+  },
+  "committee/new": {
+    "correct": 15,
+    "total": 16,
+    "failures": [
+      "new/smart"
+    ]
+  },
+  "committee/regression": {
+    "correct": 12,
+    "total": 12,
+    "failures": []
+  }
+}

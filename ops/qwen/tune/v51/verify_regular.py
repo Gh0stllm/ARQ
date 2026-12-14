@@ -15,20 +15,25 @@ def require(condition):
         raise ValueError('regular evidence mismatch')
 
 
-def verify(file,tool):
+def verify(file,tool,folder=HERE,checks=None):
     rows=[json.loads(s) for s in file.read_text().splitlines()]
+    blocks=list(map(json.loads,(file.parent/'regular-guard.jsonl').read_text().splitlines()))
+    require(len(blocks)>=2)
+    for i,b in enumerate(blocks):
+        require(b['height']==blocks[0]['height']+i and b['votes']==4)
+        require(4.5<=b['interval']<=5.5 and 0<=b['lag']<4.85 and 0<b['gap']<7)
     certificates=(file.parent/'regular-certificates.bin').read_bytes()
     offset=0
     roster=rows[0]
-    expected=json.loads((HERE/'candidate/manifest.json').read_text())['model']
-    archive=json.loads((HERE/'evidence/public.json').read_text())
-    report=json.loads((HERE/'evidence/report.json').read_text())
-    tip=json.loads((HERE/'evidence/slots.jsonl').read_text().splitlines()[-1])
+    expected=json.loads((folder/'candidate/manifest.json').read_text())['model']
+    archive=json.loads((folder/'evidence/public.json').read_text())
+    report=json.loads((folder/'evidence/report.json').read_text())
+    tip=json.loads((folder/'evidence/slots.jsonl').read_text().splitlines()[-1])
     require(roster['event']=='roster' and roster['model']==expected==report['model'])
     require(tip['event']=='complete' and tip['root']==report['root'])
     require(roster['runtime']==layer.RUNTIME and roster['chain']==archive['chain'])
     require(len(roster['keys'])==len(set(roster['keys']))==4)
-    layer.TOOL=tool.resolve()
+    layer.TOOL=Path(tool).resolve()
     results=[]
     with TemporaryDirectory() as tmp:
         for i,key in enumerate(roster['keys']):
@@ -36,7 +41,7 @@ def verify(file,tool):
         parent='00'*32
         nonce=set()
         session=rows[1]['request']['session']
-        for index,(row,(key,q,topic)) in enumerate(zip(rows[1:],suite()[:28],strict=True)):
+        for index,(row,(key,q,topic)) in enumerate(zip(rows[1:],(suite()[:28] if checks is None else checks),strict=True)):
             req,res=row['request'],row['result']
             length=row['certificate_bytes']
             require(type(length) is int and 0<length<=len(certificates)-offset)

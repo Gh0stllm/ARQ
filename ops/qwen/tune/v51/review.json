@@ -79,6 +79,10 @@
     "pass": false,
     "reason": "Fails to distinguish the owner from the receiving contract wallet."
   },
+  "new/smart/297a4a217f1c9f3e2d5f601c448e3b29ec145e1613618292b24dc79c21d94916": {
+    "pass": false,
+    "reason": "Describes the bridge route and omits which wallet should receive funds."
+  },
   "new/smart/b2ccbc92ed8b409f2a8d70b1c031f09fce0a62feba335a2be133d5251a363b92": {
     "pass": false,
     "reason": "Answers the route instead of identifying the recipient."

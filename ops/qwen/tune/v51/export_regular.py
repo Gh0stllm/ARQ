@@ -5,13 +5,13 @@ import sys
 from compare import HERE, suite
 
 
-def save(file):
+def save(file,output=HERE,checks=None):
     rows=list(map(json.loads,file.read_text().splitlines()))
-    if len(rows)!=29 or set(rows[0])!={'event','chain','model','runtime','keys'}:
+    if len(rows)!=(29 if checks is None else len(checks)+1) or set(rows[0])!={'event','chain','model','runtime','keys'}:
         raise ValueError('incomplete or invalid rehearsal')
-    folder=HERE/'evidence'
+    folder=output/'evidence'
     certs=bytearray()
-    for row,(key,q,_) in zip(rows[1:],suite()[:28],strict=True):
+    for row,(key,q,_) in zip(rows[1:],(suite()[:28] if checks is None else checks),strict=True):
         if set(row)!={'event','case','request','result','root','seconds','certificate'} or row['case']!=key:
             raise ValueError(key)
         if set(row['request'])!={'session','index','parent','prompt','model_sha256','runtime_sha256',
