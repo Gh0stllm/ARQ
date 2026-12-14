@@ -512,6 +512,10 @@ fn main() -> Result<()> {
     {
         return transition::run(Path::new(root),seat.parse()?,height.parse()?,digest,cmd=="seal-transition");
     }
+    #[cfg(feature = "model-archive")]
+    if let [cmd,root,seat,pin]=args.as_slice() && cmd=="check-archive-resume" {
+        return seat_service::check_resume(Path::new(root),seat.parse()?,Path::new(pin));
+    }
     if let [cmd,root,seat]=args.as_slice() && cmd=="successor-service" {
         return seat_service::serve(Path::new(root),seat.parse()?);
     }

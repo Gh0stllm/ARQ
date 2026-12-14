@@ -1,5 +1,5 @@
 //! Resident successor seat. No network listener, no key import from peer files.
-//! Every start verifies the local handover and replays every subsequent archive.
+//! Verify the handover, an optional fixed certified checkpoint, and the entire suffix.
 use super::*;
 use arq_local_validator::handoff::{Successor, verified_successor};
 use arq_state::Ledger;
@@ -300,6 +300,27 @@ impl Worker<'_> {
     }
 }
 
+#[cfg(feature = "model-archive")]
+pub(super) fn check_resume(root: &Path, me: usize, pin: &Path) -> Result<()> {
+    ensure!(me < 12, "invalid seat");
+    arq_state::ai::set_seat(me % 4)?;
+    let dir = root.join(format!("val-{me}"));
+    let origin = Store::read_snapshot(&root.join("genesis/checkpoint"))?;
+    let mut epoch = verified_successor(&root.join("genesis/transition.bin"),
+        origin.chain(), origin.height(), origin.root())?;
+    let mut state = Store::read_snapshot(pin)?;
+    let local = Store::read_snapshot(&dir.join("db"))?;
+    epoch.resume_archive(&state, &read_cert(&dir.join("blocks/80466"))?)?;
+    for h in state.height()+1..=local.height() {
+        let raw = read_cert(&dir.join("blocks").join(h.to_string()))?;
+        epoch.replay(&mut state, &raw, |s, body| receipt(root, s, body))?;
+    }
+    ensure!(state.height() == local.height() && state.chain() == local.chain()
+        && state.root() == local.root(), "unverified tip");
+    println!("verified={} root={}", state.height(), hex::encode(state.root()));
+    Ok(())
+}
+
 pub fn serve(root: &Path, me: usize) -> Result<()> {
     ensure!(
         me < 12 && !cfg!(feature = "hybrid-trial"),
@@ -318,6 +339,15 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
     let vote = key(&dir.join("vote.arqkey"))?;
     let journal = epoch.signer(&dir.join("signer"), me as u8, &vote)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
+    #[cfg(feature = "model-archive")]
+    if local.height() >= 80466 {
+        let pin = Path::new("/opt/arq-wa-80520/pin");
+        if pin.join("snapshot").try_exists()? {
+            let checkpoint = Store::read_snapshot(pin)?;
+            epoch.resume_archive(&checkpoint, &read_cert(&dir.join("blocks/80466"))?)?;
+            state = checkpoint;
+        }
+    }
     for h in state.height() + 1..=local.height() {
         let raw = read_cert(&dir.join("blocks").join(h.to_string()))?;
         let mut result = None;
@@ -355,6 +385,11 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
         vote,
         strong,
     };
+    #[cfg(feature = "model-archive")]
+    if std::env::var_os("ARQ_WAIT_REPLAY").is_some() {
+        println!("ready");
+        std::io::stdout().flush()?;
+    }
     let input = std::io::stdin();
     let mut input = input.lock();
     loop {

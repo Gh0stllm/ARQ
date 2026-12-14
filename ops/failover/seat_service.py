@@ -1,4 +1,5 @@
 """Single resident Rust worker per local validator seat."""
+import os
 import selectors
 import subprocess
 
@@ -7,8 +8,20 @@ class Seat:
     def __init__(self, binary, root, seat):
         if type(seat) is not int or not 0<=seat<12:
             raise ValueError('bad seat')
+        wait = os.path.isfile('/opt/arq-wa-80520/wait-replay')
         self.child=subprocess.Popen([binary,'successor-service',root,str(seat)],
+                                    env=dict(os.environ,ARQ_WAIT_REPLAY='1') if wait else None,
                                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,bufsize=0)
+
+        if wait:
+            try:
+                with selectors.DefaultSelector() as poll:
+                    poll.register(self.child.stdout,selectors.EVENT_READ)
+                    if not poll.select(timeout=1200) or self.child.stdout.readline(16)!=b'ready\n':
+                        raise RuntimeError('replay incomplete')
+            except BaseException:
+                self.close()
+                raise
 
     def close(self):
         self.child.stdin.close()
