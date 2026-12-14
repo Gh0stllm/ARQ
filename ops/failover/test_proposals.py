@@ -2,7 +2,7 @@
 import itertools
 import json
 import unittest
-from proposals import SIZE, leader, chosen, inherited, validate_state
+from proposals import BURN_SIZE, preview, SIZE, leader, chosen, inherited, validate_state
 
 A='11'*SIZE
 B='22'*SIZE
@@ -36,6 +36,17 @@ class Proposals(unittest.TestCase):
         rows={i:[3,1,A] for i in range(7)}
         rows[7]=[3,1,B]
         self.assertRaises(ValueError,inherited,rows,3)
+
+    def test_mixed_burn_workload(self):
+        burn='33'*BURN_SIZE
+        self.assertEqual(validate_state(json.dumps([1,1,burn])),[1,1,burn])
+        self.assertRaises(ValueError,validate_state,json.dumps([1,1,burn+'00']))
+        raw=bytearray(BURN_SIZE)
+        raw[114]=10
+        raw[82]=7
+        self.assertFalse(preview(raw,None,7))
+        self.assertFalse(preview(raw,None,8,True))
+        self.assertFalse(preview(bytes(SIZE),None,7,True))
 
     def test_rotation(self):
         for h in range(4,25):
