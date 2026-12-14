@@ -18,7 +18,9 @@ def edit(path, changes):
         data=data.replace(before,after)
     path.write_text(data)
 
-def build(work, seats, threshold=9):
+def build(work, seats, threshold=9, fresh=False):
+    if fresh and (seats,threshold)!=(12,8):
+        raise ValueError("fresh workload requires the 12-seat outage trial")
     if (seats,threshold) not in ((12,8),(12,9),(13,9)):
         raise ValueError("unsupported staging quorum")
     if not __debug__:
@@ -53,14 +55,31 @@ def build(work, seats, threshold=9):
     edit(ops/'quorum.rs',[(f'{part}.len() < 3',f'{part}.len() < {threshold}') for part in ('set','extra')])
     edit(ops/'build.py',[('for i in range(4):',f'for i in range({seats}):')])
     d=work/'ledger'
+    if fresh:
+        # Register a distinct disposable client on each host at bootstrap.
+        edit(src/'scripts/stress-category5.py',[
+            ('    signers=[sender]', """    signers=[sender]
+    signers.extend(wallet('keygen','ml',root/f'sender{i}.arqkey') for i in (1,2))"""),
+            ('        sign(h-1,h,out,h==1)',"""        client=key if h==1 else root/f'sender{h-1}.arqkey'
+        wallet('sign',client,chain,signers[h-1],0,0,h,70000,1,out,'register')""")])
+        target=ops/'quorum.rs'
+        code=target.read_text()
+        start=code.index('    let manifest =')
+        end=code.index('    let result =',start)
+        # Keep the original chain exclusion and independently execute every payment.
+        target.write_text(code[:start]+'''    ensure!((4..=24).contains(&h) && body.len()==3473
+        && body[114]==1, "expected a fresh staging transfer");
+''' +code[end:])
     builder=runpy.run_path(str(ops/'build.py'))
-    builder['prepare'](d,120)
+    builder['prepare'](d,1 if fresh else 120)
     path=d/'net/plan.json'
     plan=json.loads(path.read_text())
     chain=bytes.fromhex(plan['chain'])
     if len(chain)!=32 or plan['chain']=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f':
         raise ValueError("disposable chain required")
     plan.update(voting_threshold=threshold)
+    if fresh:
+        plan.update(fresh=True,schedule={})
     path.write_text(json.dumps(plan,sort_keys=True))
     if threshold==8:
         # Only this freshly generated 12-key test chain can use the exception.
@@ -74,6 +93,11 @@ def build(work, seats, threshold=9):
         }}"""
         edit(d/'crates/consensus/src/certificates.rs',[(original,guard)])
     builder['compile_trial'](d)
+    if fresh:
+        subprocess.run(['cargo','build','--release','--locked','--offline','--target',
+                        'x86_64-unknown-linux-musl','-p','arq-wallet'],cwd=d,check=True,
+                        env={**os.environ,'CARGO_TARGET_DIR':str(d/'target'),
+                             'CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER':'rust-lld'})
     subprocess.run(['cargo','build','--release','--locked','--offline','-p','arq-local-validator','-p','arq-node'],
                    cwd=d,check=True,env={**os.environ,'CARGO_TARGET_DIR':str(d/'target')})
 
@@ -83,5 +107,6 @@ if __name__=='__main__':
     parser.add_argument("work",type=Path)
     parser.add_argument("seats",type=int)
     parser.add_argument("--threshold",type=int,choices=(8,9),default=9)
+    parser.add_argument("--fresh",action="store_true")
     args=parser.parse_args()
-    build(args.work.resolve(),args.seats,args.threshold)
+    build(args.work.resolve(),args.seats,args.threshold,args.fresh)
