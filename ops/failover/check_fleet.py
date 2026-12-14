@@ -50,6 +50,7 @@ def check(paths):
         assert times[h-1]<=t+.3 and min(rows[i,h][0] for i in range(12))>=u-.3
     for h in (19,20):
         assert all(rows[i,h][1]=='replay' for i in (0,4,8))
+        assert all(rows[i,h][1]=='vote' for i in range(12) if i%4)
         assert all(rows[i,h][0] < rows[i,h+1][0] for i in range(12))
     intervals={h:round(times[h]-times[h-1],4) for h in range(5,25)}
     stable=[t for h,t in intervals.items() if h not in outages and h-1 not in outages]
