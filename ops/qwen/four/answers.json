@@ -1,0 +1,68 @@
+{
+  "1.7B": {
+    "direct": {
+      "wallet": true,
+      "gas": true,
+      "bridge": false,
+      "return": false,
+      "cash": false,
+      "quorum": false,
+      "overlap": false,
+      "clock": false,
+      "fee": false,
+      "logic": false,
+      "authority": false,
+      "seed": false
+    },
+    "with_reference": {
+      "wallet": true,
+      "gas": true,
+      "bridge": false,
+      "return": false
+    }
+  },
+  "4B": {
+    "direct": {
+      "wallet": false,
+      "gas": false,
+      "bridge": false,
+      "return": true,
+      "cash": true,
+      "quorum": true,
+      "overlap": false,
+      "clock": false,
+      "fee": false,
+      "logic": false,
+      "authority": true,
+      "seed": true
+    },
+    "with_reference": {
+      "wallet": true,
+      "gas": true,
+      "bridge": false,
+      "return": true
+    }
+  },
+  "3.5-2B": {
+    "direct": {
+      "wallet": false,
+      "gas": false,
+      "bridge": false,
+      "return": false,
+      "cash": true,
+      "quorum": true,
+      "overlap": false,
+      "clock": false,
+      "fee": false,
+      "logic": false,
+      "authority": true,
+      "seed": true
+    },
+    "with_reference": {
+      "wallet": true,
+      "gas": false,
+      "bridge": false,
+      "return": true
+    }
+  }
+}
