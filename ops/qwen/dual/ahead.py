@@ -6,7 +6,7 @@ from contextlib import contextmanager,ExitStack
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from http.client import HTTPConnection
 from threading import Thread
-from time import monotonic
+from time import monotonic,sleep
 import json
 
 def predict(port,path,request):
@@ -21,12 +21,16 @@ def predict(port,path,request):
     finally:c.close()
 
 class Window:
-    def __init__(self,seat,pool,execute=predict):
+    def __init__(self,seat,pool,execute=predict,head_start=0):
+        self.head_start=head_start
         self.port=17500+seat
         self.execute=execute
         self.pool=pool
         self.pending=None
         self.stats=[]
+    def prepare(self,spec,step):
+        if step==1 and self.head_start:sleep(self.head_start)
+        return self.execute(self.port,'/completion',spec)
     def compute(self,request):
         start=monotonic()
         # The worker is immutable for this instance. The key includes every
@@ -53,7 +57,7 @@ class Window:
                 request['temperature']==0 and len(request['prompt'])+20<=319):
             spec=dict(request,prompt=request['prompt']+ids)
             self.pending=(json.dumps(spec,sort_keys=True,allow_nan=False),step+1,
-                          self.pool.submit(self.execute,self.port,'/completion',spec))
+                          self.pool.submit(self.prepare,spec,step))
         return data
 
 def handler(window):
@@ -79,12 +83,12 @@ def handler(window):
     return Handler
 
 @contextmanager
-def windows():
+def windows(head_start):
     with ExitStack() as stack:
         windows=[]
         for seat in range(4):
             pool=stack.enter_context(ThreadPoolExecutor(max_workers=1))
-            w=Window(seat,pool)
+            w=Window(seat,pool,head_start=head_start)
             srv=stack.enter_context(HTTPServer(('127.0.0.1',17400+seat),handler(w)))
             t=Thread(target=srv.serve_forever,args=(.05,),daemon=True)
             t.start()
@@ -93,23 +97,24 @@ def windows():
             windows.append(w)
         yield windows
 
-def run(i,root):
+def run(i,root,phase):
     from pathlib import Path
     from pace import worker_source,questions
     from exercise import Trial,post,tokens,spec
     from trial import net,check_tip,MODEL,chain,parallel,log
     if not __debug__ or i not in (2,3):raise ValueError('isolated trial only')
     prior=json.loads(Path('prior.json').read_text())[i]
+    height,delay={'overlap':(108,0),'priority':(126,1.55)}[phase]
     tip=check_tip()
-    assert spec['index']==i and tip['root']==root and tip['height']=='108'
+    assert spec['index']==i and tip['root']==root and tip['height']==str(height)
     assert chain==prior['chain'] and MODEL==prior['sha256']
-    assert tip['active']=='false' and not (net/'109').exists()
-    log('original',idx=i,chain=chain,sha=MODEL,height=108,root=root)
+    assert tip['active']=='false' and not (net/str(height+1)).exists()
+    log('original',idx=i,chain=chain,sha=MODEL,height=height,root=root,head_start=delay)
     original=worker_source(Path('workers.py').read_text())
     assert original.count('17400+i')==2
     Path('look_workers.py').write_text(original.replace('17400+i','17500+i'))
     from look_workers import workers
-    with workers(),windows() as seats:
+    with workers(),windows(delay) as seats:
         inputs=[]
         for question in questions:
             p=parallel(lambda seat:tokens(seat,question))
@@ -138,4 +143,4 @@ def run(i,root):
 
 if __name__=='__main__':
     import sys
-    run(int(sys.argv[1]),sys.argv[2])
+    run(int(sys.argv[1]),sys.argv[2],sys.argv[3])
