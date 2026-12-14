@@ -18,7 +18,7 @@ def public_tokens(text, block=None):
     return ids if 1 <= len(ids) <= 80 else None
 
 
-def handle(path,body,block=None):
+def handle(path,body,block=None,*,client=None):
     key=body.get('id')
     if not isinstance(key,str) or not re.fullmatch('[a-f0-9]{64}',key):return 400,{}
     try:
@@ -30,6 +30,7 @@ def handle(path,body,block=None):
             tokens=public_tokens(text,block)
             if tokens is None:return 422,dict(state='length')
             req=dict(id=key,consent=CONSENT,tokens=tokens)
+            if client is not None:req['client']=client
         else:
             if path!='/api/public-status' or set(body)!={'id'}:return 400,{}
             req=dict(id=key)

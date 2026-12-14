@@ -181,7 +181,7 @@ export function studio({name,about,validate,submit}){
       $('blocks').textContent=online?(p.height?'#'+p.height+' · ':'')+p.chunk+' tokens per block':'Waiting for staging'
       $('chainList').textContent=online&&p.capacity?p.occupied+' / '+p.capacity+' queue slots in use':''
     }else live(p)
-    notice(online?'':'Waiting for '+(gpt?'staging':'mainnet')+' to reconnect…')
+    notice(online?'':gpt?'Waiting for staging to reconnect…':'Qwen is reconnecting. Your request will not be sent twice.')
     update()
   }
   choose(null)

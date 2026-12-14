@@ -1,4 +1,4 @@
-"""One prepaid public job at a time. The HTTP service can only request a fixed-format call over a local socket."""
+"""One prepaid public job and a bounded, unsigned FIFO. The HTTP service can only request a fixed-format call over a local socket."""
 from pathlib import Path
 from guard_health import healthy
 import json,os,hashlib,subprocess,socketserver,re,time,tempfile,shutil,sqlite3
@@ -13,6 +13,9 @@ BIN=Path('/opt/arq-chain/bin')
 ADDRESS='4c00029774a2205b4a37dabcd6ab9c54f4542a1692df284e3f63214b479dbcef'
 ACTIVE=HOME/'active.json'
 PENDING=HOME/'pending'
+WAITING=HOME/'waiting.json'
+LIMIT=8
+MAX_WAIT=600
 GUARD=Path('/run/arq-qwen-guard/health.json')
 def cmd(tool,*args):
     return subprocess.check_output([BIN/tool,*map(str,args)],text=True,timeout=4,stderr=subprocess.DEVNULL).strip()
@@ -23,6 +26,9 @@ def atomic(p,data):
         f.flush()
         os.fsync(f.fileno())
     tmp.replace(p)
+    directory=os.open(p.parent,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(directory)
+    finally:os.close(directory)
 def save(p,obj):
     atomic(p,json.dumps(obj,separators=(',',':')).encode())
 def result(key):return HOME/(key+'.result')
@@ -33,6 +39,12 @@ def update():
         return
     job=json.loads(ACTIVE.read_bytes())
     target=result(job['id'])
+    if not target.exists() and not PENDING.exists():
+        # Recover only the exact bytes already authorized before interruption.
+        raw=(HOME/'opening.signed').read_bytes()
+        if hashlib.sha3_256(raw).hexdigest()!=job['request']:raise RuntimeError('missing call')
+        atomic(PENDING,raw)
+    (HOME/'opening.signed').unlink(missing_ok=True)
     if target.exists():
         PENDING.unlink(missing_ok=True)
         ACTIVE.unlink()
@@ -70,17 +82,74 @@ def update():
         ACTIVE.unlink()
     else:save(ACTIVE,job)
 
+def waiting():
+    if not WAITING.exists():return []
+    rows=json.loads(WAITING.read_bytes())
+    if type(rows)!=list or len(rows)>LIMIT:raise RuntimeError('invalid queue')
+    return rows
+
+def status(row,ahead):
+    return 202,dict(state='queued',id=row['id'],ahead=ahead,expires=row['expires'])
+
+def tick():
+    # Service processes one request at a time. Idempotent across a crash
+    # between writing the active job and removing its queue entry.
+    update()
+    rows=waiting()
+    if not rows:return
+    active=json.loads(ACTIVE.read_bytes())['id'] if ACTIVE.exists() else None
+    keep=[]
+    for row in rows:
+        key=row['id']
+        if not re.fullmatch('[0-9a-f]{64}',key):raise ValueError()
+        if key==active or result(key).exists():continue
+        if not 0<row['expires']-time.time()<=MAX_WAIT:
+            save(result(key),dict(state='expired',id=key))
+        else:keep.append(row)
+    if keep!=rows:save(WAITING,keep)
+    if not keep or active:return
+    row=keep[0]
+    try:
+        code,_=start(row)
+    except (ValueError,sqlite3.IntegrityError):
+        # A duplicate budget reservation must never result in a second signature.
+        if ACTIVE.exists() or PENDING.exists():raise
+        save(result(row['id']),dict(state='review',id=row['id']))
+    else:
+        if code!=202:return
+    save(WAITING,keep[1:])
+
 def answer(req):
     key=req['id']
     if not isinstance(key,str) or not re.fullmatch('[0-9a-f]{64}',key):raise ValueError()
-    update()
+    if set(req) not in ({'id'},{'id','tokens','consent','client'}):raise ValueError()
     if result(key).is_file():return 200,json.loads(result(key).read_bytes())
-    if ACTIVE.exists():
+    active=ACTIVE.is_file()
+    if active:
         job=json.loads(ACTIVE.read_bytes())
         if job['id']==key:return 202,job
-        return 429,dict(state='busy')
+    rows=waiting()
+    for i,row in enumerate(rows):
+        if row['id']==key:
+            if 'tokens' in req and any(req[k]!=row[k] for k in ('tokens','consent')):
+                return 409,dict(state='conflict')
+            return status(row,i+int(active))
     if set(req)=={'id'}:return 404,dict(state='unknown')
-    if set(req)!={'id','tokens','consent'}:raise ValueError()
+    public_call(req['tokens'],req['consent'])
+    client=req['client']
+    if not isinstance(client,str) or not re.fullmatch('[0-9a-f]{64}',client):raise ValueError()
+    if PENDING.exists() and not active:raise RuntimeError('unreconciled call')
+    if not active and not rows:return start(req)
+    if len(rows)>=LIMIT or sum(x['client']==client for x in rows)>=2:
+        return 429,dict(state='busy')
+    if Path('/opt/arq-q20/testing').exists():return 503,dict(state='paused')
+    row=dict(req,expires=int(time.time())+MAX_WAIT)
+    save(WAITING,rows+[row])
+    return status(row,len(rows)+int(active))
+
+def start(req):
+    if ACTIVE.exists() or PENDING.exists():raise RuntimeError('sponsor occupied')
+    key=req['id']
     test=Path('/opt/arq-q20/testing')
     if test.exists() and test.read_text().strip()!=key:
         return 503,dict(state='paused')
@@ -111,8 +180,10 @@ def answer(req):
             raise ValueError('wrong transaction')
         job=dict(id=key,state='running',consent=req['consent'],request=hashlib.sha3_256(raw).hexdigest(),
                  tokens=[],heights=[],fee=fee)
+        atomic(HOME/'opening.signed',raw)
         save(ACTIVE,job)
         atomic(PENDING,raw)
+        (HOME/'opening.signed').unlink()
         return 202,job
 
 class Handler(socketserver.StreamRequestHandler):
@@ -126,8 +197,9 @@ class Handler(socketserver.StreamRequestHandler):
             r=503,dict(state='paused')
         self.wfile.write(json.dumps(r).encode())
 class Service(socketserver.UnixStreamServer):
+    request_queue_size=32
     def service_actions(self):
-        try:update()
+        try:tick()
         except Exception as e:print('Public Qwen confirmation paused',type(e).__name__,flush=True)
     def handle_error(self,*args):pass
 if __name__=='__main__':

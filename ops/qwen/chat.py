@@ -263,7 +263,8 @@ class Handler(BaseHTTPRequestHandler):
                 block = snapshot() if self.path=="/api/public" else None
                 if self.path=="/api/public" and not block:
                     return self.respond(503, {"state":"paused"})
-                reply = public_chat.handle(self.path,body,block)
+                client=hashlib.sha256(self.server.chat.salt+(self.headers.get("X-Real-IP") or "").encode()).hexdigest()
+                reply = public_chat.handle(self.path,body,block,client=client)
             else:
                 reply = self.server.chat.handle(self.path, body, self.headers["X-Real-IP"] or "")
         except (ValueError, TypeError, KeyError, RecursionError):

@@ -7,6 +7,7 @@ const ui=studio({
   about:[
     'ARQ mainnet stores Qwen’s weights. In public mode, mainnet validators run the model and permanently record your question and answer as readable token IDs. Leave out passwords, keys and personal details.',
     'Each run starts with just this question. Your regular chat history stays separate. Mainnet validators process 20 tokens per block over six blocks. A sponsor pays up to 0.0197 ARQ.',
+    'Up to eight questions can wait. The sponsor signs when your turn starts. Unsigned questions expire after ten minutes. Closing the page does not cancel a submission.',
     'The model can give incorrect wallet and bridge instructions. Check the official documentation before signing. Reference notes are separate from the generated answer.'
   ],
   validate:text=>{
@@ -36,10 +37,21 @@ async function run(id,prompt){
       const response=publish
         ?await post('/api/public',{id,prompt,consent:'publish-this-prompt-and-output-v1'})
         :await post('/api/public-status',{id})
-      const errors={400:'Use plain text without special tags.',403:'Reload to review publication.',422:'Shorten the question to fit 80 tokens including formatting.',429:'The sponsor is busy. Try later.'}
+      const errors={400:'Use plain text without special tags.',403:'Reload to review publication.',422:'Shorten the question to fit 80 tokens including formatting.',409:'This request already has a different question.',429:'The queue or your connection’s limit is full. Try again later.'}
       if(publish&&errors[response.status])return finish(errors[response.status])
       if(!publish&&!r.id&&response.status===404&&++misses>=4)return finish('Request missing. Check public runs before trying again.')
       const data=await response.json()
+      if(data.id!==id)throw Error()
+      const ref=data.reference
+      if(publish&&typeof ref?.note==='string'&&/^https:\/\/(?:[\w-]+\.)*(?:arq\.fyi|gh0st\.fyi|github\.com)\//.test(ref.url))r.reference=ref
+      if(!r.id&&response.ok&&data.state==='queued'&&Number.isSafeInteger(data.ahead)&&data.ahead>=0&&data.ahead<=8){
+        r.phase=data.ahead?'Queued · '+data.ahead+' ahead · unsigned':'Next in line · waiting for block checks'
+        ui.render()
+        await delay(3000)
+        continue
+      }
+      if(!r.id&&response.ok&&data.state==='expired')return finish('Queue time expired. No transaction was signed.')
+      if(response.ok&&data.state==='review')return finish('Sponsor check needed. Check public runs before trying again.')
       const h=data.heights
       if(!response.ok||data.id!==id||!hash(data.request)||(r.id&&r.id!==data.request)||
         !['running','complete'].includes(data.state)||!Array.isArray(h)||h.length>6||
@@ -51,13 +63,11 @@ async function run(id,prompt){
       r.text=data.text||''
       r.n=h.length*20
       r.blocks=h.map(height=>({height,size:20}))
-      const ref=data.reference
-      if(publish&&typeof ref?.note==='string'&&/^https:\/\/(?:[\w-]+\.)*(?:arq\.fyi|gh0st\.fyi|github\.com)\//.test(ref.url))r.reference=ref
       if(data.state==='complete'&&h.length===6)return finish('Complete · #'+h[5]+' · '+(data.fee/1e9).toFixed(9)+' ARQ sponsored',true)
-      r.phase=h.length?'Confirmed through #'+h.at(-1):'Waiting for the first block'
+      r.phase=h.length?'Confirmed through #'+h.at(-1):'Preparing the first 20 tokens · awaiting certificate'
     }catch{
       retry=true
-      r.phase='Checking status. No automatic resubmission.'
+      r.phase='Waiting for Qwen to reconnect. Checking this request only.'
     }
     ui.render()
     await delay(retry?4500:2000)
