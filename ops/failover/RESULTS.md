@@ -187,3 +187,9 @@ The [second run](contabo-joint-76932.json) used a disposable outgoing committee 
 During each of three simulated outages, four validator processes were offline on one host while the other eight completed two heights. Seven votes could not advance the chain. The affected interval took 13.9942 seconds and the next took 5.9043 seconds. The remaining 18 intervals averaged 5.0111 seconds and ranged from 4.5099 to 5.7509 seconds. There were 52 catch-up replays. Each host recovered its compressed archive from every pair of four fragments.
 
 These results cover a historical workload and process failures. They do not establish live proposal safety, full host isolation, mixed AI and payment performance, or withdrawal compatibility after rotation. Two eight-seat quorums can share just four seats, all on one host. A malicious host signing both histories can defeat that safety assumption.
+
+## Legacy bridge snapshot
+
+At ARQ height 77,194 the original reserve ledger had six deposits, zero spendable wGH0ST and 0.000741726 wGH0ST in fees. At Robinhood height 137,876,976 the old contract held 6.000005981 GH0ST of backing and reported 5.999264255 GH0ST in outstanding advances. The difference matched the recorded fees exactly. The new escrow was empty, paused and had no enrolled activation height.
+
+The [payout check](legacy-payouts.mjs) at Robinhood height 137,881,396 matched all six indexed ARQ burns to the exact recipients and amounts in six successful Robinhood transfers. The 5.999264255 GH0ST already reached recipients. Reimbursement of the reserve remains outstanding. This comparison neither settles the advances nor prevents new arrivals.

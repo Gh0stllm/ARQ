@@ -241,3 +241,7 @@ node ops/failover/bridge-audit.mjs "$OBSERVER_COPY" "$CERTIFICATE"
 ```
 
 Equal totals are a point-in-time check. They cannot establish individual payout delivery, prevent a new direct deposit or authorize a switch. Reconcile transaction IDs, recipients and the relayer queue separately at the boundary. The old contract can still receive transfers. Leave its original proof and receipt path available. The replacement route needs a compatible live validator epoch, guardian enrollment, a tested return and a reviewed release pin. Its Robinhood authorization uses ECDSA. The new route currently excludes EVM aliases.
+
+For the original reserve, run `node ops/failover/legacy-payouts.mjs "$PAYOUT_COPY"` on a directory with a local `queue.json` array and corresponding `<height>.cert` archives. Each row contains the lower-case ARQ burn ID without a 0x prefix in `tx`, numeric `height`, exact Robinhood `recipient`, decimal string `units` in base units and the 0x-prefixed Robinhood payout transaction `hash`. Keep the queue and archives outside the repository.
+
+The checker validates the ARQ certificate, envelope, burn ID, escrow, amount, recipient and EVM alias, then matches a successful canonical Robinhood receipt and exact Advanced and Transfer events. It compares the unresolved entries to the original contract's outstanding advances. A mismatch, incomplete receipt or missing file stops the check. Completeness depends on an up-to-date burn index. Cross-check its cursor and the reserve totals. This tool cannot send funds.
