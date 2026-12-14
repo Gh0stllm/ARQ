@@ -21,6 +21,7 @@ def check(paths, threshold=9):
     minority=[]
     sizes=[]
     epochs=set()
+    anchors=set()
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
         assert [s for s in lines if s.startswith('PASS ')]==[f'PASS {k}']
@@ -33,11 +34,21 @@ def check(paths, threshold=9):
         assert int(ready[1])==k and float(ready[2])<int(ready[3])
         epochs.add(int(ready[3]))
         assert (int(announced[0].split()[-1]) if 'quorum' in announced[0] else 9)==threshold
+        metadata=[s.split() for s in lines if s.startswith('checkpoint ')]
+        assert len(metadata)<=1
+        if metadata:
+            _,base,total,expected=metadata[0]
+            offset=int(base)-3
+            assert threshold==8 and offset>0 and 21<=int(total)<=63
+            anchors.add((offset,int(total),expected))
+        else:
+            offset=0
+            anchors.add((0,41,None))
         audited=set()
         for line in lines:
             if line.startswith('seat='):
                 fields=dict(item.split('=',1) for item in line.split())
-                assert fields['certified_height']=='24'
+                assert int(fields['certified_height'])==24+offset
                 assert re.fullmatch('[0-9a-f]{64}',fields['root'])
                 roots.add(fields['root'])
                 audited.add(int(fields['seat']))
@@ -56,6 +67,7 @@ def check(paths, threshold=9):
                 assert 0<sizes[-1][1]<sizes[-1][0]
             if line.startswith('events '):
                 for i,h,wall,mode,pre,cat,work in json.loads(line[7:]):
+                    h-=offset
                     assert i//4==k and (i,h) not in rows and 4<=h<=24
                     assert mode in ('vote','replay')
                     assert math.isfinite(wall) and wall>=int(ready[3])
@@ -64,6 +76,10 @@ def check(paths, threshold=9):
                     rows[i,h]=(wall,mode,work,pre,cat)
         assert audited==set(range(k*4,k*4+4))
         assert sum(s.startswith('history ') for s in lines)==1
+    assert len(anchors)==1
+    offset,total,expected=anchors.pop()
+    if expected is not None:
+        assert roots=={expected}
     assert len(epochs)==len(roots)==len(histories)==1 and len(rows)==12*21
     assert len(outages)==len(sizes)==3
     times={}
@@ -102,11 +118,13 @@ def check(paths, threshold=9):
         assert all(rows[i,h][0]<rows[i,h+1][0] for h in range(4,24))
     intervals={h:round(times[h]-times[h-1],4) for h in range(5,25)}
     stable=[t for h,t in intervals.items() if h not in blocked and h-1 not in blocked]
-    result=dict(root=roots.pop(),history=histories.pop(),intervals=intervals,
+    result=dict(root=roots.pop(),history=histories.pop(),intervals={h+offset:t for h,t in intervals.items()},
                 ordinary_mean_s=round(statistics.mean(stable),4),ordinary_max_s=max(stable),
                 ordinary_min_s=min(stable),normal_count=len(stable),archives=sizes,
                 replays=sum(mode=='replay' for _,mode,*_ in rows.values()),
-                quorum=threshold,blocks=len(times),signed_transfers=1+sum(h%3+1 for h in range(5,25)))
+                quorum=threshold,blocks=len(times),signed_transfers=total)
+    if offset:
+        result.update(checkpoint=offset+3,final_height=offset+24)
     print(json.dumps(result,sort_keys=True))
     assert min(stable)>4 and max(stable)<6, 'ordinary completion interval outside staging gate'
     return result
