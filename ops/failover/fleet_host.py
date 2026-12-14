@@ -57,6 +57,12 @@ def wait(h):
 def prepare():
     for i in ids:
         d=folder(i)
+        if plan.get('approvals'):
+            # Disposable secp256k1 material. No key is transported to another host.
+            with (d/'trial-bridge.key').open('xb') as f:
+                f.write(os.urandom(32))
+                f.flush()
+                os.fsync(f.fileno())
         for f in ('arq-local-validator','arq-node','trust.pem','peer.py'):
             os.link(f,d/f)
         if plan.get('fresh'):
@@ -124,6 +130,18 @@ def audit():
             assert len(set(r['payment'] for r in events))==len(events)
             print('payments',json.dumps([[i,r['h'],r['view'],r['sender'],r['amount'],r['payment']]
                                          for r in events]),flush=True)
+        if plan.get('approvals'):
+            for row in events:
+                if 'approval' not in row:
+                    continue
+                _,slot,_,_,_=row['approval']
+                if 'collected' in row:
+                    for j in range(12):
+                        if i==j or j//4==(slot-7)//4:
+                            continue
+                        copies=folder(i)/f'rounds/{slot}/approval-{j}'
+                        assert copies.is_file()
+                print('approval',json.dumps([*row['approval'],row.get('collected')]),flush=True)
         states.append([r['root'] for r in events])
         print('events',json.dumps([[i,r['h'],round(r['wall'],4),r['mode'],r['pre'],r['cat'],
                                     round(r['work'],4)] for r in events]),flush=True)
