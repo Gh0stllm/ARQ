@@ -3,12 +3,36 @@ import { sha3_256 } from '@noble/hashes/sha3.js'
 export const chain='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 export const box=getAddress('0xda369b5a2109441e9d74d9e909c65d0a661ee609')
 export const token=getAddress('0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559')
+export const instantBox=getAddress('0x06749a7162b0de81ff6d28466b6f58428778a01a')
+export const instantVerifier=getAddress('0xbf4ab519b1ad966305100921c4b2fc5e72b0dae9')
+export const instantRoster='8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'
+export function escrowFor(j){
+ const address=j.escrow===undefined?box:j.escrow
+ check(address===box||address===instantBox,'Unknown escrow.')
+ if(address===instantBox){
+  const id=j.arq??j.sender
+  check(valid(id)&&!id.startsWith('4152512d45564d2d30303031'),'Use a native ARQ address for this route.')
+  if(j.out||j.sender)check(BigInt(j.n??j.amount)>0n&&BigInt(j.n??j.amount)<=1000000000n,'Maximum withdrawal is 1 GH0ST.')
+ }
+ return address
+}
+export function routeAccount(a,address){
+ check(address===instantBox||address===box)
+ if(address===box)return a
+ check(a.instant_escrow===instantBox.slice(2).toLowerCase()&&typeof a.instant_balance==='string'&&/^[0-9]{1,11}$/.test(a.instant_balance),'Instant escrow is inactive.')
+ return {...a,wrapped_escrow:a.instant_escrow,wrapped_balance:a.instant_balance}
+}
 export const operator='0xe1a3547af30e35444cab740d54eb289de24c2f39'
 export const scale=1000000000n, registration=7998n, burnFee=5981n
 export const abi=new Interface([
  'function balanceOf(address) view returns(uint256)','function available() view returns(uint256)',
  'function allowance(address,address) view returns(uint256)','function approve(address,uint256) returns(bool)',
  'function deposit(uint256,bytes32)','event Deposited(uint256 indexed nonce,address indexed payer,bytes32 indexed arqRecipient,uint256 tokenAmount,uint128 units)',
+ 'function verifier() view returns(address)','function reserve() view returns(uint256)',
+ 'function usedToday() view returns(uint256)','function paused() view returns(bool)',
+ 'function capacity() view returns(uint256)','function singleLimit() view returns(uint256)',
+ 'function dayLimit() view returns(uint256)','function generation() view returns(uint64)',
+ 'event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)',
  'event Advanced(bytes32 indexed burnId,address indexed recipient,uint128 units)',
  'event Transfer(address indexed from,address indexed to,uint256 value)'
 ])
@@ -25,7 +49,7 @@ export function units(s){
 export const valid=s=>/^[a-f0-9]{64}$/.test(s)&&!/^0+$/.test(s)
 export function wallet(s){
  const a=getAddress(s)
- check(a!==box&&a!==token&&!/^0x0+$/.test(a),'Select a receiving wallet.')
+ check(a!==box&&a!==instantBox&&a!==instantVerifier&&a!==token&&!/^0x0+$/.test(a),'Select a receiving wallet.')
  return a
 }
 export function event(r,name,address){
@@ -33,11 +57,17 @@ export function event(r,name,address){
    .map(l=>abi.parseLog(l).args)
 }
 export function verifyRH(r,j){
+ const box=escrowFor(j)
  const n=BigInt(j.n), pay=j.out, amount=n*scale
  check(Number(r.status)===1&&r.transactionHash.toLowerCase()===(pay?j.paid:j.rh).toLowerCase())
  const matches=event(r,'Transfer',token).filter(e=>e.from===(pay?box:j.addr)&&e.to===(pay?j.addr:box)&&e.value===amount)
  check(matches.length===1)
  if(pay){
+   if(box===instantBox){
+    const hits=event(r,'Released',box).filter(e=>e.burnId==='0x'+j.tx&&e.recipient===j.addr&&e.units===n&&e.tokenAmount===amount)
+    check(hits.length===1)
+    return
+   }
    check(event(r,'Advanced',box).some(e=>e.burnId==='0x'+j.tx&&e.recipient===j.addr&&e.units===n))
  }else{
    const deposits=event(r,'Deposited',box).filter(e=>e.payer===j.addr&&e.arqRecipient==='0x'+j.arq&&e.units===n&&e.tokenAmount===amount)
@@ -46,13 +76,17 @@ export function verifyRH(r,j){
  }
 }
 export function verifyARQ(r,j,reg=false){
+ const box=escrowFor(j)
+ const expanded=r.validator_count===12
+ if(expanded||box===instantBox)check(expanded&&r.quorum===8&&r.roster===instantRoster,'Wrong validator roster.')
  check(r.chain===chain&&r.tx===(reg?j.reg:j.tx)&&r.success===true&&r.asset==='wGH0ST'&&
-  r.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(r.seats.filter(i=>[0,1,2,3].includes(i))).size>=3&&
+  r.profile==='ARQ_CAT5_BLOCK_V1'&&Array.isArray(r.seats)&&r.seats.every(i=>Number.isInteger(i)&&i>=0&&i<(expanded?12:4))&&new Set(r.seats).size===r.seats.length&&r.seats.length>=(expanded?8:3)&&
   getAddress(r.robinhood_escrow)===box&&r.action==='wgh0st-'+(reg?'register':j.out?'burn':'deposit'))
  if(reg||j.out)check(r.sender===j.arq&&r.fee_asset==='wGH0ST')
  if(!reg)check(r.amount===j.n&&(j.out?getAddress(r.robinhood_recipient)===j.addr:r.recipient===j.arq&&r.proof_digest===j.proof))
 }
 export function checkWire(w,j,ac){
+ const box=escrowFor(j)
  const reg=!ac.registered
  check(w.length===(reg?5398:3481),'Unexpected wallet signature size.')
  const hex=(a,b)=>hexlify(w.slice(a,b)).slice(2)
@@ -66,6 +100,7 @@ export function checkWire(w,j,ac){
 }
 
 export function checkDeposit(call,j){
+ const box=escrowFor(j)
  check(getAddress(call.to)===box&&valid(j.arq),'Invalid deposit route.')
  const [amount,recipient]=abi.decodeFunctionData('deposit',call.data)
  check(amount===BigInt(j.n)*scale&&recipient==='0x'+j.arq&&call.data===abi.encodeFunctionData('deposit',[amount,recipient]),'Deposit amount or full ARQ recipient changed.')
