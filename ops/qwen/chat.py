@@ -65,10 +65,18 @@ def prepare(turns):
     return turns
 
 
-def format_chat(turns, block=None):
+def format_chat(turns, block=None, *, private=False):
     def message(role, value):
         return f"<|im_start|>{role}\n{value}<|im_end|>\n"
-    return (message("system", instructions(turns, block))
+    topics = knowledge.topics_for(turns)
+    # Preserve the same general question template as the public tokenizer.
+    # Project instructions belong only on questions about the project.
+    system = instructions(turns, block) if topics else ""
+    if private and (set(topics) & {"deployment","privacy","ai","proof","model","sponsor","steps"}):
+        system = ("You are Qwen hosted on ARQ. This is private chat. Your inference runs off-chain. "
+                  "The browser encrypts messages and the model host reads them to answer. "
+                  "There is no saved chat, receipt or on-chain proof for this question.")
+    return ((message("system", system) if system else "")
             + "".join(message("assistant" if i % 2 else "user", v) for i, v in enumerate(turns))
             + "<|im_start|>assistant\n<think>\n\n</think>\n\n")
 
@@ -127,9 +135,7 @@ class Chat:
         if self.pending or not healthy():
             raise RuntimeError
         prepare([text])
-        prompt = (f"<|im_start|>system\n{SYSTEM} This is off-chain browser-encrypted chat. "
-                  "The inference server sees the message. No public receipt is created.<|im_end|>\n"
-                  f"<|im_start|>user\n{text}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
+        prompt = format_chat([text], private=True)
         if len(layer.post(0, "/tokenize", dict(content=prompt, add_special=True,
                                               parse_special=True))["tokens"]) > 880:
             raise ValueError
