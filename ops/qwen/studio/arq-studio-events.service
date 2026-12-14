@@ -1,0 +1,22 @@
+[Unit]
+Description=ARQ execution layer receipt collector
+After=network-online.target
+
+[Service]
+User=arqqwen
+Group=arq-rpc
+WorkingDirectory=/opt/arq-public
+ExecStart=/usr/bin/python3 -B /opt/arq-public/collect.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/arq-qwen-receipts
+PrivateTmp=yes
+ProtectHome=yes
+MemoryMax=96M
+CPUQuota=10%
+Restart=on-failure
+RestartSec=5s
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

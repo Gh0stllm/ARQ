@@ -7,8 +7,8 @@
 <title>@NAME@ · ARQ</title>
 <meta name="description" content="@NAME@ on ARQ. Regular chat runs on the ARQ execution layer.">
 <link rel="icon" href="./assets/arq-icon.png">
-<link rel="stylesheet" href="./studio.css?v=modes1">
-<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="./studio.css?v=activity1">
+<script type="module" src="./app.js?v=activity1"></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true">
@@ -28,11 +28,13 @@
 <nav id="history" aria-label="Recent chats"></nav>
 <div id="library">
 <small>Models</small>
+<a href="https://gemma.arq.fyi/huihui/" data-route="huihui"><i class="dot g"></i>Huihui Qwen3<span>4B</span></a>
+<a href="https://phi.arq.fyi/dolphin/" data-route="dolphin"><i class="dot p"></i>Dolphin Mistral<span>7B</span></a>
 <a href="https://qwen.arq.fyi/"><i class="dot q"></i>Qwen3<span>1.7B</span></a>
 <a href="@GEMMA@" data-route="gemma"><i class="dot g"></i>Gemma 3<span>4B</span></a>
 <a href="@PHI@" data-route="phi"><i class="dot p"></i>Phi-4<span>Mini</span></a>
 </div>
-<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Validator map<svg><use href="#out"/></svg></a>
+<a class="link" href="https://explorer.arq.fyi/models/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Model activity<svg><use href="#out"/></svg></a>
 <button id="info" class="link"><svg><use href="#star"/></svg>About this chat</button>
 </aside>
 <main>
@@ -53,7 +55,7 @@
 </div>
 <div id="write">
 <div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt><a href="/private.html">Private ↗</a></dt><dd>Browser encryption. The server sees your text.</dd></div><div><dt><a href="https://qwen.arq.fyi/public.html">Public · Qwen ↗</a></dt><dd>Mainnet records the question and reply.</dd></div></dl></div>
-<p class="model-note">Replies stream from a dedicated model server. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
+<p class="model-note">ARQ posts activity receipts for prompts and replies. Message text stays out of receipts. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="problem" role="alert" hidden></div>
 <form id="form">
 <textarea id="prompt" rows="1" maxlength="1800" aria-label="Message @NAME@" placeholder="Ask @SHORT@ anything…" required></textarea>
@@ -73,12 +75,12 @@
 <small id="phase">Waiting for a prompt</small>
 <div id="graph"></div>
 <dl><dt>First text</dt><dd id="latency">—</dd><dt>Elapsed</dt><dd id="elapsed">—</dd><dt>Output tokens</dt><dd id="tokens">—</dd><dt>Model</dt><dd>Q4_K_M</dd></dl>
-<p>ARQ runs @SHORT@ on a dedicated model server. No prompt, reply or receipt goes on-chain in regular chat.</p>
-<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">ARQ mainnet validators <svg><use href="#out"/></svg></a>
+<p>ARQ runs @SHORT@ on a dedicated model server. ARQ batches anonymous activity receipts with payments. The model and event type are public.</p>
+<a class="link" href="https://explorer.arq.fyi/models/" target="_blank" rel="noopener">Model archive and receipts <svg><use href="#out"/></svg></a>
 </section>
 <dialog id="about"><div class="bar"><h2>@NAME@</h2><button id="dismiss" aria-label="Close">×</button></div>
 <p>In regular chat, ARQ’s execution layer runs a verified copy on a dedicated server. Mainnet validators do not process these messages. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
 <p>Each message sends up to four previous exchanges from this chat, trimmed to fit. Chat history stays in this tab’s session storage and may return if your browser restores the tab. Use Clear to remove it.</p>
-<p>The server processes text in memory. This chat has no wallet, signatures or on-chain record. Keep passwords, seeds and private keys out of messages.</p>
-<a class="link" href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">Live validator map <svg><use href="#out"/></svg></a></dialog>
+<p>The server processes text in memory. Each prompt gets a random ID. A salted digest lets you check the reply. Anyone can see when this model was used. Keep passwords, seeds and private keys out of messages.</p>
+<a class="link" href="https://explorer.arq.fyi/models/" target="_blank" rel="noopener">Model activity <svg><use href="#out"/></svg></a></dialog>
 </body></html>

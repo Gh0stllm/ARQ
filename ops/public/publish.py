@@ -198,7 +198,10 @@ def record(h):
             # Missing auxiliary data must never stall publication of valid blocks.
             print("Qwen sidecar unavailable at height",h,flush=True)
         else:
+            from ai_activity import lookup
             row["qwen"]["receipts"]=list(proof_paths)
+            events=[event for key in proof_paths if (event:=lookup(key))]
+            if events:row["ai_activity"]=events
             for key,branch in proof_paths.items():
                 proof=dict(branch,height=h,receipt=key,count=attachment["count"],
                            root=attachment["root"],body_id=tid)

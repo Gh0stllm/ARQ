@@ -1,0 +1,80 @@
+"""One-shot, bounded upload controller for the root-owned local release directory.
+The unprivileged producer can only read the permit. No wallet or signer access.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import time
+from restore_archive import check, IMAGES, WIDTH, read
+
+HERE = Path('/opt/arq-wa-80520')
+FLAG = HERE/'upload'
+
+
+def publish(path, obj):
+    tmp=path.with_suffix('.tmp')
+    with tmp.open('w') as f:
+        json.dump(obj,f)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.chmod(0o644)
+    tmp.replace(path)
+
+
+def healthy():
+    g=json.loads(Path('/run/arq-qwen-guard/health.json').read_bytes())
+    b=g['block']
+    if (not 0<=time.time()-g['published']<7 or b['height']!=g['height']
+        or b['validator_count']!=12 or b['votes']<8 or len(set(b['signers']))<8
+        or b['roster']!='8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'
+        or shutil.disk_usage('/var/lib').free<64*1024**3):
+        raise RuntimeError('health guard')
+
+
+def run():
+    state={}
+    policy={name:1 for name,*_ in IMAGES}
+    if FLAG.exists(): raise RuntimeError('already enabled')
+    for name,size,sha,_ in IMAGES:
+        count=(size+WIDTH-1)//WIDTH
+        index=0
+        h=0
+        digest=hashlib.sha256()
+        total=0
+        changed=time.monotonic()
+        while index<count:
+            try:
+                read(f'inference/{name}-part-{index}.json')
+            except FileNotFoundError:
+                if time.monotonic()-changed>300:raise RuntimeError('no progress')
+                healthy()
+                if index>=policy[name]:
+                    policy[name]=min(index+8,count)
+                    publish(FLAG,policy)
+                time.sleep(1)
+                continue
+            h,data=check(name,index,h)
+            if index==0:first=h
+            total+=len(data)
+            digest.update(data)
+            index+=1
+            changed=time.monotonic()
+            complete=index==count
+            if complete and (total!=size or digest.hexdigest()!=sha):
+                raise ValueError('image mismatch')
+            state[name]=dict(name=name,verified_parts=index,parts=count,bytes=total,
+                             first=first,last=h,complete=complete,sha256=digest.hexdigest() if complete else None)
+            publish(HERE/'progress.json',state)
+            if index%100==0 or complete:print(state[name],flush=True)
+        policy[name]=count
+
+
+if __name__=='__main__':
+    import fcntl
+    with (HERE/'publish.lock').open('a') as f:
+        fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if FLAG.exists(): raise RuntimeError('permit already present')
+        try:run()
+        finally:FLAG.unlink(missing_ok=True)

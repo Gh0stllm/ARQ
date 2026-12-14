@@ -68,6 +68,10 @@ def prepare(payments,tip):
     if (updated==11 and state.get('active')=='false'
         and not Path('/var/lib/arq-qwen-sponsor/pending').exists()
         and Path('/opt/arq-wa-80520/upload').is_file()):
+        # The existing receipt batch takes precedence over weight publication.
+        with os.scandir('/var/lib/arq-qwen-receipts') as queue:
+            if any(len(item.name) == 64 and item.is_file(follow_symlinks=False) for item in queue):
+                return None
         from weight_upload import attach
         return attach(header,state,payments)
     return job(header,state,payments)

@@ -76,7 +76,7 @@ def chapter(name, section):
 PROJECT.update({
     "identity": (QWEN, IDENTITY),
     "deployment": (chapter("Qwen on ARQ", "ai"),
-        "Regular chat runs on the ARQ execution layer with four Qwen replicas on one server. ARQ can record a signed receipt commitment. "
+        "Regular chat runs on the ARQ execution layer with four Qwen replicas on one server. Each regular prompt and reply queues an anonymous mainnet activity receipt. The message text stays on the ARQ execution layer. "
         "In public mode, ARQ validators across three servers compute inference on-chain. Input and output IDs are permanent."),
     "origin": (QWEN, "Alibaba developed the Qwen model family. This Qwen3 1.7B deployment is hosted on ARQ in the GH0ST ecosystem."),
     "model": (chapter("Model and inference", "ai"),
@@ -170,11 +170,11 @@ def topics_for(turns):
     if (ai and has("weights|parameters?|model size|quantization|quantized|how (?:big|large)|archive")) or has(
             "your (?:model size|weights|parameters|quantization)|how (?:big|large) are you|how many parameters do you have"):
         add("model")
-    deployment = has("on chain|off chain|blockchain|where .*run|where .*hosted|decentralized|your hosting|"
+    deployment = has("on chain|execution layer|off ?chain|blockchain|where .*run|where .*hosted|decentralized|your hosting|"
                      "run on|your inference|are you on arq|chain are you on|chain do you run|network are you on|"
                      "hosted on arq|on the chain|on the blockchain|by validators")
     self_query = has("are you|r you|you are|do you run|do you live|your hosting|your inference|your computation|"
-                     "where do you|you run on|you running|you hosted|you work on|you on chain|you off chain")
+                     "where do you|you run on|you running|you hosted|you work on|you on chain|you off ?chain")
     if ((ai or self_query) and deployment) or has("how do you work|how does this chat work") or re.fullmatch(
             r"(?:is (?:this|it) )?(?:(?:fully|really|actually|running|completely) )*(?:on|off) chain", q):
         add("deployment")
@@ -284,7 +284,7 @@ PUBLIC = {
     "wallet": "GH0ST Wallet for ARQ is at wallet.arq.fyi with passkey approval. Android and Chrome downloads are at wallet.arq.fyi/download/.",
     "rabby": "Rabby supports ARQ EVM. RPC https://rpc.arq.fyi, chain ID 1095913729, gas wGH0ST. Standard accounts use secp256k1.",
     "rh": "GH0ST is native to Robinhood Chain (ID 4663, gas ETH). ARQ is a separate Layer 1.",
-    "ai": "This public Qwen3 1.7B inference runs on ARQ mainnet. Regular chat runs on the ARQ execution layer and can anchor a receipt hash.",
+    "ai": "This public Qwen3 1.7B inference runs on ARQ mainnet. Regular chat runs on the ARQ execution layer and queues anonymous activity receipts for prompts and replies.",
     "icp": "GH0ST Whispers runs Qwen on ICP after Robinhood buys. This public chat instead runs Qwen on ARQ.",
     "gl3": "GL3 was a GH0ST layer above Robinhood Chain. ARQ has its own genesis and validators.",
     "projects": "GH0ST includes ARQ, GH0ST Wallet, Whispers on ICP, Forge and Synapse.",

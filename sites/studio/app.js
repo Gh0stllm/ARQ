@@ -1,6 +1,6 @@
 import {sculpture} from './field.js'
 const $=id=>document.getElementById(id),model=document.documentElement.dataset.model,gemma=model==='gemma'
-const name=gemma?'Gemma 3 4B':'Phi-4 Mini',mobile=matchMedia('(max-width:820px)')
+const name={gemma:'Gemma 3 4B',phi:'Phi-4 Mini',huihui:'Huihui Qwen3 4B',dolphin:'Dolphin Mistral 7B'}[model],mobile=matchMedia('(max-width:820px)')
 const key='arq-studio-'+model+'-1',input=$('prompt'),body=document.body,now=()=>performance.now()
 const make=(tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el}
 let chats=[],active=null,pending=null
@@ -8,7 +8,7 @@ try{
  const rows=JSON.parse(sessionStorage.getItem(key)||'[]')
  chats=rows.filter(row=>typeof row.id==='string'&&row.turns?.length&&row.turns.length%2===0&&row.turns.every(t=>typeof t==='string')).slice(0,20)
 }catch{}
-sculpture($('field'),gemma)
+sculpture($('field'),gemma||model==='huihui')
 document.querySelector('[data-route="'+model+'"]').setAttribute('aria-current','page')
 function sidebar(open){
  body.classList.toggle('open',open&&mobile.matches)
@@ -54,6 +54,43 @@ function tools(p,detail=''){
  b.onclick=async()=>{try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{b.textContent='Select text to copy'}setTimeout(()=>b.textContent='Copy',1500)}
  line.append(b,make('span',detail));p.after(line)
 }
+const enc=new TextEncoder()
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+async function digest(...parts){
+ const bytes=parts.map(x=>typeof x==='string'?enc.encode(x):x)
+ const joined=new Uint8Array(bytes.reduce((n,x)=>n+x.length,0))
+ let i=0;for(const x of bytes){joined.set(x,i);i+=x.length}
+ return new Uint8Array(await crypto.subtle.digest('SHA-256',joined))
+}
+async function track(p,phase,event){
+ const label=phase==='reply'?'Reply':'Prompt'
+ const a=make('a',label+' · Pending','activity-receipt')
+ p.parentElement.append(a)
+ if(!event||!/^[a-f0-9]{64}$/.test(event.id)){a.textContent=label+' · No receipt';return}
+ a.target='_blank';a.rel='noopener';a.href='https://explorer.arq.fyi/models/#'+event.id
+ if(phase==='reply'){
+  if(!/^[a-f0-9]{64}$/.test(event.nonce)){a.textContent='Invalid receipt';return}
+  const nonce=Uint8Array.from(event.nonce.match(/../g),h=>parseInt(h,16))
+  const value=await digest('ARQ_REPLY_V1\0',nonce,p.textContent.trim())
+  const id=hex(await digest('ARQ_ACTIVITY_V1\0',model,'\0reply\0',value))
+  if(id!==event.id){a.textContent='Reply mismatch';a.removeAttribute('href');return}
+ }
+ for(let i=0;i<45&&a.isConnected;i++){
+  try{
+   const r=await fetch('/activity/'+event.id,{cache:'no-store',signal:AbortSignal.timeout(4000)})
+   if(r.ok){
+    const b=await r.json()
+    if(b.receipt===event.id&&Number.isSafeInteger(b.height)&&b.height>=80520){
+     a.textContent=label+' · Confirmed #'+b.height
+     a.classList.add('landed')
+     return
+    }
+   }
+  }catch{}
+  await new Promise(resolve=>setTimeout(resolve,3500))
+ }
+ a.textContent=label+' · Check receipt ↗'
+}
 function bottom(){const el=$('thread');el.scrollTop=el.scrollHeight}
 function busy(on){
  body.classList.toggle('busy',on)
@@ -67,7 +104,9 @@ function select(row){
  active=row;warn('');input.value='';busy(false)
  body.classList.toggle('talking',!!row);$('thread').hidden=!row
  $('log').replaceChildren()
- if(row)row.turns.forEach((t,i)=>{const p=message(i%2===0,t);if(i%2)tools(p)})
+ if(row)row.turns.forEach((t,i)=>{const p=message(i%2===0,t);if(i%2)tools(p)
+  const proof=row.events?.[i]
+  if(proof)track(p,i%2?'reply':'prompt',proof)})
  if(mobile.matches)sidebar(false)
  history();bottom();resetStats()
  if(!mobile.matches)input.focus()
@@ -121,7 +160,7 @@ $('form').onsubmit=async e=>{
  const control=new AbortController(),start=now(),thread=$('thread')
  pending=control;warn('');resetStats();input.value='';busy(true)
  body.classList.add('talking');thread.hidden=false
- message(true,query);const p=message(false,'')
+ const question=message(true,query);const p=message(false,'')
  p.parentElement.classList.add('typing');bottom()
  let last=start,first=0,chars=0,text='',reason='',end=null
  const seconds=ms=>(ms/1000).toFixed(1)+' s'
@@ -151,6 +190,7 @@ $('form').onsubmit=async e=>{
     if(!line)continue
     const row=JSON.parse(line)
     if(typeof row.text!=='string'||end)throw Error()
+    if(row.begin&&!row.done)track(question,'prompt',row.begin)
     if(!first&&row.text.trim()){first=now();$('latency').textContent=seconds(first-start);$('phase').textContent='Generating'}
     const sticky=thread.scrollHeight-thread.scrollTop-thread.clientHeight<76
     chars+=row.text.length;text+=row.text;p.textContent=text.trimStart()
@@ -177,6 +217,8 @@ $('form').onsubmit=async e=>{
     tools(p,reason||(end.limit?'Output limit · ':'')+seconds(last-start)+(end.tokens?' · '+end.tokens+' tokens':''))
     if(!reason){
      active=active||{id:crypto.randomUUID(),turns:[]}
+     track(p,'reply',end.receipt)
+     active.events=[...(active.events||Array(active.turns.length).fill(null)),end.begin,end.receipt].slice(-40)
      active.turns=[...active.turns,query,clean].slice(-40)
      chats=[active,...chats.filter(c=>c.id!==active.id)].slice(0,20)
      save();history()

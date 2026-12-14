@@ -25,9 +25,14 @@ SYSTEM = ("You are Qwen, an AI model hosted on ARQ’s dedicated AI layer. Answe
 
 def instructions(turns, block=None):
     topics = knowledge.topics_for(turns)
+    if re.search(r"\b(gemma|phi[ -]?4|huihui|dolphin)\b",turns[-1],re.I) and re.search(r"\b(arq|execution|receipt|chain|weights|hosted)\b",turns[-1],re.I):
+        return ("You are Qwen hosted on ARQ. Gemma 3 4B and Phi-4 Mini run on the ARQ execution layer. "
+                "ARQ archives their weight bytes in mainnet blocks. Check explorer.arq.fyi/models/ for current progress. "
+                "Regular chat publishes anonymous activity receipts. Prompt and reply text stay out of receipts. "
+                "A receipt confirms inclusion only. Private chats have no public receipts.")
     if topics and topics[0] == "deployment":
         return ("Explain this deployment in first person. This is regular Qwen chat hosted on ARQ. "
-                "This chat runs on the ARQ execution layer. A signed receipt hash can go on-chain. "
+                "This chat runs on the ARQ execution layer. ARQ mainnet records anonymous activity receipts for prompts and completed replies. The text stays on the execution layer. "
                 "For validator-executed inference, open https://qwen.arq.fyi/public.html. "
                 "Only the separate public mode permanently publishes questions and answers.")
     if topics == ["identity"]:
@@ -141,6 +146,14 @@ class Chat:
             raise ValueError
         return layer.post(0, "/completion", dict(layer.PARAMS, prompt=prompt))["content"]
 
+    def activity(self, text=None):
+        if os.environ.get("ARQ_QWEN_ATTACH") == "1":
+            try:
+                import ai_activity
+                return ai_activity.store(ai_activity.make("qwen",text)[0])
+            except (OSError,ValueError,ImportError):
+                print("Activity receipt unavailable",flush=True)
+
     def answer(self, job):
         c = self.committee
         turns = job["turns"]
@@ -171,6 +184,7 @@ class Chat:
         with self.cv:
             job["trace"] = trace
 
+        start_event=self.activity()
         def signed(seat):
             with self.cv:
                 job["seats"].append(seat)
@@ -190,6 +204,7 @@ class Chat:
                 print("Receipt publication unavailable",flush=True)
         keys = [encode((c.public / f"{i}.pub").read_bytes()) for i in layer.SEATS]
         return dict(state="complete", result=result, root=root, request=req, queued=queued,
+                    prompt_event=start_event, reply_event=self.activity(result.get("text")),
                     history=(len(turns)-1)//2, certificate=encode(cert), keys=keys,
                     elapsed=round(time.monotonic() - started, 2), **trace)
 

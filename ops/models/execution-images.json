@@ -1,0 +1,16 @@
+{
+  "dolphin": [
+    "bartowski/dolphin-2.9.3-mistral-7B-32k-GGUF",
+    "740ce4567b3392bd065637d2ac29127ca417cc45",
+    "dolphin-2.9.3-mistral-7B-32k-Q4_K_M.gguf",
+    4372823296,
+    "91ae62516b835a06ece6cee2c20b66c34647287175d2dfb13bc4dcf119ac0bbe"
+  ],
+  "huihui": [
+    "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF",
+    "c9e90669eeb205d5af35c28a3e9983fc9293c2ec",
+    "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf",
+    2497281312,
+    "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7"
+  ]
+}

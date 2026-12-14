@@ -7,6 +7,27 @@ ROOT=Path('/opt/arq-studio')
 PORT=18465
 LIMIT=384
 SLOTS=threading.BoundedSemaphore(2)
+EXTRA=threading.BoundedSemaphore(1)
+EXTRAS={'gemma':'huihui','phi':'dolphin'}
+EVENTS={}
+LOCK=threading.Lock()
+
+def activity(model,text=None):
+    import ai_activity
+    event,client=ai_activity.make(model,text)
+    with LOCK:
+        if len(EVENTS)>=4096:
+            return None
+        EVENTS[client['id']]=event
+    return client
+
+def poll(ack):
+    if not isinstance(ack,list) or len(ack)>32 or any(
+            not isinstance(k,str) or not re.fullmatch('[a-f0-9]{64}',k) for k in ack):
+        raise ValueError
+    with LOCK:
+        for k in ack:EVENTS.pop(k,None)
+        return list(EVENTS.values())[:32]
 
 def validate(payload):
     turns=payload.get('turns') if isinstance(payload,dict) else None
@@ -44,8 +65,8 @@ def prompt(model,turns,encode=tokenize):
             result=candidate
     return result
 
-def available():
-    c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=2)
+def available(port=PORT):
+    c=http.client.HTTPConnection('127.0.0.1',port,timeout=2)
     try:
         c.request('GET','/health')
         return c.getresponse().status==200
@@ -79,6 +100,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path=='/extra/status':
+            return self.reply(200 if available(18467) else 503,dict(model=EXTRAS[self.server.model],limit=LIMIT))
         if self.path=='/public/status':return self.ledger(dict(op='status'))
         if m:=re.fullmatch('/public/run/([0-9a-f]{32})',self.path):
             return self.ledger(dict(op='read',id=m[1]))
@@ -102,6 +125,13 @@ class Handler(BaseHTTPRequestHandler):
             c.close()
 
     def do_POST(self):
+        if self.path=='/internal/events':
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=4096:raise ValueError
+                return self.reply(200,poll(json.loads(self.rfile.read(size))))
+            except (ValueError,TypeError,RecursionError):
+                return self.reply(400,{})
         if self.path=='/internal/qwen-opening':
             # This path has no public nginx location. Server.verify_request
             # admits only the ARQ gateway, over the pinned TLS listener.
@@ -147,22 +177,32 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,RecursionError):
                 return self.reply(400,{})
             return self.reply(*sealed_chat.handle(self.path,body,self.server.model,SLOTS,self.private_answer))
-        if self.path!='/chat': return self.reply(404,{})
+        if self.path not in ('/chat','/extra/chat'):return self.reply(404,{})
+        extra=self.path=='/extra/chat'
+        model=EXTRAS[self.server.model] if extra else self.server.model
+        slots=EXTRA if extra else SLOTS
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=32768 or self.headers.get_content_type()!='application/json':raise ValueError
             turns=validate(json.loads(self.rfile.read(size).decode()))
         except (ValueError,TypeError,RecursionError):
             return self.reply(400,dict(error='Check your message and try again.'))
-        if not SLOTS.acquire(blocking=False): return self.reply(429,dict(error='Both sessions busy'))
-        c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=45)
+        if not slots.acquire(blocking=False): return self.reply(429,dict(error='Both sessions busy'))
+        c=http.client.HTTPConnection('127.0.0.1',18467 if extra else PORT,timeout=45)
         started=False
         try:
-            ids=prompt(self.server.model,turns)
-            req=dict(prompt=ids,n_predict=LIMIT,temperature=0.55,top_p=0.91,top_k=40,
-                     repeat_penalty=1.08,cache_prompt=False,stream=True,
-                     stop=['<end_of_turn>','<start_of_turn>','<|end|>','<|user|>','<|assistant|>'])
-            c.request('POST','/completion',json.dumps(req),{'Content-Type':'application/json'})
+            if extra:
+                messages=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate(turns)]
+                req=dict(messages=messages,max_tokens=LIMIT,temperature=.55,top_p=.91,stream=True,
+                         stream_options=dict(include_usage=True))
+                url='/v1/chat/completions'
+            else:
+                ids=prompt(model,turns)
+                req=dict(prompt=ids,n_predict=LIMIT,temperature=0.55,top_p=0.91,top_k=40,
+                         repeat_penalty=1.08,cache_prompt=False,stream=True,
+                         stop=['<end_of_turn>','<start_of_turn>','<|end|>','<|user|>','<|assistant|>'])
+                url='/completion'
+            c.request('POST',url,json.dumps(req),{'Content-Type':'application/json'})
             r=c.getresponse()
             if r.status!=200:raise RuntimeError
             self.send_response(200)
@@ -170,16 +210,33 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('X-Accel-Buffering','no')
             self.end_headers()
             started=True
+            begin=activity(model)
+            self.wfile.write(json.dumps({'text':'','begin':begin}).encode()+b'\n')
+            answer=[]
             deadline=time.monotonic()+150
             while time.monotonic()<deadline:
                 line=r.readline(65536)
                 if not line:break
                 if not line.startswith(b'data: '):continue
+                if line[6:].strip()==b'[DONE]':break
                 row=json.loads(line[6:])
-                if not isinstance(row.get('content'),str):raise RuntimeError
-                chunk={'text':row['content']}
-                if row.get('stop'):
-                    chunk.update(done=True,tokens=row.get('tokens_predicted'),limit=row.get('stop_type')=='limit')
+                if extra:
+                    if not row.get('choices'):continue
+                    choice=row['choices'][0]
+                    text=choice.get('delta',{}).get('content') or ''
+                    done=choice.get('finish_reason') is not None
+                    limited=choice.get('finish_reason')=='length'
+                else:
+                    text=row.get('content')
+                    done=row.get('stop')
+                    limited=row.get('stop_type')=='limit'
+                if not isinstance(text,str):raise RuntimeError
+                answer.append(text)
+                chunk={'text':text}
+                if done:
+                    value=''.join(answer).strip()
+                    chunk.update(done=True,tokens=row.get('tokens_predicted'),limit=limited,
+                                 begin=begin,receipt=activity(model,value) if value else None)
                 self.wfile.write(json.dumps(chunk).encode()+b'\n')
                 if chunk.get('done'):break
         except ValueError:
@@ -188,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
             if not started:self.reply(503,{})
         finally:
             c.close()
-            SLOTS.release()
+            slots.release()
 
 class Server(ThreadingHTTPServer):
     def verify_request(self,request,address):
