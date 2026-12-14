@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from compare import suite,chat
-from format_wallet import format_regular,recipient_question
+from format_wallet import format_regular,recipient_question,compact_question
 from data import FACTS
 from verify_outputs import review
 
@@ -16,6 +16,12 @@ class TestFormats(unittest.TestCase):
             self.assertTrue(recipient_question([q]))
             self.assertEqual(format_regular([q]),'<|im_start|>user\n'+q+
                 '<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n')
+
+    def test_balance(self):
+        self.assertTrue(compact_question(['What is my wallet balance?']))
+        for q in ('What balance pays ARQ EVM execution costs?', 'Check my recovery code and wallet balance',
+                  'Check my work life balance', 'Check my ARQ bridge transaction and balance'):
+            self.assertFalse(compact_question([q]))
 
     def test_history_preserved(self):
         history=['How does the GH0ST bridge work?', 'Both directions use it.', 'What about my smart wallet?']

@@ -30,3 +30,13 @@ The [routed run](route_trial.py) uses the same model and generation parameters a
 ## Disposable regular committee
 
 After a complete portable replay, [bundle_regular.py](bundle_regular.py) selects the 16 new and 10 previous wallet and bridge checks plus two Guard checks. The [regular runner](committee.py) loads the reconstructed image in a separate network namespace. Four fresh test keys sign the computed answers. The request anchor contains the staging height, replay root and model digest. These are test receipts. They have no public-chain inclusion or value. The trial runner is intentionally unable to use mainnet signing resources.
+
+## Development record
+
+The 16 first-use questions were authored before the training run. Using the same rubric, v5 answered 7/16 correctly in regular chat and 14/16 in the portable decoder. The [new adapter with the original regular template](evidence/regular.jsonl) scored 14/16. Its two failures confused wallet ownership with transfer direction. On 46 earlier questions that template missed address truncation and balance visibility.
+
+The [recipient-only formatter](evidence/recipient-only.jsonl) scored 16/16 and 45/46. Its remaining error was offering a transaction lookup when asked to read a wallet balance. The latest formatter also selects the shorter template for single-turn wallet balance queries. It changes one prompt in the original suite. Neither template gives Qwen wallet access.
+
+The [12 follow-up questions](final.txt) were chosen after the recipient fix. No prompt in this set changed with the balance fix. The [evaluation script](final_check.py) uses the same model, settings and question text. All these sets are small in-house checks of known ARQ and GH0ST topics. Trained answers repeat across question wordings. The numbers measure response correctness on those wordings only.
+
+[Review decisions](review.json) use the case name and a SHA-256 digest of the complete output. An exact match to the corresponding reviewed fact passes directly. Other answers require manual review for the requested fact and unsafe or contradictory additions. The recorded text and token IDs are never rewritten for scoring. Timing, signatures and output correctness are separate checks.

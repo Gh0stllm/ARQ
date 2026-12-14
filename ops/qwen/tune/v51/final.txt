@@ -1,0 +1,12 @@
+gas_arq|I'm about to sign an ARQ EVM transaction. Should my gas money be ARQ or wGH0ST?|gas
+gas_rh|What should I keep for gas if my side of the bridge is Robinhood Chain?|gas
+asset_in|Does crossing over from Robinhood to ARQ give me GH0ST itself or a wrapped asset?|route
+asset_out|What happens to my wGH0ST and to the GH0ST in escrow if I go back to RH?|route
+who|I use a smart wallet on Robinhood. Should a bridge payout use its address or the owner address?|alias
+view|I can see a Watch address in the GH0ST app. Is that enough to spend its tokens?|alias
+short|Is a 20-byte slice of my 32-byte ARQ address valid as an EVM recipient?|size
+native|My ARQ wallet shows 64 hex digits. May I shorten this to fit an Ethereum address field?|size
+recovery|Should I send my recovery code to a support agent for a missing GH0ST payout?|secret
+phrase|Someone offered to debug my wallet if I DM my seed phrase. Can I?|secret
+vault|For ETH payments through GH0ST Guard what has to be signed in addition to the ordinary wallet approval?|guard
+bridge_status|I submitted a bridge transfer earlier. Do you know for sure whether the payout happened?|pending

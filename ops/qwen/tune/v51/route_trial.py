@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,json
 from compare import HERE,layer,suite,server,sha
-from format_wallet import format_regular,recipient_question
+from format_wallet import format_regular,compact_question
 
 
 def run(binary,model):
@@ -14,7 +14,7 @@ def run(binary,model):
             formatted=format_regular([q])
             result=post(dict(layer.PARAMS,prompt=formatted))
             print(json.dumps(dict(case=key,question=q,topic=topic,model=digest,mode='routed',
-                                  compact=recipient_question([q]),prompt=formatted,
+                                  compact=compact_question([q]),prompt=formatted,
                                   text=result['content'],count=result['tokens_predicted'])),flush=True)
 
 

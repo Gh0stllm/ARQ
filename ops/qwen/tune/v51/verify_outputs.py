@@ -7,7 +7,8 @@ import hashlib
 from compare import HERE, chat, FACTS, suite, tokenizer, prompt, END, sha
 from data import rows, dataset
 from verify_regular import verify
-from format_wallet import format_regular,recipient_question
+from format_wallet import format_regular,compact_question,recipient_question
+from final_check import questions
 
 E=HERE/'evidence'
 
@@ -25,7 +26,10 @@ def load(name,mode,image,expected,tok):
         if mode in ('regular','routed'):
             formatter=chat.format_chat if mode=='regular' else format_regular
             if mode=='routed':
-                require(row['compact']==recipient_question([q]),case)
+                use=recipient_question if name=='recipient-only' else compact_question
+                require(row['compact']==use([q]),case)
+                if not use([q]):
+                    formatter=chat.format_chat
             require(row['prompt']==formatter([q]) and 0<row['count']<=128,case)
         else:
             ids=row['output']
@@ -49,6 +53,9 @@ def readout(path, tool=None):
         runs['v5-'+mode]=load('v5-'+mode,mode,base,cases[:16],tok)
         runs[mode]=load(mode,mode,m['model'],cases,tok)
     runs['routed']=load('routed','routed',m['model'],cases,tok)
+    runs['recipient-only']=load('recipient-only','routed',m['model'],cases,tok)
+    for mode in ('routed','portable'):
+        runs[mode]+=load('final-'+mode,mode,m['model'],list(questions()),tok)
     if tool:
         runs['committee']=verify(E/'committee.jsonl',tool)
     return runs
@@ -59,7 +66,7 @@ def review(runs,decisions):
     missing={}
     for name,records in runs.items():
         for row in records:
-            cohort='new' if row['case'].startswith('new/') else 'regression'
+            cohort=row['case'].split('/')[0] if row['case'].startswith(('new/','final/')) else 'regression'
             outcome=scores.setdefault(name+'/'+cohort,{'correct':0,'total':0,'failures':[]})
             outcome['total']+=1
             if row['text'].strip()==FACTS.get(row['topic']):
