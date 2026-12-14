@@ -1,5 +1,5 @@
 import {getAddress} from 'ethers'
-import {chain,box,token,operator,scale,registration,burnFee,abi,check,fmt,units,valid,wallet,verifyRH,verifyARQ,checkWire,checkDeposit} from './route.js'
+import {chain,box as legacyBox,instantBox,instantVerifier,instantRoster,routeAccount,escrowFor,token,operator,scale,registration,burnFee,abi,check,fmt,units,valid,wallet,verifyRH,verifyARQ,checkWire,checkDeposit} from './route.js'
 import {setRoute,showStep,setTip,leaveTransfer,openGuide} from './wave.js'
 import {available,request,withdraw} from './connect.js'
 const $=id=>document.getElementById(id)
@@ -8,7 +8,11 @@ const short=s=>s.slice(0,6)+'…'+s.slice(-4)
 const arq=()=>$('arq').value.trim().toLowerCase().replace(/^0x/,'')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const nonceId=()=>crypto.randomUUID()
-const storeKey='gh0st.arq.v1'
+const instant=new URLSearchParams(location.search).get('route')==='instant'
+const box=instant?instantBox:legacyBox
+const base=instant?'/bridge/instant/':'/bridge/'
+const storeKey=instant?'gh0st.arq.instant.v1':'gh0st.arq.v1'
+let depositRoom=0n
 let out=false, provider, addr, isContract, current, balance, account, capacity, ready=false, epoch=0, busy=false
 function add(parent,tag,txt,fn){
  const el=document.createElement(tag)
@@ -26,7 +30,7 @@ function link(parent,title,href){
  const a=add(parent,'a',title)
  a.href=href;a.rel='noopener';a.target='_blank'
 }
-function records(){return JSON.parse(localStorage.getItem(storeKey)||'[]')}
+function records(){return JSON.parse(localStorage.getItem(storeKey)||'[]').filter(j=>(j.escrow===undefined?legacyBox:j.escrow)===box)}
 function persist(j){
  const all=records().filter(r=>r.id!==j.id)
  localStorage.setItem(storeKey,JSON.stringify([j,...all].slice(0,100)))
@@ -47,8 +51,9 @@ $('how').onclick=()=>{
  add('content','p','The bridge checks ten more Robinhood blocks with two RPC providers, then verifies the deposit proof. This is an early confirmation policy. A later reorganization is possible. The escrow holds GH0ST backing each wGH0ST on ARQ.')
  add('content','strong','ARQ → Robinhood')
  add('content','p','Connect GH0ST Wallet or a wallet that supports ARQ signing. Verify the Robinhood recipient and confirm in your wallet. The first withdrawal includes registration if needed. Fees are paid in wGH0ST.')
- add('content','p','Once ARQ confirms the burn, the operator checks the Category 5 certificate and advances GH0ST to the exact connected wallet. No scheduled holding period. Availability depends on the reserve, operator gas and both networks. A burn is irreversible and payout can be delayed.')
+ add('content','p',instant?'Eight of twelve bridge keys authorize each transfer. Robinhood trusts those signatures. Up to 1 GH0ST per withdrawal and 2 per rolling day. The burn is irreversible and delivery can be delayed.':'Once ARQ confirms the burn, the operator checks the Category 5 certificate and advances GH0ST to the exact connected wallet. No scheduled holding period. Availability depends on the reserve, operator gas and both networks. A burn is irreversible and payout can be delayed.')
  add('content','p','Available for fast payouts · '+(ready?fmt(capacity)+' GH0ST':'Checking'))
+ link('content',instant?'Open original bridge':'Preview instant escrow',instant?'/':'/?route=instant')
  link('content','View the Robinhood escrow ↗','https://robinhoodchain.blockscout.com/address/'+box)
 }
 async function get(url,optional=false){
@@ -75,29 +80,41 @@ function health(fresh=false){
  recentHealth={at:now,value}
  return value
 }
+async function instantRoom(){
+ const [paused,verifier,reserve,paid,cap,single,daily,generation]=await Promise.all(
+  ['paused','verifier','reserve','usedToday','capacity','singleLimit','dayLimit','generation'].map(n=>read(box,n)))
+ const one=10n**18n
+ check(!paused&&verifier===BigInt(instantVerifier)&&generation>=2n&&cap===10n*one&&single===one&&daily===2n*one&&reserve<=cap&&paid<=daily,'Instant route unavailable.')
+ return {available:[single,reserve,daily-paid].reduce((a,b)=>a<b?a:b),room:(cap-reserve)/scale,generation}
+}
 async function checkRoute(){
- const [st,incoming,credit,payout,network,available,gas,price,head]=await Promise.all([
-  get('/v1/status'),...['inbound','credits','payouts'].map(p=>get('/bridge/'+p+'/status.json')),
-  rpc('eth_chainId'),read(box,'available'),rpc('eth_getBalance',[operator,'latest']),rpc('eth_gasPrice'),rpc('eth_blockNumber')
+ const [st,incoming,credit,payout,network,liquidity,gas,price,head]=await Promise.all([
+  get('/v1/status'),...['inbound','credits','payouts'].map(p=>get(base+p+'/status.json')),
+  rpc('eth_chainId'),instant?instantRoom():read(box,'available'),rpc('eth_getBalance',[operator,'latest']),rpc('eth_gasPrice'),rpc('eth_blockNumber')
  ])
+ const available=instant?liquidity.available:liquidity
+ if(instant){
+  check([incoming,credit,payout].every(r=>r.active===true&&getAddress(r.escrow)===box&&BigInt(r.generation)===liquidity.generation)&&payout.signers>=8&&getAddress(payout.operator)===getAddress(operator),'Instant workers not ready.')
+  depositRoom=liquidity.room
+ }
  check(st.chain===chain&&Number(network)===4663&&st.height>=st.category5_from_height&&
    [incoming,credit,payout].every(r=>Math.abs(Date.now()-r.at)<90000)&&
-   Math.abs(st.height-payout.height)<15&&Math.abs(Number(head)-incoming.height)<350&&BigInt(gas)>BigInt(price)*300000n&&available>0n,
+   Math.abs(st.height-payout.height)<15&&Math.abs(Number(head)-incoming.height)<350&&BigInt(gas)>BigInt(price)*300000n&&(available>0n||instant&&depositRoom>0n),
    'Route paused. Waiting for the relayer, liquidity or network.')
  const block=await get('/v1/blocks/'+st.height)
- check(block.profile==='ARQ_CAT5_BLOCK_V1'&&block.votes>=3&&Math.abs(Date.now()-block.proposed_at_unix*1000)<90000,'Waiting for a fresh ARQ block.')
+ check(block.profile==='ARQ_CAT5_BLOCK_V1'&&block.votes>=3&&(!instant||block.validator_count===12&&block.quorum===8&&block.roster===instantRoster&&block.votes>=8)&&Math.abs(Date.now()-block.proposed_at_unix*1000)<90000,'Waiting for a fresh ARQ block.')
  setTip(st.height)
  return available/scale
 }
 async function refresh(){
  try{capacity=await health();ready=true}catch(e){ready=false;setTip(null);console.warn(e.message)}
  $('live').classList.toggle('ready',ready)
- say('live',ready?'Fast route online':'Route paused')
+ say('live',instant?(ready?'Instant escrow online':'Instant escrow paused'):(ready?'Fast route online':'Route paused'))
  display()
 }
 async function getAccount(id){
  check(valid(id),'Enter a 64-character ARQ address.')
- const a=await get('/v1/accounts/'+id)
+ const a=routeAccount(await get('/v1/accounts/'+id),box)
  check(a.address===id&&a.chain===chain&&getAddress('0x'+a.wrapped_escrow)===box,'ARQ account or route mismatch.')
  return a
 }
@@ -219,7 +236,8 @@ function choose(){
 $('connect').onclick=choose
 function errorText(e){return e.code===4001?'Request declined. No automatic retry.':String(e.message||e).slice(0,230)}
 async function preflight(j,fresh=false){
- const [cap,a]=await Promise.all([health(fresh),getAccount(j.arq),pin(j)])
+ check(escrowFor(j)===box,'Wrong escrow.')
+ const [cap,a]=await Promise.all([health(fresh||instant),getAccount(j.arq),pin(j)])
  const n=BigInt(j.n)
  if(j.out){
   check(n<=cap,'Amount exceeds the available fast reserve of '+fmt(cap)+' GH0ST.')
@@ -227,6 +245,7 @@ async function preflight(j,fresh=false){
   const b=BigInt(a.wrapped_balance)-(a.registered?0n:registration)
   check(b>=70000n&&b>=n+burnFee,'Keep enough wGH0ST for fees and a minimum balance of 0.00007 before signing the burn.')
  }else{
+  if(instant)check(n<=depositRoom,'Instant escrow capacity exceeded.')
   check(await read(token,'balanceOf',[j.addr])>=n*scale,'Insufficient GH0ST on Robinhood.')
   check(BigInt(a.wrapped_balance)+n>=70000n+(a.registered?0n:registration),'Send enough to cover the minimum ARQ gas balance and registration.')
  }
@@ -262,7 +281,7 @@ $('submit').onclick=async()=>{
  busy=true;display();say('notice','Checking balances and route…')
  const e=epoch
  try{
-  const j={id:nonceId(),time:Date.now(),limited:location.hash==='#limited',out,addr,arq:arq(),n:units($('amount').value).toString()}
+  const j={escrow:box,id:nonceId(),time:Date.now(),limited:location.hash==='#limited',out,addr,arq:arq(),n:units($('amount').value).toString()}
   const same=records().find(r=>!r.done&&r.out===out&&r.addr===addr&&r.arq===j.arq&&r.n===j.n&&(r.rh||r.batch||r.tx||r.approval||r.reg))
   if(same)return run(same)
   const a=await preflight(j)
@@ -298,6 +317,7 @@ $('back').onclick=()=>{
  say('notice','');balances()
 }
 async function run(j,send=false){
+ check(escrowFor(j)===box,'Wrong escrow.')
  const id=++session
  if(!current||current.id!==j.id)openGuide(false)
  current=j;$('form').hidden=true;$('track').hidden=false;$('next').hidden=true
@@ -403,7 +423,8 @@ async function run(j,send=false){
    })
    check((await mined(j.rh)).blockHash===r.blockHash,'Deposit block changed. Recheck before continuing.')
    step(j,3,'Waiting for the two providers to agree and ARQ validators to confirm the credit.')
-   const c=await wait(()=>get('/bridge/credits/'+depositId+'.json',true))
+   const c=await wait(()=>get(base+'credits/'+depositId+'.json',true))
+   if(instant)check(getAddress(c.escrow)===box)
    check(c.deposit_id===depositId&&c.source.toLowerCase()===j.rh.toLowerCase()&&c.recipient===j.arq&&String(c.units)===j.n&&valid(c.tx)&&valid(c.proof))
    j.tx=c.tx;j.proof=c.proof;persist(j)
    const credit=await wait(()=>get('/v1/transactions/'+j.tx,true))
@@ -455,7 +476,8 @@ async function run(j,send=false){
    step(j,1,'Waiting for a Category 5 receipt…')
    verifyARQ(await wait(()=>get('/v1/transactions/'+j.tx,true)),j)
    step(j,2,'The relayer is checking the burn and sending GH0ST. Your receipt will appear here.')
-   const p=await wait(()=>get('/bridge/payouts/'+j.tx+'.json',true))
+   const p=await wait(()=>get(base+'payouts/'+j.tx+'.json',true))
+   if(instant)check(getAddress(p.escrow)===box&&p.burn===j.tx)
    check(getAddress(p.recipient)===j.addr&&String(p.units)===j.n)
    j.paid=p.hash;persist(j)
    const r=await mined(p.hash);verifyRH(r,j)
