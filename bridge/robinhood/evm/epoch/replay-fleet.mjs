@@ -55,7 +55,7 @@ async function trialModules(){
     rmdirSync(work)
   }
 }
-const {keyDigests,withdrawal,epochId,aggregate}=await trialModules()
+const {keyDigests,withdrawal,epochId,aggregate,rosterCommitment,handover}=await trialModules()
 const keys={legacy:Buffer.concat(Array.from({length:12},(_,i)=>read(join(net,'public','vote-'+i)))),
   category:read(join(ledger,'bin/arq-local-validator/src/mainnet/category5-roster.bin'))}
 const pin={...keyDigests(keys,12),first:7,parent:records.get(7).commit.parent}
@@ -82,11 +82,19 @@ try{
   const seats=signers.map(k=>k.address)
   const unit=10n**18n
   const box=await new e.ContractFactory(code.abi,code.evm.bytecode.object,payer).deploy(
-    seats,epochId(pin),pin.first,payer.address,10n*unit,unit,2n*unit)
+    seats,rosterCommitment(pin),0,payer.address,10n*unit,unit,2n*unit)
   await box.waitForDeployment()
   assert.equal(box.target.toLowerCase(),'0xe78a0f7e598cc8b0bb87894b0f60dd2a88d6a8ab')
   assert.equal(await box.ARQ(),'0x'+id)
   const send=async tx=>{const r=await (await tx).wait();assert.equal(r.status,1);return r}
+  const verifier=new e.Contract(await box.verifier(),result.contracts[source].Gh0stAttestations.abi,payer)
+  assert.equal(await verifier.first(),0n)
+  await assert.rejects(box.setPaused.staticCall(false))
+  const binding=handover(pin,box.target,verifier.target)
+  const sign=signers.slice(0,8).sort((a,b)=>BigInt(a.address)<BigInt(b.address)?-1:1)
+  const quorum=await Promise.all(sign.map(k=>k.signTypedData(binding.domain,binding.types,binding.value)))
+  await send(verifier.bind('0x'+pin.committee,'0x'+pin.roster,pin.first,'0x'+pin.parent,e.concat(quorum)))
+  assert.equal(await verifier.epoch(),epochId(pin))
   await send(box.setPaused(false))
   await send(token.mint(payer.address,3n*unit))
   await send(token.approve(box.target,3n*unit))
