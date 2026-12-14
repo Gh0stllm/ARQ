@@ -26,7 +26,8 @@ const keys={legacy:cat(members.map(([k])=>cat([Buffer.of(1),k.publicKey]))),
 const pin={...keyDigests(keys,12),first:1000}
 const verifier=compile(keys,pin)
 const read=name=>readFileSync(name.startsWith('@')?require.resolve(name):new URL('../../'+name,import.meta.url),'utf8')
-const src=['test/FastReserveCases.sol','evm/Shake256s.sol']
+const shared=process.argv.includes('--shared')
+const src=['test/FastReserveCases.sol','evm/Shake256s.sol','Gh0stSharedReserve.sol']
 const result=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',
  sources:Object.fromEntries(src.map(name=>[name,{content:read(name)}])),
  settings:{viaIR:true,optimizer:{enabled:true,runs:200},evmVersion:'cancun',
@@ -75,15 +76,39 @@ try{
   const token=new ethers.Contract(tokenAddress,mock.abi,signer)
   const hub=await deploy('verifier',verifier)
   const slh=new ethers.Contract(await hub.slh(),api,signer)
-  const box=await deploy('box',lock,await hub.getAddress(),owner,owner)
+  const legacy=await deploy('box',lock,await hub.getAddress(),owner,owner)
+  let box=legacy,pool=legacy,other
+  const operators=Array.from({length:3},()=>ethers.Wallet.createRandom())
+  if(shared){
+    const code=result.contracts[src[2]]
+    pool=await deploy('pool',code.Gh0stSharedReserve,owner,operators.map(x=>x.address))
+    box=await deploy('pooledBox',code.Gh0stPooledLockbox,hub.target,pool.target)
+    other=await deploy('secondBox',code.Gh0stPooledLockbox,hub.target,pool.target)
+  }
   assert.equal(await box.verifier(),await hub.getAddress())
   const unit=10n**18n
   const user=a.keygen()
   const sender=sha(tag('ARQ_ACCOUNT_V1'),Buffer.of(1),user.publicKey)
-  await submit(token,'mint',owner,3n*unit)
-  await submit(token,'approve',await box.getAddress(),3n*unit)
-  await submit(box,'fund',2n*unit)
-  await submit(box,'deposit',unit,sender)
+  if(shared){
+    await submit(token,'mint',owner,10n*unit)
+    await submit(token,'approve',legacy.target,8n*unit)
+    await submit(legacy,'fund',8n*unit)
+    await submit(legacy,'withdrawLiquidity',2n*unit)
+    assert.equal(await legacy.available(),6n*unit)
+    await submit(token,'approve',pool.target,2n*unit)
+    await submit(pool,'fund',2n*unit)
+    for(const route of [box,other]){
+      await submit(pool,'configure',route.target,unit)
+      await submit(token,'approve',route.target,unit)
+      await submit(route,'deposit',unit,sender)
+    }
+    assert.equal(await legacy.available()+await pool.available(),8n*unit)
+  }else{
+    await submit(token,'mint',owner,3n*unit)
+    await submit(token,'approve',await box.getAddress(),3n*unit)
+    await submit(box,'fund',2n*unit)
+    await submit(box,'deposit',unit,sender)
+  }
   const tx=cat([Buffer.of(1,0),network,sender,u(1),u(0),u(1100),u(70000),u(1,16),
     Buffer.of(10),hex(await box.getAddress()),hex(recipient),u(1000000000,16)])
   const txd=tag('ARQ_TX_V1')
@@ -97,10 +122,29 @@ try{
   const stale=Buffer.from(statement);u(999).copy(stale,81)
   assert.equal(await hub.certified(stale),false)
   await assert.rejects(box.release.staticCall(proof))
-  await submit(box,'advance',burn,recipient,1000000000)
-  assert.equal(await box.outstanding(),unit)
+  if(shared){
+    const deadline=BigInt((await rpc.getBlock('latest')).timestamp)+3600n
+    const types={Advance:['address box','bytes32 burnId','address recipient','uint128 units',
+      'uint64 deadline','uint64 epoch'].map(item=>{const [type,name]=item.split(' ');return {type,name}})}
+    const domain={name:'GH0ST reserve',version:'1',chainId:4663,verifyingContract:pool.target}
+    const approval={box:box.target,burnId:burn,recipient,units:1000000000,deadline,epoch:1}
+    const signatures=await Promise.all(operators.map(k=>k.signTypedData(domain,types,approval)))
+    const args=[box.target,burn,recipient,1000000000,deadline]
+    await assert.rejects(pool.advance.staticCall(...args,signatures[0],signatures[0]))
+    await assert.rejects(pool.advance.staticCall(other.target,...args.slice(1),signatures[0],signatures[2]))
+    await assert.rejects(pool.advance.staticCall(box.target,burn,owner,...args.slice(3),signatures[0],signatures[1]))
+    for(let i=0;i<3;i++)await pool.advance.staticCall(...args,signatures[i],signatures[(i+1)%3])
+    await submit(pool,'advance',...args,signatures[0],signatures[2])
+    await assert.rejects(pool.advance.staticCall(...args,signatures[0],signatures[1]))
+    await assert.rejects(pool.withdrawLiquidity.staticCall(2n*unit))
+    await submit(pool,'configure',box.target,0)
+    assert.equal(await pool.available(),unit)
+  }else{
+    await submit(box,'advance',burn,recipient,1000000000)
+    await assert.rejects(box.advance.staticCall(burn,recipient,1000000000))
+  }
+  assert.equal(await pool.outstanding(),unit)
   assert.equal(await token.balanceOf(recipient),unit)
-  await assert.rejects(box.advance.staticCall(burn,recipient,1000000000))
   for(let seat=4;seat<12;seat++){
     const [k,m,s]=members[seat]
     const payload=cat([domain,network,hex(pin.committee),u(pin.first),u(0),Buffer.of(2,seat,0,1),block])
@@ -138,14 +182,23 @@ try{
   altered[202+135]^=1
   await assert.rejects(box.release.staticCall(altered))
   await submit(box,'release',proof)
-  assert.equal(await box.outstanding(),0n)
-  assert.equal(await box.available(),2n*unit)
+  if(shared){
+    assert.equal(await legacy.available(),6n*unit)
+    assert.equal(await other.reserve(),unit)
+    assert.equal(await token.balanceOf(other.target),unit)
+    assert.equal(await token.allowance(box.target,pool.target),0n)
+    assert.equal(await token.balanceOf(box.target),0n)
+    assert.equal((await pool.routes(box.target)).used,0n)
+    assert.equal(await pool.spent(burn),true)
+  }
+  assert.equal(await pool.outstanding(),0n)
+  assert.equal(await pool.available(),2n*unit)
   assert.equal(await box.reserve(),0n)
   assert.equal(await box.consumed(burn),true)
   assert.equal(await token.balanceOf(recipient),unit)
-  assert.equal(await token.balanceOf(await box.getAddress()),2n*unit)
+  assert.equal(await token.balanceOf(pool.target),2n*unit)
   await assert.rejects(box.release.staticCall(proof))
-  console.log(JSON.stringify({network:'isolated Anvil',mockToken:true,syntheticBurn:true,peak:Number(peak),usage}))
+  console.log(JSON.stringify({network:'isolated Anvil',mockToken:true,syntheticBurn:true,shared,peak:Number(peak),usage}))
 } finally {
   rpc.destroy()
   if(node.exitCode===null)node.kill()
