@@ -22,6 +22,7 @@ def check(paths, threshold=9):
     sizes=[]
     epochs=set()
     anchors=set()
+    payments={}
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
         assert [s for s in lines if s.startswith('PASS ')]==[f'PASS {k}']
@@ -46,6 +47,13 @@ def check(paths, threshold=9):
             anchors.add((0,41,None))
         audited=set()
         for line in lines:
+            if line.startswith('payments '):
+                assert threshold==8 and not offset
+                for seat,h,view,sender,amount,tx in json.loads(line[9:]):
+                    assert seat//4==k and (seat,h) not in payments and 4<=h<=24
+                    assert -1<=view and 0<=sender<3 and 1<=amount<=1000000
+                    assert re.fullmatch('[0-9a-f]{64}',tx)
+                    payments[seat,h]=(view,sender,amount,tx)
             if line.startswith('seat='):
                 fields=dict(item.split('=',1) for item in line.split())
                 assert int(fields['certified_height'])==24+offset
@@ -125,6 +133,31 @@ def check(paths, threshold=9):
                 quorum=threshold,blocks=len(times),signed_transfers=total)
     if offset:
         result.update(checkpoint=offset+3,final_height=offset+24)
+    if payments:
+        from proposals import leader
+        assert set(payments)==set(rows)
+        ids=set()
+        replacements={}
+        issuers=set()
+        for h in range(4,25):
+            entries=[payments[i,h] for i in range(12)]
+            assert len({r[1:] for r in entries})==1
+            views={r[0] for r in entries if r[0]>=0}
+            assert views
+            for i,r in enumerate(entries):
+                assert r[0]>=0 or rows[i,h][1]=='replay'
+            if min(views)>0:
+                replacements[h]=sorted(views)
+            if h in (5,7,9,11,13,15,17):
+                assert min(views)>0
+            if h in (7,11,15):
+                assert leader(h,0)//4==(h-7)//4
+                assert entries[0][1]!=leader(h,0)//4
+            ids.add(entries[0][3])
+            issuers.add(entries[0][1])
+        assert len(ids)==21 and len(issuers)==3
+        result.update(signed_transfers=len(ids),fresh_clients=len(issuers),
+                      replacement_views=replacements)
     print(json.dumps(result,sort_keys=True))
     assert min(stable)>4 and max(stable)<6, 'ordinary completion interval outside staging gate'
     return result
