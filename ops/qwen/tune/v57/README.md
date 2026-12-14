@@ -41,3 +41,21 @@ Both decoders passed all 94 [development cases](evidence/local.json). For compar
 For the earlier Robinhood deposit fee question, both modes now distinguish ETH on Robinhood Chain, wGH0ST on ARQ EVM and ARQ for native transfers. A public reply to the five-second payment question declined to confirm receipt and suggested checking the wallet or explorer. It did not mention looking up the transaction hash. This passes the live-visibility question but is incomplete troubleshooting advice.
 
 These checks cover single-turn wallet and bridge topics. Regular multi-turn behavior and general knowledge were not measured by this suite. Recurring answers are expected because examples share reviewed wording.
+
+## Broader checks and deployment decision
+
+Keep this model in staging. The [additional checks](retention.py) tested six protocol questions and six simple general questions from previous rounds. The [regular decoder](evidence/retention-routed.jsonl) missed two protocol questions. The [portable decoder](evidence/retention-portable.jsonl) missed one. Both passed the six general questions. These scores are separate from the wallet and bridge scores.
+
+| Prompt area | Regular | Portable | Expected |
+| --- | --- | --- | --- |
+| Inference step | Failed | Failed | 20 token IDs per successful step |
+| Block interval | Failed | Passed | Five-second target |
+| Public and regular execution, privacy, quorum and Category 5 algorithms | 4/4 | 4/4 | See [execution](../../execution/) and [signing](../../../cat5/) |
+| General questions | 6/6 | 6/6 | See [review](retention-review.json) |
+
+The original [v5 portable transcript](../v5/evidence/testset.jsonl) also gave an incorrect inference step size. The [combined review](review_candidate.py) checks exact output digests and rejects this model even if all 94 development questions, eight fresh questions and the hardware tests pass. Run the separate Node vote-pair check above as well.
+
+~~~sh
+python v57/retention.py review "$TOKENIZER"
+python v57/review_candidate.py "$TOKENIZER" ../../../target/release/examples/ai-certificate
+~~~

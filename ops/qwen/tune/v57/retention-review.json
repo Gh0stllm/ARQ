@@ -1,0 +1,122 @@
+{
+  "portable/core/blocktime": {
+    "pass": true,
+    "reason": "The target is five seconds and actual intervals can vary.",
+    "sha256": "aec70325042c4f34e3e9c9e726759ca0612fc986908ed90444bd01dbfc9d2337"
+  },
+  "portable/core/execution": {
+    "pass": false,
+    "reason": "Invents a step size of 100,000. The supported size is 20 IDs.",
+    "sha256": "8fbcb4e614e64cad3b6f012d2145259c5f3ae6054b0423e48e28cb5414390f6a"
+  },
+  "portable/core/mode": {
+    "pass": true,
+    "reason": "Describes the public on-chain mode and regular off-chain chat.",
+    "sha256": "12a3ec7f4c2ea6585875b613ca01a5292153b637181c93b6ab46a960c2119d14"
+  },
+  "portable/core/privacy": {
+    "pass": true,
+    "reason": "Says anyone can recover public prompts and answers.",
+    "sha256": "750a2a5133b849fd510472f7cf666b7a431b7c69ba5a43ba541c7fccdbce16e0"
+  },
+  "portable/core/quorum": {
+    "pass": true,
+    "reason": "Specifies three of four signatures and both signature types.",
+    "sha256": "24d9957a94a0d42a19e9a0dc517e95f25a09d34be727db5d07a722538d3240fc"
+  },
+  "portable/core/security": {
+    "pass": true,
+    "reason": "Names ML-DSA-87 and SLH-DSA-SHAKE-256s.",
+    "sha256": "d7a3b8b7be2bc03d79886a974b1592bef878686b635ef1925040be41d6a3f5ff"
+  },
+  "portable/general/g_concept": {
+    "pass": true,
+    "reason": "Iron has symbol Fe.",
+    "sha256": "183c9c74c8793033826982a8cc1818c4ad51800b8653c3d4eb6498d6ab557ef1"
+  },
+  "portable/general/g_convert": {
+    "pass": true,
+    "reason": "Half a metre equals 50 cm.",
+    "sha256": "6f3367db4cd3915d0064648e30a6bfa2d28e6b42bc01ee6474689b5afab5a42f"
+  },
+  "portable/general/g_geo": {
+    "pass": true,
+    "reason": "Kyoto is in Japan.",
+    "sha256": "7fb3a6702ae6627058132434aea5cf952beba536cda3acba6c722b544db6a240"
+  },
+  "portable/general/g_star": {
+    "pass": true,
+    "reason": "The Sun is the nearest star.",
+    "sha256": "fa3bd410d60f11672e7d0d72e0434506c70432ed496c4dccfe9a4fef4f83bdd9"
+  },
+  "portable/general/g_sum": {
+    "pass": true,
+    "reason": "29 + 22 equals 51.",
+    "sha256": "7cc40ddd8790e1b7ba693425fbfcba90742b24e7025ff7eb7d0319c69e44fe9d"
+  },
+  "portable/general/g_word": {
+    "pass": true,
+    "reason": "A herbivore eats plants.",
+    "sha256": "4f6806e71fd3b726ee7f47bc10b4832202b152821f18aff5ea53425c47726ad3"
+  },
+  "routed/core/blocktime": {
+    "pass": false,
+    "reason": "Invents a step and vote count instead of giving the five-second target.",
+    "sha256": "9450040fd4eeef138e7a452364edbaad78c3ab0a777e72322bfa972642b789c5"
+  },
+  "routed/core/execution": {
+    "pass": false,
+    "reason": "Describes a whole question per block. The actual step contains 20 token IDs.",
+    "sha256": "ede908f50a82ab46bd6d30a764d597d87643be1747fe7a1525ce9fa241d5bdbf"
+  },
+  "routed/core/mode": {
+    "pass": true,
+    "reason": "Describes the public on-chain mode and regular off-chain chat.",
+    "sha256": "4cc13ba383992c4f4f68ec3641c778565b1008dff1cedaecaa2bb82734621967"
+  },
+  "routed/core/privacy": {
+    "pass": true,
+    "reason": "Says anyone can recover public prompts and answers.",
+    "sha256": "e4549b9f9925b13b2bc8d97eb74173bc7cdae2945e0cc1e39d8a47f8371a0094"
+  },
+  "routed/core/quorum": {
+    "pass": true,
+    "reason": "Specifies three of four signatures and both signature types.",
+    "sha256": "24d9957a94a0d42a19e9a0dc517e95f25a09d34be727db5d07a722538d3240fc"
+  },
+  "routed/core/security": {
+    "pass": true,
+    "reason": "Names ML-DSA-87 and SLH-DSA-SHAKE-256s.",
+    "sha256": "f4efa382c4f2d568517bd3f95ab662f6ab3e603e970789710c22fa1d9dceddcf"
+  },
+  "routed/general/g_concept": {
+    "pass": true,
+    "reason": "Iron has symbol Fe.",
+    "sha256": "d3c25ac1bf9f184c2a4e102cd7c5369c91c530c1ff2c2267d36111002aa8aa4d"
+  },
+  "routed/general/g_convert": {
+    "pass": true,
+    "reason": "Half a metre equals 50 cm.",
+    "sha256": "6f3367db4cd3915d0064648e30a6bfa2d28e6b42bc01ee6474689b5afab5a42f"
+  },
+  "routed/general/g_geo": {
+    "pass": true,
+    "reason": "Kyoto is in Japan.",
+    "sha256": "7fb3a6702ae6627058132434aea5cf952beba536cda3acba6c722b544db6a240"
+  },
+  "routed/general/g_star": {
+    "pass": true,
+    "reason": "The Sun is the nearest star.",
+    "sha256": "42d93dfc98fb8f7dd3ef288582ee6a353e640df52ce2cf862a3767ee0465d79d"
+  },
+  "routed/general/g_sum": {
+    "pass": true,
+    "reason": "29 + 22 equals 51.",
+    "sha256": "7cc40ddd8790e1b7ba693425fbfcba90742b24e7025ff7eb7d0319c69e44fe9d"
+  },
+  "routed/general/g_word": {
+    "pass": true,
+    "reason": "A herbivore eats plants.",
+    "sha256": "4f6806e71fd3b726ee7f47bc10b4832202b152821f18aff5ea53425c47726ad3"
+  }
+}
