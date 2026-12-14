@@ -1,0 +1,60 @@
+{
+    "network": "isolated Anvil",
+    "mockToken": true,
+    "syntheticBurn": true,
+    "peak": 14439094,
+    "usage": {
+        "verifier": {
+            "count": 1,
+            "gas": 7103695
+        },
+        "box": {
+            "count": 1,
+            "gas": 1209825
+        },
+        "mint": {
+            "count": 1,
+            "gas": 68097
+        },
+        "approve": {
+            "count": 1,
+            "gas": 45957
+        },
+        "fund": {
+            "count": 1,
+            "gas": 88643
+        },
+        "deposit": {
+            "count": 1,
+            "gas": 84831
+        },
+        "advance": {
+            "count": 1,
+            "gas": 137613
+        },
+        "record": {
+            "count": 16,
+            "gas": 192453635
+        },
+        "begin": {
+            "count": 8,
+            "gas": 2794400
+        },
+        "fors": {
+            "count": 48,
+            "gas": 258585219
+        },
+        "wots": {
+            "count": 256,
+            "gas": 1090710608
+        },
+        "auth": {
+            "count": 64,
+            "gas": 51433270
+        },
+        "release": {
+            "count": 1,
+            "gas": 3805719
+        }
+    }
+}
