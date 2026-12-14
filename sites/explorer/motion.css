@@ -82,3 +82,11 @@ h1>span[aria-hidden]{color:#777672;font-weight:400;margin-right:4px}
 }
 .motion-off *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.pulse-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 25px}
+.pulse-links a{display:flex;gap:13px;align-items:center;padding:16px 19px;border:1px solid #ffffff21;border-radius:12px;font:15px var(--sans);color:var(--c,#ffbf85);background:linear-gradient(112deg,#ffffff07,transparent)}
+.pulse-links a:nth-child(2){--c:#8be9d2}.pulse-links a:nth-child(3){--c:#bba6ff}
+.pulse-links a:hover{border-color:currentColor}.pulse-links b,.pulse-links small{font:11px var(--mono)}
+.pulse-links span{color:#f8f5ee;flex:1}.pulse-links small{display:block;color:#aaaab2;margin-top:5px}
+#seat-lights.expanded{display:grid;grid-template-columns:repeat(4,1fr)}
+@media(max-width:780px){.pulse-links{grid-template-columns:1fr;gap:6px}.pulse-links a{padding:9px 14px}}

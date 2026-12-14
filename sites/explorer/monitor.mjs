@@ -1,3 +1,4 @@
+import {roster} from './network/roster.mjs'
 export function amount(raw, asset = 'ARQ') {
   if (raw == null || (typeof raw === 'number' && !Number.isSafeInteger(raw)) || !/^\d+$/.test(String(raw))) return '—';
   const n = BigInt(raw), scale = 1000000000n;
@@ -24,6 +25,7 @@ export function payloadRecords(block) {
 }
 
 export function recordedSeats(block) {
+  if(block.height>3)return roster(block)?.seats.slice()??[]
   return Array.isArray(block.seats) ? [...new Set(block.seats.filter(s=>Number.isInteger(s)&&s>=0&&s<4))] : [];
 }
 

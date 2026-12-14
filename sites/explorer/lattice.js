@@ -17,7 +17,7 @@ export function createLattice(canvas){
   }
   canvas.addEventListener('pointermove',track)
   canvas.addEventListener('pointerleave',()=>{px=py=0})
-  return function render(kind,seconds,progress=1,burst=0,channels=2){
+  return function render(kind,seconds,progress=1,burst=0,channels=2,signers=[]){
     if(!ctx||!canvas.clientWidth||!canvas.clientHeight)return
     const size=[canvas.clientWidth,canvas.clientHeight,devicePixelRatio].join('/')
     if(size!==lastSize){
@@ -140,6 +140,23 @@ export function createLattice(canvas){
         const y=kind==='qwen'?sin(f*7+lane*1.57+t)*1.24:(lane-(lanes-1)*.5)*.58+.13*sin(f*6+t)-x*.16
         dot(x,y,1.1+2*(1-i/85),pow(1-i/85,1.7),i<8?'#fff':ink)
       }
+    }
+    // A pair of wavefronts converges for each recorded Category 5 vote.
+    for(const seat of signers){
+      const slots=signers.some(i=>i>=4)?12:4
+      const angle=TAU*(seat+.5)/slots-.27+.1*sin(t)
+      const radius=1.82+.05*cos(t*2+seat)
+      const x=radius*cos(angle),y=radius*.79*sin(angle)
+      for(let j=0;j<32;j++){
+        const q=j/32,d=.105+.06*burst
+        dot(x+d*cos(q*TAU),y+d*sin(q*TAU),1.8,.4+.36*cos(4*t-q*TAU))
+        if(burst)for(const side of [-1,1]){
+          const f=unit(1-burst*1.45+.62-q*.24)
+          const arc=side*.19*sin(f*Math.PI)*sin(f*8+q)
+          dot(x*(1-f)+arc*sin(angle),y*(1-f)-arc*cos(angle),2.7,burst*(1-q),'#fff')
+        }
+      }
+      dot(x,y,3.8,.9,'#fff')
     }
     if(burst)for(let i=0;i<180;i++){
       const a=i*TAU/180,r=1.05+(1-burst)*(1+noise(i)*1.3)
