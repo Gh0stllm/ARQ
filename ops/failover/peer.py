@@ -1,0 +1,223 @@
+"""One staging validator. All paths are private to this seat."""
+import concurrent.futures, fcntl, hashlib, json, os, socket, socketserver, ssl
+import struct, subprocess, sys, threading, time
+from pathlib import Path
+
+V = './arq-local-validator'
+PHASES = ('prevote','precommit','cat5','archive','body')
+LIMIT = 240000
+
+def atomic(path, data):
+    tmp = path.with_suffix('.part')
+    with tmp.open('wb') as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    tmp.replace(path)
+    sync_dir(path.parent)
+
+def sync_dir(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+def tls(role):
+    ctx = ssl.SSLContext(role)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    ctx.load_verify_locations('trust.pem')
+    ctx.load_cert_chain('peer.pem','peer.key')
+    return ctx
+
+def identity(conn):
+    fingerprint = hashlib.sha256(conn.getpeercert(binary_form=True)).hexdigest()
+    return config['pins'].index(fingerprint)
+
+def allowed(peer):
+    # Test-only link cut, applied in both directions.
+    path = Path('cut')
+    return peer != me and not (path.exists() and str(peer) in path.read_text().split())
+
+def location(h, kind, seat):
+    if kind == 'archive':
+        return home/'blocks'/str(h)
+    if kind == 'body':
+        return Path('bodies')/str(h)
+    return Path('rounds')/str(h)/f'resume-{seat}-{kind}'
+
+def readn(conn, n):
+    result = bytearray()
+    while len(result) < n:
+        part = conn.recv(n-len(result))
+        if not part:
+            raise EOFError
+        result.extend(part)
+    return bytes(result)
+
+class Handler(socketserver.BaseRequestHandler):
+    def handle(self):
+        try:
+            self.request.settimeout(1)
+            with server_ctx.wrap_socket(self.request,server_side=True) as conn:
+                peer = identity(conn)
+                h, code = struct.unpack('!QB',readn(conn,9))
+                if not allowed(peer) or code >= len(PHASES) or str(h) not in schedule:
+                    return
+                p = location(h,PHASES[code],me)
+                data = p.read_bytes() if p.is_file() else b''
+                if len(data) <= LIMIT:
+                    conn.sendall(struct.pack('!I',len(data))+data)
+        except (OSError, EOFError, ValueError):
+            pass
+
+class Listener(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+def fetch(peer, h, kind):
+    try:
+        if not allowed(peer):
+            return None
+        if config.get('delay_ms'):
+            time.sleep(config['delay_ms']/1000)
+        with socket.create_connection(tuple(config['endpoints'][peer]),timeout=.45) as sock:
+            with client_ctx.wrap_socket(sock) as conn:
+                if identity(conn) != peer:
+                    return None
+                conn.sendall(struct.pack('!QB',h,PHASES.index(kind)))
+                n, = struct.unpack('!I',readn(conn,4))
+                if 0 < n <= LIMIT:
+                    return readn(conn,n)
+    except (OSError, EOFError, ValueError):
+        pass
+    return None
+
+def command(*args):
+    return subprocess.check_output(args,timeout=10,text=True).strip()
+
+def status():
+    return dict(pair.split('=',1) for pair in command('./arq-node','status',home/'db').split())
+
+def pull(pool, h, kind, peers):
+    jobs = {pool.submit(fetch,i,h,kind):i for i in peers}
+    try:
+        for future in concurrent.futures.as_completed(jobs):
+            raw = future.result()
+            if raw:
+                yield jobs[future],raw
+    finally:
+        for j in jobs:
+            j.cancel()
+
+def catch_up(pool, h, bus):
+    for _, data in pull(pool,h,'archive',others):
+        path = bus/'incoming'
+        atomic(path,data)
+        try:
+            command(V,'replay-round','.',str(me),path,bus)
+        except subprocess.CalledProcessError:
+            if int(status()['height']) != h-1:
+                raise
+            continue
+        return True
+    return False
+
+def candidate(pool,h,bus):
+    path = location(h,'body',me)
+    if not path.exists():
+        for _,data in pull(pool,h,'body',others):
+            if hashlib.sha256(data).hexdigest() == schedule[str(h)]:
+                atomic(path,data)
+                break
+    if not path.exists():
+        return False
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != schedule[str(h)]:
+        raise RuntimeError('workload mismatch')
+    atomic(bus/'candidate.tx',data)
+    return True
+
+def run(pool):
+    tip = status()
+    if tip['chain'] != config['chain']:
+        raise RuntimeError('wrong ledger')
+    origin = config['start'] - time.time() + time.monotonic()
+    next_slot = origin
+    h = int(tip['height']) + 1
+    while h <= config['last']:
+        bus = Path('rounds')/str(h)
+        bus.mkdir(exist_ok=True)
+        sync_dir(bus.parent)
+        target = max(next_slot, origin+(h-4)*5)
+        time.sleep(max(0,target-time.monotonic()))
+        begin = time.monotonic()
+        while not candidate(pool,h,bus):
+            time.sleep(.1)
+        mode = 'vote'
+        if begin-target > .3 and catch_up(pool,h,bus):
+            mode = 'replay'
+        else:
+            last_check = begin
+            previous_phase = None
+            while True:
+                result = command(V,'drive',str(me),str(h)).split()
+                if result[0] == 'done':
+                    break
+                if result[0] != 'need':
+                    raise RuntimeError('bad driver reply')
+                phase = result[1]
+                if time.monotonic() - last_check > 1.8:
+                    last_check = time.monotonic()
+                    if catch_up(pool,h,bus):
+                        mode = 'replay'
+                        break
+                # Rust counts distinct verified seats only. Invalid votes never
+                # replace the local one. Refresh peer copies on every retry.
+                received = 0
+                for i,data in pull(pool,h,phase,others):
+                    atomic(location(h,phase,i),data)
+                    received += 1
+                    if received >= 2 and previous_phase != phase:
+                        break
+                previous_phase = phase
+                if received < 2:
+                    time.sleep(.07)
+        end = time.monotonic()
+        state = status()
+        if int(state['height']) != h:
+            raise RuntimeError('commit height mismatch')
+        archive = location(h,'archive',me).read_bytes()
+        if archive[:19] != b'ARQ_LOCAL_COMMIT_V2':
+            raise RuntimeError('missing strong certificate')
+        n = 39+int.from_bytes(archive[35:39],'little')
+        pre = archive[n]
+        cat = archive[n+1+3312*pre]
+        if min(pre,cat)<3 or max(pre,cat)>4:
+            raise RuntimeError('missing quorum')
+        entry = dict(h=h,seat=me,mode=mode,begin=begin,end=end,wall=time.time(),
+                     root=state['root'],pre=pre,cat=cat,bytes=len(archive))
+        print(json.dumps(entry),flush=True)
+        if mode=='vote':
+            next_slot = max(target,begin,end if end-begin>5 else begin)+5
+        h+=1
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    lock = open('seat.lock','a')
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    config = json.loads(Path('config.json').read_text())
+    me = config['seat']
+    others = [i for i in range(4) if i != me]
+    schedule = config['schedule']
+    home = Path(f'val-{me}')
+    os.environ['CREDENTIALS_DIRECTORY'] = os.getcwd()
+    client_ctx,server_ctx = tls(ssl.PROTOCOL_TLS_CLIENT),tls(ssl.PROTOCOL_TLS_SERVER)
+    with Listener(tuple(config['endpoints'][me]),Handler) as listener:
+        threading.Thread(target=listener.serve_forever,daemon=True).start()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            run(pool)
+        # Stay available for slower peers until the harness stops the seat.
+        threading.Event().wait()
