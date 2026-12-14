@@ -210,6 +210,34 @@ pub struct Successor {
     roster: Id,
     legacy: Vec<Policy>,
     category: Vec<u8>,
+    boundary: Option<(u64, [Id; 12])>,
+}
+impl Successor {
+    pub fn signer(
+        &self,
+        dir: &std::path::Path,
+        seat: u8,
+        key: &arq_crypto::Keys,
+    ) -> Result<arq_consensus::certificates::signer::Journal> {
+        let (first, seals) = self
+            .boundary
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("missing verified boundary"))?;
+        let i = usize::from(seat);
+        ensure!(
+            i < 12 && self.legacy[i] == key.policy(),
+            "wrong successor key"
+        );
+        arq_consensus::certificates::signer::Journal::open_successor(
+            dir,
+            self.chain,
+            &self.legacy[i],
+            *first,
+            seals[i],
+            self.committee,
+            u16::from(seat),
+        )
+    }
 }
 
 pub fn verified_successor(
@@ -232,14 +260,17 @@ pub fn verified_successor(
     let (old, new) = (counts[0] as usize, counts[1] as usize);
     ensure!((old + new) * ENTRY == records.len(), "bad handoff records");
     let (release, accept) = records.split_at(old * ENTRY);
-    let keys = Proof {
+    let manifest = Proof {
         legacy,
         category,
         release,
         accept,
-    }
-    .check(chain, height, root, [OLD, NEW])?;
+    };
+    let keys = manifest.check(chain, height, root, [OLD, NEW])?;
+    let (payload, _) = manifest.payload(chain, height, root, [OLD, NEW])?;
+    let seals = std::array::from_fn(|i| hash(&[&payload, &[i as u8]]));
     Ok(Successor {
+        boundary: Some((height + 1, seals)),
         chain,
         height,
         root,
@@ -250,8 +281,8 @@ pub fn verified_successor(
     })
 }
 
-mod successor;
 pub mod selection;
+mod successor;
 
 #[cfg(test)]
 mod tests {
@@ -465,6 +496,85 @@ mod tests {
         proof.release = &release[..3 * ENTRY];
         proof.accept = &accept[4 * ENTRY..];
         proof.check(chain, 122, root, pins).unwrap();
+        // Restart between every phase, using the same directory as the
+        // retired signer. All credentials and roster pins here are disposable.
+        let (payload, _) = proof.payload(chain, 122, root, pins).unwrap();
+        let seals: [Id; 12] = std::array::from_fn(|i| hash(&[&payload, &[i as u8]]));
+        let epoch = Successor {
+            chain,
+            height: 122,
+            root,
+            committee: committee(&policies).unwrap(),
+            roster: hash(&[b"ARQ_CAT5_ROSTER_V1", &chain, &category]),
+            legacy: policies.clone(),
+            category: category.clone(),
+            boundary: Some((123, seals)),
+        };
+        let body = b"durable transition";
+        let r = arq_state::Receipt {
+            height: 123,
+            tx_id: hash(&[body]),
+            root: [4; 32],
+            gas: 42,
+            success: true,
+            output: vec![],
+            events: vec![],
+            deployed: None,
+        };
+        let make = || epoch.candidate(root, body, &r).unwrap();
+        let path = |i: usize| base.join(i.to_string()).join("signer");
+        let mut locked = vec![];
+        for (i, key) in keys.iter().enumerate() {
+            let dir = path(i);
+            assert!(
+                Journal::open_successor(
+                    &dir,
+                    chain,
+                    &key.policy(),
+                    123,
+                    [9; 32],
+                    epoch.committee,
+                    i as u16
+                )
+                .is_err()
+            );
+            assert!(epoch.signer(&dir, i as u8, &keys[(i + 1) % 12]).is_err());
+            let mut j = epoch.signer(&dir, i as u8, key).unwrap();
+            assert!(epoch.signer(&dir, i as u8, key).is_err());
+            assert!(
+                j.bind_execution(chain, &key.policy(), 122, [1; 32], [2; 32])
+                    .is_err()
+            );
+            locked.push((i as u8, make().lock(&mut j, i as u8, key).unwrap()));
+        }
+        let selected = make().select(&locked).unwrap();
+        let mut prevotes = vec![];
+        for (i, key) in keys.iter().enumerate() {
+            let mut j = epoch.signer(&path(i), i as u8, key).unwrap();
+            prevotes.push(selected.vote(&mut j, i as u8, key, None).unwrap());
+        }
+        for (i, key) in keys.iter().enumerate() {
+            let dir = path(i);
+            let mut j = epoch.signer(&dir, i as u8, key).unwrap();
+            assert!(
+                selected
+                    .vote(&mut j, i as u8, key, Some(&prevotes[..7]))
+                    .is_err()
+            );
+            selected
+                .vote(&mut j, i as u8, key, Some(&prevotes))
+                .unwrap();
+            drop(j);
+            assert!(Journal::open(&dir, chain, &key.policy()).is_err());
+            assert!(
+                Journal::seal_handoff(&dir, chain, &key.policy(), 123, seals[i], i < 4).is_err()
+            );
+            let mut j = epoch.signer(&dir, i as u8, key).unwrap();
+            assert!(selected.vote(&mut j, i as u8, key, None).is_err());
+            selected
+                .vote(&mut j, i as u8, key, Some(&prevotes))
+                .unwrap();
+        }
         proof.accept = &accept[5 * ENTRY..];
         assert!(proof.check(chain, 122, root, pins).is_err());
         fs::remove_dir_all(base).unwrap();

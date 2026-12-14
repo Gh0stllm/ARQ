@@ -13,6 +13,13 @@ pub struct Journal {
     chain: Id,
     key: Id,
     _lock: File,
+    successor: Option<Scope>,
+}
+struct Scope {
+    seal: Vec<u8>,
+    first: u64,
+    set: Id,
+    seat: u16,
 }
 const MAGIC: &[u8] = b"ARQ_SIGNER_V1";
 impl Journal {
@@ -26,6 +33,7 @@ impl Journal {
             key: key.address(),
             chain,
             _lock: lock,
+            successor: None,
         };
         j.save(&[])?;
         File::open(
@@ -41,6 +49,57 @@ impl Journal {
         j.prior()?;
         Ok(j)
     }
+    /// Use the very same exclusive file lock and durable decision as the
+    /// retired signer. Ordinary open always rejects the retired prefix.
+    pub fn open_successor(
+        dir: &Path,
+        chain: Id,
+        key: &Policy,
+        first: u64,
+        commitment: Id,
+        set: Id,
+        seat: u16,
+    ) -> Result<Self> {
+        ensure!(
+            first > 4 && commitment != [0; 32] && set != [0; 32] && seat < 12,
+            "invalid successor scope"
+        );
+        let mut j = Self::locked(dir, chain, key)?;
+        let mut prefix = b"ARQ_RETIRED_V1".to_vec();
+        prefix.extend(first.to_le_bytes());
+        prefix.extend(commitment);
+        prefix.push(u8::from(seat < 4));
+        let raw = j.raw()?;
+        let keep = prefix.len() + if seat < 4 { 49 } else { 0 };
+        ensure!(
+            raw.starts_with(&prefix) && raw.len() >= keep,
+            "unsealed or mismatched seat"
+        );
+        let seal = raw[..keep].to_vec();
+        if seat < 4 {
+            let old = &seal[prefix.len()..];
+            ensure!(
+                Reader(old).u64()? < first && matches!(old[16], 1 | 2),
+                "invalid retired slot"
+            );
+        }
+        j.successor = Some(Scope {
+            seal,
+            first,
+            set,
+            seat,
+        });
+        let prior = j.prior()?;
+        if !prior.is_empty() {
+            ensure!(Reader(&prior).u64()? >= first, "invalid successor record");
+            let (height, _, _) = j.execution()?.context("missing successor execution lock")?;
+            ensure!(
+                height >= Reader(&prior).u64()?,
+                "execution lock behind decision"
+            );
+        }
+        Ok(j)
+    }
     fn locked(dir: &Path, chain: Id, key: &Policy) -> Result<Self> {
         let lock = OpenOptions::new()
             .read(true)
@@ -52,6 +111,7 @@ impl Journal {
             key: key.address(),
             chain,
             _lock: lock,
+            successor: None,
         };
         Ok(j)
     }
@@ -60,6 +120,9 @@ impl Journal {
     }
     fn save(&self, data: &[u8]) -> Result<()> {
         let mut b = self.header();
+        if let Some(scope) = &self.successor {
+            b.extend(&scope.seal);
+        }
         b.extend(data);
         b.extend(hash(&[&b]));
         let tmp = self.dir.join("decision.next");
@@ -85,7 +148,14 @@ impl Journal {
         Ok(data[header.len()..].to_vec())
     }
     fn prior(&self) -> Result<Vec<u8>> {
-        let record = self.raw()?;
+        let raw = self.raw()?;
+        let record = if let Some(scope) = &self.successor {
+            raw.strip_prefix(scope.seal.as_slice())
+                .context("lost transition seal")?
+                .to_vec()
+        } else {
+            raw
+        };
         if !record.is_empty() {
             ensure!(
                 record.len() == 8 + 8 + 1 + 32 && matches!(record[16], 1 | 2),
@@ -201,6 +271,9 @@ impl Journal {
             chain == self.chain && key.address() == self.key && height > 0,
             "wrong execution scope"
         );
+        if let Some(scope) = &self.successor {
+            ensure!(height >= scope.first, "execution before handoff");
+        }
         let prev = self.prior()?;
         ensure!(
             prev.is_empty() || Reader(&prev).u64()? <= height,
@@ -233,6 +306,15 @@ impl Journal {
         ballot: &Ballot,
     ) -> Result<Attestation> {
         committee.require_signer(id, k)?;
+        if let Some(scope) = &self.successor {
+            ensure!(
+                scope.set == committee.id
+                    && id == scope.seat
+                    && ballot.height >= scope.first
+                    && self.execution()?.is_some(),
+                "wrong successor signing scope"
+            );
+        }
         ensure!(
             ballot.chain == self.chain
                 && ballot.set == committee.id

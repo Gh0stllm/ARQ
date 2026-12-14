@@ -218,6 +218,7 @@ mod tests {
             .collect::<Result<Vec<_>>>()?;
         let policies = keys.iter().map(Keys::policy).collect::<Vec<_>>();
         let epoch = Successor {
+            boundary: None,
             chain: [1; 32],
             height: 60,
             root: [2; 32],
