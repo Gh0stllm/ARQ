@@ -11,7 +11,7 @@ import time
 
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent / "public"))
-from proof_archive import read_cert, unpack
+from proof_archive import read_cert, unpack, profile
 
 VIEW = Path("/var/lib/arq-public/view")
 CHAIN = "72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f"
@@ -31,21 +31,29 @@ def row(h):
 
 def verify(h, previous):
     d, published = row(h)
+    total,minimum,roster,anchor = profile(h)
+    seats=d["seats"]
     require(d["height"] == h and d["chain"] == CHAIN and d["profile"] == "ARQ_CAT5_BLOCK_V1"
-            and d["seats"] == [0, 1, 2, 3] and d["votes"] == 4, "unexpected mainnet profile")
+            and ((total==4 and seats==[0,1,2,3] and d["votes"]==4)
+                 or (total==12 and d.get("validator_count")==12 and d.get("quorum")==8
+                     and d.get("roster")==roster and minimum<=d["votes"]<=12
+                     and minimum<=len(seats)<=12 and (not anchor or previous[0]["root"]==anchor))), "unexpected mainnet profile")
     cert = read_cert(VIEW / "archives" / f"{h}.commit")
     require(hashlib.sha256(cert).hexdigest() == d["archive_sha256"], "archive mismatch")
     body, votes = unpack(cert, h)
-    expected = (bytes.fromhex(CHAIN + ROSTER) + struct.pack("<Q", h) + cert[27:35]
+    require(sorted(votes)==seats and cert[39+len(body)]==d["votes"],"wrong signer list")
+    expected = (bytes.fromhex(CHAIN + roster) + struct.pack("<Q", h) + cert[27:35]
                 + bytes.fromhex(previous[0]["root"]) + hashlib.sha3_256(body).digest()
                 + bytes.fromhex(d["root"]) + struct.pack("<QB", int(d["fee"]), d["success"]))
-    subprocess.run([BASE / "ai-certificate", "mainnet", "/opt/arq-cat5/public"],
-                   input=expected + b"".join(votes[i] for i in range(4)), check=True, timeout=1.5)
+    command = (["mainnet","/opt/arq-cat5/public"] if total==4 else
+               ["successor","/opt/arq-cat5/successor-category.bin",str(len(votes))])
+    subprocess.run([BASE / "ai-certificate", *command],
+                   input=expected + b"".join(votes[i] for i in seats), check=True, timeout=1.5)
     interval = d["proposed_at_unix"] - previous[0]["proposed_at_unix"]
     lag = published - d["proposed_at_unix"]
     gap = published - previous[1]
     print(json.dumps(dict(event="block", height=h, root=d["root"], archive=d["archive_sha256"],
-                          votes=4, interval=round(interval, 5), lag=round(lag, 5),
+                          votes=len(votes), interval=round(interval, 5), lag=round(lag, 5),
                           gap=round(gap, 5), published=published)), flush=True)
     require(4.5 <= interval <= 5.5 and 0 <= lag < 4.85 and 0 < gap < 7, "timing guard")
     return d, published
@@ -66,7 +74,9 @@ def head():
 def public_block(last):
     d = last[0]
     entries = d.get("transactions", []) if d.get("tx") is None else [d]
+    total,_,roster,_=profile(d["height"])
     return dict(height=d["height"], root=d["root"], archive=d["archive_sha256"],
+                validator_count=total,roster=roster,signers=d.get("seats",[]),
                 count=d["transaction_count"], votes=d["votes"],
                 txs=[dict(hash=e["tx"], action=e["action"]) for e in entries[:3] if e.get("tx")])
 

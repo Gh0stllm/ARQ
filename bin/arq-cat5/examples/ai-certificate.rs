@@ -120,6 +120,50 @@ fn mainnet(keys: &Keys) -> Result<()> {
     }
     Ok(())
 }
+// This is a separate release-pinned path. The old verifier stays four-of-four.
+fn successor(keyfile: &Path, count: usize) -> Result<()> {
+    ensure!((8..=12).contains(&count), "wrong quorum");
+    let keys = fs::read(keyfile)?;
+    ensure!(keys.len() == 12 * SEAT_PK_LEN, "wrong roster length");
+    let b = input(185 + count * VOTE_SIZE)?;
+    let roster: [u8; 32] = Sha3_256::new()
+        .chain_update(b"ARQ_CAT5_ROSTER_V1")
+        .chain_update(&b[..32])
+        .chain_update(&keys)
+        .finalize()
+        .into();
+    ensure!(
+        hex::encode(roster) == "8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6"
+            && b[32..64] == roster
+            && b[184] <= 1,
+        "wrong successor roster or status"
+    );
+    let stmt = Statement {
+        chain: b[..32].try_into()?,
+        roster,
+        height: u64::from_le_bytes(b[64..72].try_into()?),
+        round: u64::from_le_bytes(b[72..80].try_into()?),
+        parent: b[80..112].try_into()?,
+        tx: b[112..144].try_into()?,
+        root: b[144..176].try_into()?,
+        gas: u64::from_le_bytes(b[176..184].try_into()?),
+        success: b[184] == 1,
+    };
+    ensure!(stmt.round == 0, "wrong successor round");
+    let mut seen = [false; 12];
+    for sig in b[185..].chunks_exact(VOTE_SIZE) {
+        let seat = sig[202] as usize;
+        ensure!(seat < 12 && !seen[seat], "duplicate or invalid seat");
+        seen[seat] = true;
+        arq_cat5::verify_successor_vote(
+            &stmt,
+            seat as u8,
+            &keys[seat * SEAT_PK_LEN..(seat + 1) * SEAT_PK_LEN],
+            sig,
+        )?;
+    }
+    Ok(())
+}
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let a: Vec<_> = args.iter().map(String::as_str).collect();
@@ -132,7 +176,8 @@ fn main() -> Result<()> {
         )?)?,
         ["check", public] => check(&roster(Path::new(public))?, &input(64 + 4 * SIZE)?)?,
         ["mainnet", public] => mainnet(&roster(Path::new(public))?)?,
-        _ => bail!("expected vote, check or mainnet"),
+        ["successor", public, count] => successor(Path::new(public), count.parse()?)?,
+        _ => bail!("unknown certificate command"),
     }
     Ok(())
 }

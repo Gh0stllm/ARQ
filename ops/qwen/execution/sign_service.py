@@ -1,5 +1,6 @@
 """One prepaid public job at a time. The HTTP service can only request a fixed-format call over a local socket."""
 from pathlib import Path
+from guard_health import healthy
 import json,os,hashlib,subprocess,socketserver,re,time,tempfile,shutil,sqlite3
 from sponsor import Budget,public_call
 from restore import CHAIN,VIEW,TUNED as MODEL,verify
@@ -84,7 +85,7 @@ def answer(req):
     if test.exists() and test.read_text().strip()!=key:
         return 503,dict(state='paused')
     guard=json.loads(GUARD.read_bytes())
-    if not (0<=time.time()-guard['published']<7 and guard['block']['votes']==4):
+    if not (0<=time.time()-guard['published']<7 and healthy(guard)):
         raise RuntimeError('not fresh')
     tokens=req['tokens']
     args,fee=public_call(tokens,req['consent'])

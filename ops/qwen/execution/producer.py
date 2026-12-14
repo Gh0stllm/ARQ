@@ -2,6 +2,7 @@
 import hashlib, json, os, struct, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from guard_health import healthy
 from gate import Gate,decode
 
 ROOT=Path('/var/lib/arq-chain')
@@ -28,7 +29,7 @@ def prepare(payments,tip):
         return None
     height=int(tip['height'])+1
     safety=json.loads(GUARD.read_bytes())
-    if (safety['height']!=height-1 or safety['block']['root']!=tip['root'] or safety['block']['votes']!=4
+    if (safety['height']!=height-1 or safety['block']['root']!=tip['root'] or not healthy(safety)
         or not 0<=time.time()-safety['published']<6):
         return None
     state=profile()
