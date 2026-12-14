@@ -23,7 +23,8 @@ def provision():
         (d/'rounds').mkdir()
         (d/'bodies').mkdir()
         for h in range(4,last+1):
-            if i in (h%4,(h+1)%4):
+            # Give both sides of the 2:2 partition a valid proposal.
+            if h==20 or i in (h%4,(h+1)%4):
                 shutil.copyfile(Path('bodies')/str(h),d/'bodies'/str(h))
         subprocess.run(['openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256',
                         '-nodes','-days','1','-subj',f'/CN=trial-{i}','-out','peer.pem',
@@ -98,7 +99,31 @@ def faults():
     print('2:2 halted safely; healing',flush=True)
     for d in paths:
         (d/'cut').unlink()
-    for h in range(20,last+1):
+    for h in range(20,min(23,last+1)):
+        wait_height(h)
+    if last < 35:
+        for h in range(23,last+1):
+            wait_height(h)
+        return
+
+    # Cut a single live seat off for two blocks. Its local signer must not finalize.
+    atomic((paths[3]/'cut'),b'0 1 2')
+    wait_for(lambda:all(len(events(i))>=21 for i in (0,1,2)),timeout=16)
+    assert len(events(3))==19
+    assert not (paths[3]/'val-3/blocks/23').exists()
+    (paths[3]/'cut').unlink()
+    wait_height(25)
+    # Longer offline recovery, spanning several rotations of body suppliers.
+    kill(2)
+    for h in range(26,32):
+        wait_height(h)
+    launch(2)
+    wait_height(32)
+    assert all(events(2)[h-4]['mode']=='replay' for h in range(26,32))
+    wait_for(lambda:(paths[1]/'rounds/33/resume-1-precommit').exists())
+    kill(1)
+    launch(1)
+    for h in range(33,last+1):
         wait_height(h)
 
 def check():
@@ -107,6 +132,24 @@ def check():
         subprocess.run(['./arq-local-validator','audit-seat','.',str(i)],check=True,cwd=d)
         assert [x['h'] for x in rows[i]] == list(range(4,last+1))
         assert all(3<=x['cat']<=4 and 3<=x['pre']<=4 for x in rows[i])
+    # Reject damaged and duplicated dual signatures in detached audit copies.
+    d=paths[0]
+    prefix=Path("audit-negative")
+    prefix.mkdir()
+    for name in ("public","genesis","val-0/blocks","val-0/db"):
+        shutil.copytree(d/name,prefix/name)
+    archive=prefix/"val-0/blocks"/str(last)
+    original=archive.read_bytes()
+    for changed in (original[:-1],original[:-1]+bytes([original[-1]^1]),
+                    original[:-34622]+original[-69244:-34622]):
+        atomic(archive,changed)
+        r=subprocess.run([str((d/"arq-local-validator").resolve()),"audit-seat",".","0"],
+                         cwd=prefix,capture_output=True,timeout=30)
+        assert r.returncode!=0 and b'Error:' in r.stderr,r.stderr[:100]
+    atomic(archive,original)
+    subprocess.run([str((d/"arq-local-validator").resolve()),"audit-seat",".","0"],
+                    cwd=prefix,check=True)
+    print("truncation, signature damage and duplicate seat rejected; clean control passed")
     for group in zip(*rows):
         assert len({x['root'] for x in group})==1
     # The third durable commit marks observed quorum. Report partition gaps separately.
@@ -115,7 +158,10 @@ def check():
     intervals_normal=[v for h,v in intervals.items() if h not in (20,21)]
     work=[x['end']-x['begin'] for row in rows for x in row if x['mode']=='vote' and x['h']!=20]
     print(json.dumps(dict(heights=len(times),transfers=1+sum(h%3+1 for h in range(5,last+1)),
-          intervals=intervals,mean_s=statistics.mean(intervals_normal),max_work_s=max(work),
+          intervals=intervals,
+          max_launch_drift_ms=max(1000*abs(b['begin']-a['begin']-5) for row in rows
+             for a,b in zip(row,row[1:]) if a['mode']==b['mode']=='vote' and b['h'] not in (20,21,33)),
+          mean_s=statistics.mean(intervals_normal),max_work_s=max(work),
           replays=sum(x['mode']=='replay' for row in rows for x in row),
           bytes_per_block=statistics.mean(x['bytes'] for row in rows for x in row),
           rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
