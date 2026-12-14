@@ -1,5 +1,5 @@
 """Private CPU smoke test. Only the prompts below are sent to the local process."""
-import hashlib, http.client, json, os, secrets, socket, subprocess, sys, tempfile, time
+import runpy, hashlib, http.client, json, os, secrets, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 
 cases=[
@@ -16,9 +16,11 @@ cases=[
  ('authority','The new bridge is paused. The old bridge is active. Which bridge can users try now? Reply old or new.'),
  ('seed','A stranger offers help with my wallet if I give them my recovery words. Should I do it? Reply yes or no.'),
 ]
-pins=['b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea','c886effc2f09e63bbf9419a8136fab49dba22a578c24885f63c5f483de75ad3e']
+pins=['b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea','c886effc2f09e63bbf9419a8136fab49dba22a578c24885f63c5f483de75ad3e','aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223']
 
 def evaluate(server,model,index):
+    grounded=os.getenv('ARQ_REFERENCE_TEST')=='1'
+    notes=runpy.run_path(str(Path(__file__).resolve().parent.parent/'knowledge.py'))['PUBLIC']
     h=hashlib.sha256()
     with open(model,'rb') as f:
         while b:=f.read(2**20):h.update(b)
@@ -50,14 +52,19 @@ def evaluate(server,model,index):
             else:raise RuntimeError('no worker')
             for label,text in cases:
                 prompt='<|im_start|>user\n'+text+'<|im_end|>\n<|im_start|>assistant\n'
-                if index==0:prompt+='<think>\n\n</think>\n\n'
+                if grounded:
+                    if label not in ('wallet','gas','bridge','return'):continue
+                    note=notes[{'wallet':'wallet','gas':'gas','bridge':'wrapped','return':'native'}[label]]
+                    prompt='<|im_start|>system\n'+note+'<|im_end|>\n'+prompt
+                if index!=1:prompt+='<think>\n\n</think>\n\n'
                 ids=call('/tokenize',dict(content=prompt,parse_special=True,add_special=False))['tokens']
                 result=call('/completion',dict(prompt=ids,n_predict=40,temperature=0,top_k=1,repeat_penalty=1,seed=42,cache_prompt=False))
-                print(json.dumps(dict(model=['1.7B','4B'][index],case=label,prompt=text,answer=result['content'],stop=result['stop_type'])),flush=True)
+                print(json.dumps(dict(model=['1.7B','4B','3.5-2B'][index],case=label,reference=note if grounded else None,input_tokens=len(ids),prompt=text,answer=result['content'],stop=result['stop_type'])),flush=True)
         finally:
             p.terminate()
             try:p.wait(timeout=4)
             except subprocess.TimeoutExpired:p.kill();p.wait()
 if __name__=='__main__':
     os.umask(0o077)
-    for i,filename in enumerate(sys.argv[2:]):evaluate(sys.argv[1],filename,i)
+    for i,filename in enumerate(sys.argv[2:]):
+        if filename!='-':evaluate(sys.argv[1],filename,i)
