@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-15",
+  "metric": "Median complete reply in seconds, sequential public HTTPS calls, no block wait, Qwen polling interval 450 ms",
+  "prompts": [
+    "What is the capital of Italy? Answer in one word.",
+    "What is 8 plus 5? Answer only with the number.",
+    "What planet do humans live on? One word only."
+  ],
+  "models": [
+    {
+      "id": "phi",
+      "seconds": [
+        1.294,
+        1.417,
+        1.301
+      ],
+      "median": 1.301
+    },
+    {
+      "id": "gemma",
+      "seconds": [
+        1.406,
+        1.65,
+        1.318
+      ],
+      "median": 1.406
+    },
+    {
+      "id": "glm-open",
+      "seconds": [
+        1.925,
+        1.8,
+        1.703
+      ],
+      "median": 1.8
+    },
+    {
+      "id": "glm",
+      "seconds": [
+        1.857,
+        2.146,
+        1.866
+      ],
+      "median": 1.866
+    },
+    {
+      "id": "huihui",
+      "seconds": [
+        1.995,
+        1.938,
+        1.844
+      ],
+      "median": 1.938
+    },
+    {
+      "id": "dolphin",
+      "seconds": [
+        2.761,
+        2.711,
+        2.698
+      ],
+      "median": 2.711
+    },
+    {
+      "id": "qwen",
+      "seconds": [
+        8.359,
+        8.365,
+        8.71
+      ],
+      "median": 8.365
+    },
+    {
+      "id": "gpt-distill",
+      "seconds": [
+        11.307,
+        11.339,
+        9.034
+      ],
+      "median": 11.307
+    },
+    {
+      "id": "kimi-distill",
+      "seconds": [
+        13.334,
+        13.479,
+        13.522
+      ],
+      "median": 13.479
+    },
+    {
+      "id": "opus-distill",
+      "seconds": [
+        11.069,
+        17.012,
+        17.173
+      ],
+      "median": 17.012
+    }
+  ]
+}

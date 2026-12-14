@@ -169,6 +169,21 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
   <p><a href="https://qwen.arq.fyi/">Qwen chat ↗</a> runs on ARQ’s execution layer using the same weights as public Qwen on mainnet. Four AI workers on one server generate and sign matching replies. The service submits the signed receipt’s hash for inclusion in a mainnet block. Your messages stay out of the public ledger. Check the receipt with the <a href="https://explorer.arq.fyi/qwen/">receipt checker</a>.</p>
   <p><a href="https://qwen.arq.fyi/public.html">On-chain Qwen ↗</a> starts a new public question. Validators compute up to 20 tokens per eligible mainnet block. The sponsor pays while funding lasts. <strong>Your question and answer are permanent.</strong> The <a href="https://explorer.arq.fyi/qwen/runs.html">run timeline</a> links each set of token IDs to its block.</p>
   <p><a href="https://gpt2.arq.fyi/">GPT-2 staging ↗</a> continues short text on a separate public test ledger. Start with a few words. The staging validators run the model. Your browser receives token IDs and displays the text. Leave out private information.</p>
+  <h3 id="chat-speed">Which chat answers fastest?</h3>
+  <p>On 15 December 2026 we timed three short questions per chat through the public sites, one at a time, in a different order each round. The timer stopped when the complete answer arrived. Qwen checks for completion every 450 ms in this test. Receipt confirmation happens separately. Longer turns and shared traffic can change the order.</p>
+  <p><a href="https://github.com/Gh0stllm/ARQ/blob/mainnet/participation-private-chat/ops/models/chat-latency.json">Questions and raw timings ↗</a></p>
+  <table><caption>Regular chat · Fastest first</caption><thead><tr><th>Model</th><th>Median reply</th><th>Observed range</th></tr></thead><tbody>
+   <tr><td><a data-route="phi" href="https://phi.arq.fyi/">Phi-4 Mini</a></td><td>1.30 s</td><td>1.29–1.42 s</td></tr>
+   <tr><td><a data-route="gemma" href="https://gemma.arq.fyi/">Gemma 3 4B</a></td><td>1.41 s</td><td>1.32–1.65 s</td></tr>
+   <tr><td><a data-route="glm-open" href="https://phi.arq.fyi/glm-open/">Huihui GLM-4.7</a></td><td>1.80 s</td><td>1.70–1.93 s</td></tr>
+   <tr><td><a data-route="glm" href="https://gemma.arq.fyi/glm/">GLM-4.7 Flash</a></td><td>1.87 s</td><td>1.86–2.15 s</td></tr>
+   <tr><td><a data-route="huihui" href="https://gemma.arq.fyi/huihui/">Huihui Qwen3</a></td><td>1.94 s</td><td>1.84–2.00 s</td></tr>
+   <tr><td><a data-route="dolphin" href="https://phi.arq.fyi/dolphin/">Dolphin Mistral</a></td><td>2.71 s</td><td>2.70–2.76 s</td></tr>
+   <tr><td><a data-route="qwen" href="https://qwen.arq.fyi/">Qwen3 1.7B</a></td><td>8.37 s</td><td>8.36–8.71 s</td></tr>
+   <tr><td><a data-route="gpt-distill" href="https://gpt.arq.fyi/">GPT-5.2 Distill</a></td><td>11.31 s</td><td>9.03–11.34 s</td></tr>
+   <tr><td><a data-route="kimi-distill" href="https://kimi.arq.fyi/">Kimi 2.5 Distill</a></td><td>13.48 s</td><td>13.33–13.52 s</td></tr>
+   <tr><td><a data-route="opus-distill" href="https://opus.arq.fyi/">Opus 4.6 Distill</a></td><td>17.01 s</td><td>11.07–17.17 s</td></tr>
+  </tbody></table>
   <h3>Which model answers in a Distill chat?</h3>
   <p>Qwen runs on the ARQ execution layer. Community developers trained these smaller models on example answers. Your messages go to the ARQ model server. The original model providers do not receive them. The three chats use Regular mode and publish separate prompt and reply receipts.</p>
   <table><caption>Qwen distillations</caption><thead><tr><th>Chat</th><th>Execution model</th><th>Weight file</th></tr></thead><tbody>

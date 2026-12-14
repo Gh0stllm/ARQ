@@ -183,9 +183,15 @@ html:not(.motion-paused) .activity-receipt.landed{animation:receipt-on .5s both}
 @keyframes receipt-on{0%{transform:translateY(3px);opacity:.48}100%{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.activity-receipt{animation:none!important}}
 
-#library [data-route="opus-distill"] i{background:#ff9c72;color:#ff9c72}
-#library [data-route="gpt-distill"] i{background:#72ffd2;color:#72ffd2}
-#library [data-route="kimi-distill"] i{background:#b1a0ff;color:#b1a0ff}
 html[data-model$="-distill"] #log .reply.typing p:empty::after{width:auto;height:auto;background:none;margin-left:0;animation:none;content:"Preparing answer…";color:var(--accent);font:14px Plex}
 html[data-model$="-distill"]:not(.motion-paused) #log .reply.typing p:empty::after{animation:waiting-turn 1.45s ease-in-out infinite}
 @keyframes waiting-turn{50%{opacity:.53}}
+
+#library{border-block:1px solid var(--stroke,#28272a);padding:12px 0 7px;max-height:min(46dvh,408px);overflow:auto;scrollbar-width:thin}
+#library small{display:block;color:#aaa5a0;padding:0 9px 6px;font:11px Plex,monospace;text-transform:uppercase;letter-spacing:.06em}
+#library a{display:flex;align-items:center;gap:8px;border-radius:8px;font-size:13px;line-height:1.35;padding:8px;color:#d3d0cc;text-decoration:none}
+#library a:hover,#library a:focus-visible{background:#ffffff0d;color:white}
+#library i.speed-rank{font:10px Plex,monospace;color:#8f8d94;font-style:normal}
+#library a:first-of-type i.speed-rank{color:#95edcd}
+#library span{margin-left:auto;color:#b2ada8;font:11px Plex,monospace;font-variant-numeric:tabular-nums}
+#library a[aria-current]{color:var(--accent,var(--gold,#ffc065));background:#ffffff0c}

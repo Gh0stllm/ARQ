@@ -26,19 +26,18 @@
 <button class="new"><svg><use href="#edit"/></svg>New chat<kbd>⌘ K</kbd></button>
 <div class="bar"><small>Recent chats</small><button id="clear">Clear</button></div>
 <nav id="history" aria-label="Recent chats"></nav>
-<div id="library">
-<small>Qwen distillations</small>
-<a href="https://opus.arq.fyi/" data-route="opus-distill"><i class="dot g"></i>Opus 4.6<span>Heretic</span></a>
-<a href="https://gpt.arq.fyi/" data-route="gpt-distill"><i class="dot q"></i>GPT-5.2 High<span>4B</span></a>
-<a href="https://kimi.arq.fyi/" data-route="kimi-distill"><i class="dot p"></i>Kimi 2.5<span>4B</span></a>
-<small>Models</small>
-<a href="https://gemma.arq.fyi/glm/" data-route="glm"><i class="dot q"></i>GLM-4.7 Flash<span>Z.ai</span></a>
-<a href="https://phi.arq.fyi/glm-open/" data-route="glm-open"><i class="dot p"></i>GLM-4.7 Flash<span>Huihui</span></a>
-<a href="https://gemma.arq.fyi/huihui/" data-route="huihui"><i class="dot g"></i>Huihui Qwen3<span>4B</span></a>
-<a href="https://phi.arq.fyi/dolphin/" data-route="dolphin"><i class="dot p"></i>Dolphin Mistral<span>7B</span></a>
-<a href="https://qwen.arq.fyi/"><i class="dot q"></i>Qwen3<span>1.7B</span></a>
-<a href="@GEMMA@" data-route="gemma"><i class="dot g"></i>Gemma 3<span>4B</span></a>
-<a href="@PHI@" data-route="phi"><i class="dot p"></i>Phi-4<span>Mini</span></a>
+<div id="library" aria-label="Models, fastest first">
+<small title="Median time to a complete reply over three one-word questions. Longer replies and queues take more time.">Models · Fastest first</small>
+<a href="https://phi.arq.fyi/" data-route="phi" title="Phi-4 Mini · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">01</i>Phi-4 Mini<span>1.3s</span></a>
+<a href="https://gemma.arq.fyi/" data-route="gemma" title="Gemma 3 4B · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">02</i>Gemma 3 4B<span>1.4s</span></a>
+<a href="https://phi.arq.fyi/glm-open/" data-route="glm-open" title="Huihui GLM-4.7 · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">03</i>Huihui GLM-4.7<span>1.8s</span></a>
+<a href="https://gemma.arq.fyi/glm/" data-route="glm" title="GLM-4.7 Flash · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">04</i>GLM-4.7 Flash<span>1.9s</span></a>
+<a href="https://gemma.arq.fyi/huihui/" data-route="huihui" title="Huihui Qwen3 · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">05</i>Huihui Qwen3<span>1.9s</span></a>
+<a href="https://phi.arq.fyi/dolphin/" data-route="dolphin" title="Dolphin Mistral · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">06</i>Dolphin Mistral<span>2.7s</span></a>
+<a href="https://qwen.arq.fyi/" data-route="qwen" title="Qwen3 1.7B · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">07</i>Qwen3 1.7B<span>8.4s</span></a>
+<a href="https://gpt.arq.fyi/" data-route="gpt-distill" title="GPT-5.2 Distill · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">08</i>GPT-5.2 Distill<span>11.3s</span></a>
+<a href="https://kimi.arq.fyi/" data-route="kimi-distill" title="Kimi 2.5 Distill · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">09</i>Kimi 2.5 Distill<span>13.5s</span></a>
+<a href="https://opus.arq.fyi/" data-route="opus-distill" title="Opus 4.6 Distill · Median time to a complete reply over three one-word questions. Longer replies and queues take more time."><i class="speed-rank">10</i>Opus 4.6 Distill<span>17.0s</span></a>
 </div>
 <a class="link" href="https://explorer.arq.fyi/models/" target="_blank" rel="noopener"><svg><use href="#stack"/></svg>Model activity<svg><use href="#out"/></svg></a>
 <button id="info" class="link"><svg><use href="#star"/></svg>About this chat</button>

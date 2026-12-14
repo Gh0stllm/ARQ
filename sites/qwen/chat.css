@@ -161,3 +161,13 @@ dialog a{color:var(--gold)}
 .networkFees dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}
 .networkFees dd{margin:0;font-weight:600;text-align:right;color:#fff}
 .networkFees a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+
+#library{border-block:1px solid var(--stroke,#28272a);padding:12px 0 7px;max-height:min(46dvh,408px);overflow:auto;scrollbar-width:thin}
+#library small{display:block;color:#aaa5a0;padding:0 9px 6px;font:11px Plex,monospace;text-transform:uppercase;letter-spacing:.06em}
+#library a{display:flex;align-items:center;gap:8px;border-radius:8px;font-size:13px;line-height:1.35;padding:8px;color:#d3d0cc;text-decoration:none}
+#library a:hover,#library a:focus-visible{background:#ffffff0d;color:white}
+#library i.speed-rank{font:10px Plex,monospace;color:#8f8d94;font-style:normal}
+#library a:first-of-type i.speed-rank{color:#95edcd}
+#library span{margin-left:auto;color:#b2ada8;font:11px Plex,monospace;font-variant-numeric:tabular-nums}
+#library a[aria-current]{color:var(--accent,var(--gold,#ffc065));background:#ffffff0c}
+#sidebar .history{flex:1;min-height:60px}#sidebar .links{padding-top:0;border:0}#sidebar .links>*{padding-block:7px}#sidebar #library{flex-shrink:1;min-height:112px}
