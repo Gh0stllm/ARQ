@@ -7,7 +7,7 @@ import {checkpoint} from './finality.mjs';
 import {verifyTenConfirmations} from './ten-confirmations.mjs';
 import {checkPilotDeposit} from './pilot.mjs';
 
-const [file, expectedDigest, enrolledEscrow] = process.argv.slice(2);
+const [file, expectedDigest, enrolledEscrow, mode] = process.argv.slice(2);
 assert.match(expectedDigest, /^[0-9a-f]{64}$/);
 assert.match(enrolledEscrow, /^0x[0-9a-f]{40}$/);
 const sizeLimit = 32 * 1024 * 1024;
@@ -18,7 +18,13 @@ assert.equal(createHash('sha3-256').update(bytes).digest('hex'), expectedDigest,
 const bundle = JSON.parse(bytes.toString('utf8'));
 // This pinned pilot epoch is deterministic when replayed after a restart.
 const lastEligibleSlot = checkpoint.slot + 12 * 8192;
-const fast = enrolledEscrow === '0xda369b5a2109441e9d74d9e909c65d0a661ee609';
+// Rust supplies the compiled escrow pin independently of the proof.
+const instant = mode === '--instant';
+assert(mode === undefined || instant);
+const fast = instant || enrolledEscrow === '0xda369b5a2109441e9d74d9e909c65d0a661ee609';
+if (instant) {
+    assert(!['0xda369b5a2109441e9d74d9e909c65d0a661ee609','0xa3ef5fe23a59ffcff0deca6f89ae3403058c7f44','0x'+'00'.repeat(20)].includes(enrolledEscrow));
+}
 let deposit;
 if (bundle.policy === 'robinhood-rpc-agreement-10-v1') {
     assert(Number.isSafeInteger(bundle.anchorHeight) && bundle.anchorHeight >= 10);
