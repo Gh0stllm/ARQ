@@ -21,19 +21,32 @@ class Handler(BaseHTTPRequestHandler):
                 with quote_lock:
                     if options.quote.with_suffix(".txhash").exists():
                         raise ValueError("Deployment already submitted. Check the recorded receipt.")
-                    script=Path(__file__).resolve().parent.parent/"prepare-deploy.cjs"
-                    r=subprocess.run(["node",str(script),"--live",str(options.quote)],capture_output=True,timeout=65)
-                    if r.returncode:
-                        reason=r.stderr.decode(errors="replace").strip()
-                        allowed=("resolve pending wallet transaction first", "inspect the earlier contract creation first", "previous verifier already has code", "deployment address already in use", "current fees exceed the previous deployment cap", "insufficient ETH for this deployment")
-                        raise ValueError(next((x for x in allowed if x in reason),"Could not confirm wallet history. Wait a moment and reconnect."))
-                    body=r.stdout
-                    json.loads(body)
-                    with NamedTemporaryFile(dir=options.quote.parent,delete=False) as f:
-                        f.write(body)
-                        f.flush()
-                        os.fsync(f.fileno())
-                    os.replace(f.name,options.quote)
+                    if options.instant_hash:
+                        import hashlib
+                        body=options.quote.read_bytes()
+                        if hashlib.sha256(body).hexdigest()!=options.instant_hash:
+                            raise ValueError("Unsigned deployment changed")
+                        plan=json.loads(body)
+                        tx=plan['transaction']
+                        if (plan.get('stage')!='instant' or tx.get('to') is not None or
+                            tx.get('value')!='0x0' or tx.get('chainId')!='0x1237' or
+                            tx['from']!=plan['from'] or int(tx['nonce'],16)!=plan['nonce'] or
+                            int(tx['gas'],16)*int(tx['maxFeePerGas'],16)>70_000_000_000_000):
+                            raise ValueError("Paused deployment does not match the approved scope")
+                    else:
+                        script=Path(__file__).resolve().parent.parent/"prepare-deploy.cjs"
+                        r=subprocess.run(["node",str(script),"--live",str(options.quote)],capture_output=True,timeout=65)
+                        if r.returncode:
+                            reason=r.stderr.decode(errors="replace").strip()
+                            allowed=("resolve pending wallet transaction first", "inspect the earlier contract creation first", "previous verifier already has code", "deployment address already in use", "current fees exceed the previous deployment cap", "insufficient ETH for this deployment")
+                            raise ValueError(next((x for x in allowed if x in reason),"Could not confirm wallet history. Wait a moment and reconnect."))
+                        body=r.stdout
+                        json.loads(body)
+                        with NamedTemporaryFile(dir=options.quote.parent,delete=False) as f:
+                            f.write(body)
+                            f.flush()
+                            os.fsync(f.fileno())
+                        os.replace(f.name,options.quote)
                 code=200
             except (OSError,ValueError,subprocess.TimeoutExpired) as exc:
                 body=json.dumps({"error":str(exc)}).encode()
@@ -79,5 +92,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("quote",type=Path)
     parser.add_argument("--port",type=int,default=18788)
+    parser.add_argument("--instant-hash",help="Serve a fixed SHA-256 checked, unsigned instant deployment")
     options=parser.parse_args()
     ThreadingHTTPServer(("127.0.0.1",options.port),Handler).serve_forever()
