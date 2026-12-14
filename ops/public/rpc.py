@@ -77,6 +77,7 @@ def _account(address):
         ac = query("account",address)
         wrapped = query("wrapped-balance",address)
     result = dict(chain=head["chain"], height=pub_height, root=head["root"], address=address,
+                  instant_balance=wrapped.get("instant_balance","0"), instant_escrow=wrapped.get("instant_escrow",""),
                   wrapped_balance=wrapped["wrapped_balance"], wrapped_escrow=wrapped["wrapped_escrow"], balance=ac["balance"] if ac else "0", nonce=ac["nonce"] if ac else "0",
                   version=ac["version"] if ac else "0", registered=bool(ac and ac["policy"] != "None"))
 
