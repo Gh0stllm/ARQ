@@ -156,3 +156,8 @@ dialog a{color:var(--gold)}
 .chainMode:hover{background:#352613}
 @media(max-width:620px){header #network,#model span{display:none}.chainMode{font-size:11px;padding:6px 8px}}
 @media(max-width:390px){#health .lights{display:none}}
+
+.networkFees{border-left:2px solid var(--gold);padding:13px 16px;background:#201d18;color:#ded7ca;font-size:14px;line-height:1.5;margin:14px 0;max-width:32rem}
+.networkFees dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0}
+.networkFees dd{margin:0;font-weight:600;text-align:right;color:#fff}
+.networkFees a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}

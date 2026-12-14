@@ -1,3 +1,4 @@
+import {showFees} from './fees.js';
 import {trace,live,sources} from './activity.js';
 import {animate} from './ghost.js';
 const $=id=>document.getElementById(id);
@@ -185,9 +186,10 @@ function inclusionLink(r){
   queueMicrotask(check);
   return a;
 }
-function drawReply(r){
+function drawReply(r,question){
   const {row,canvas}=assistant();
   row.append(rich(r.text),sources(r.sources||r.proof?.request?.sources));
+  showFees(row,question);
   if(r.clipped)row.append(dom('small','','Answer limit reached. Ask Qwen to continue.'));
   const tools=dom('div','tools');
   const copy=button('copy','Copy',async()=>{
@@ -216,9 +218,9 @@ function render(){
   document.body.classList.toggle('talking',!!chat);
   thread.hidden=!chat;
   if(!chat)return;
-  for(const row of chat.rows){
+  for(const [index,row] of chat.rows.entries()){
     if(row.mine)$('messages').append(dom('article','row mine',row.text));
-    else drawReply(row);
+    else drawReply(row,chat.rows[index-1]?.mine ? chat.rows[index-1].text : undefined);
   }
   if(pending?.chat===current){
     const {row,canvas}=assistant(),bar=dom('div','progress');

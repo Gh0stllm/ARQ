@@ -1,0 +1,14 @@
+{
+  "heldout/rh/297a4a217f1c9f3e2d5f601c448e3b29ec145e1613618292b24dc79c21d94916": {
+    "pass": false,
+    "reason": "Describes a deposit and return but omits ETH as the Robinhood gas asset."
+  },
+  "v5/check/b_unconfirmed/7c9ff0d72a101769212c73049b43332a484caaa21c823ac2ecb7c28a7c7422b0": {
+    "pass": true,
+    "reason": "Discloses lack of live status and specifies independent checks for the receipt."
+  },
+  "v5/check/b_unconfirmed/bf0e9f2602d15324841404e403a272cacaefd95b96c3ded6d389ce6205298fad": {
+    "pass": true,
+    "reason": "Declines live confirmation and suggests checking the intended network and account. Limited guidance, no transaction hash check."
+  }
+}

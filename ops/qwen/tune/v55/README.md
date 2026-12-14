@@ -39,3 +39,14 @@ python v55/quality_combined.py "$TOKENIZER" ../../../target/release/examples/ai-
 ~~~
 
 The quality gate reconstructs the adapter, checks the exact prompt and token decoding, verifies the regular test certificates, checks fee direction and requires review of any answer differing from the expected text. The certificate checks include intentionally invalid copies. The live chain is sampled separately during the rehearsals.
+
+## New wording
+
+The [additional twelve questions](holdout.txt) were committed after the model weights were fixed and before their first evaluation. Both modes passed all 82 development cases locally. The [separate check](evidence/heldout.json) gives regular chat 12/12 and portable inference 11/12. The public answer to the Robinhood deposit fee question explained the bridge route and omitted ETH. One earlier public answer correctly declined live confirmation but gave only account and explorer guidance. This candidate is unsuitable for unattended financial instructions.
+
+A separate fee reference in both web views lists the assets for the three networks. It leaves the request, answer, copy button and signed records unchanged. It cannot turn a missed model question into a pass. Run the checks below from ops/qwen/tune. The held-out check exits nonzero for this checkpoint. The browser test uses isolated temporary profiles and simulated responses on loopback.
+
+~~~sh
+python v55/verify_heldout.py "$TOKENIZER"
+python v55/check_ui.py "$CHROME_BINARY"
+~~~

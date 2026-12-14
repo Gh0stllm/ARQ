@@ -1,3 +1,4 @@
+import {showFees} from './fees.js';
 import {studio,$,post,hash,delay} from './studio.js'
 
 const key='arq.public.pending.v1'
@@ -21,6 +22,7 @@ const ui=studio({
 })
 async function run(id,prompt){
   const r=ui.begin(prompt??'Resumed public question',120)
+  showFees(r.reply,prompt)
   function finish(message,done){
     try{sessionStorage.removeItem(key)}catch{}
     ui.finish(message,done)

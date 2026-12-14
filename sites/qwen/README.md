@@ -51,3 +51,9 @@ The public form tokenizes one user question with the chat template and no projec
 The server checks block evidence. The page checks the request identity, fee range, six increasing heights and completion status before linking to the public result. A link or progress bar alone cannot verify a signature. Inspect the [public runs](https://explorer.arq.fyi/qwen/runs.html) for the recorded steps.
 
 [GPT-2](../ai-trial/) shares this layout. It uses a separate ledger and API. From repository root with Chrome and playwright-core available, run `node scripts/test-chat-studio.cjs` to exercise both pages with mocked HTTP responses. All requests are intercepted.
+
+## Network fee reference
+
+Both Qwen views display the [network fee reference](fees.js) separately when a question asks about gas or fees on a supported network. The [balances and fees section](../../evm/MAINNET.md#balances-and-fees) documents ETH on Robinhood Chain and wGH0ST on ARQ EVM. Native ARQ transfers use ARQ. The page computes this reference locally from the question. It never sends the reference to the model or sponsor, changes a token in an answer or adds new data to a receipt. Resuming a public request by ID alone does not recover its original question.
+
+The [browser test](../../ops/qwen/tune/v55/check_ui.py) uses local dummy responses. See the [separate accuracy report](../../ops/qwen/tune/v55/evidence/heldout.json) for a public decoder answer that omitted the fee currency.
