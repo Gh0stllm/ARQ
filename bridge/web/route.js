@@ -28,6 +28,7 @@ export const abi=new Interface([
  'function balanceOf(address) view returns(uint256)','function available() view returns(uint256)',
  'function allowance(address,address) view returns(uint256)','function approve(address,uint256) returns(bool)',
  'function deposit(uint256,bytes32)','event Deposited(uint256 indexed nonce,address indexed payer,bytes32 indexed arqRecipient,uint256 tokenAmount,uint128 units)',
+ 'function first() view returns(uint64)','function epoch() view returns(bytes32)',
  'function verifier() view returns(address)','function reserve() view returns(uint256)',
  'function usedToday() view returns(uint256)','function paused() view returns(bool)',
  'function capacity() view returns(uint256)','function singleLimit() view returns(uint256)',
@@ -105,4 +106,54 @@ export function checkDeposit(call,j){
  const [amount,recipient]=abi.decodeFunctionData('deposit',call.data)
  check(amount===BigInt(j.n)*scale&&recipient==='0x'+j.arq&&call.data===abi.encodeFunctionData('deposit',[amount,recipient]),'Deposit amount or full ARQ recipient changed.')
  return recipient
+}
+
+// A release pin is published only after the guardian binding, funding and
+// end-to-end canary succeed. Never source it from a URL, receipt or RPC.
+export const cutover = null
+
+export function routeContext(address){
+ check(address===box||address===instantBox,'Unknown escrow.')
+ const instant=address===instantBox
+ return Object.freeze({box:address,instant,base:instant?'/bridge/instant/':'/bridge/',
+   storeKey:instant?'gh0st.arq.instant.v1':'gh0st.arq.v1'})
+}
+
+export function historyFor(storage,address){
+ const {storeKey}=routeContext(address)
+ const raw=JSON.parse(storage.getItem(storeKey)||'[]')
+ check(Array.isArray(raw),'Invalid saved history.')
+ return raw.filter(j=>j&&typeof j==='object'&&(j.escrow===undefined?box:j.escrow)===address)
+}
+
+export function depositRoute(release=cutover){
+ if(release===null)return box
+ check(Number.isSafeInteger(release.first)&&release.first>4&&valid(release.epoch)&&
+   release.roster===instantRoster&&Number.isSafeInteger(release.generation)&&release.generation>=2,
+   'Incomplete bridge release.')
+ return instantBox
+}
+
+export function verifyBinding(release,first,epoch,generation){
+ check(depositRoute(release)===instantBox&&first===BigInt(release.first)&&
+       epoch===BigInt('0x'+release.epoch)&&generation===BigInt(release.generation),
+       'The enrolled escrow does not match this bridge release.')
+}
+
+export function validateNewJob(j,release=cutover){
+ const route=escrowFor(j)
+ check(route===depositRoute(release),'This route is closed for new signatures. Check the original transfer receipt.')
+ return route
+}
+
+export function checkHead(block,release=cutover){
+ const active=depositRoute(release)===instantBox
+ const n=active?12:4,minimum=active?8:3
+ check(block.chain===chain&&block.profile==='ARQ_CAT5_BLOCK_V1'&&(block.validator_count??4)===n&&(block.quorum??3)===minimum&&
+   Number.isSafeInteger(block.votes)&&block.votes>=minimum&&block.votes<=n&&
+   Array.isArray(block.seats)&&block.seats.length===block.votes&&new Set(block.seats).size===block.votes&&
+   block.seats.every(i=>Number.isInteger(i)&&i>=0&&i<n)&&
+   (active?block.roster===instantRoster&&Number.isSafeInteger(block.height)&&block.height>=release.first:
+   (block.roster==null||block.roster==='f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a')),
+   'Waiting for the enrolled ARQ validator set.')
 }

@@ -47,3 +47,36 @@ try{
  assert.throws(()=>r.verifyRH(receipt,{...j,escrow:box}))
  console.log('PASS wallet signatures, independent balances, escrow, alias, committee, amount and payout checks')
 }finally{keyFile.fill(0)}
+
+// A published activation, never a route query, controls new requests.
+const release={first:501,roster:instantRoster,epoch:'ca'.repeat(32),generation:2}
+const oldHead={chain,height:500,profile:'ARQ_CAT5_BLOCK_V1',votes:4,seats:[0,1,2,3]}
+const nextHead={...oldHead,height:501,votes:8,seats:[4,5,6,7,8,9,10,11],
+ validator_count:12,quorum:8,roster:instantRoster}
+r.checkHead(oldHead,null)
+r.checkHead(nextHead,release)
+assert.throws(()=>r.checkHead(nextHead,null))
+assert.throws(()=>r.checkHead(oldHead,release))
+for(const patch of [{chain:'00'.repeat(32)},{height:500},{votes:7},{quorum:7},{seats:[4,4,6,7,8,9,10,11]}]){
+ assert.throws(()=>r.checkHead({...nextHead,...patch},release))
+}
+assert.equal(r.depositRoute(null),box)
+assert.equal(r.depositRoute(release),instantBox)
+r.verifyBinding(release,501n,BigInt('0x'+release.epoch),2n)
+for(const vals of [[500n,BigInt('0x'+release.epoch),2n],[501n,0n,2n],[501n,BigInt('0x'+release.epoch),3n]]){
+ assert.throws(()=>r.verifyBinding(release,...vals))
+}
+const original={id:'prior',arq:'11'.repeat(32),out:false,n:'1000'}
+const upgraded={...original,id:'next',escrow:instantBox}
+assert.equal(r.validateNewJob(original,null),box)
+assert.equal(r.validateNewJob(upgraded,release),instantBox)
+assert.throws(()=>r.validateNewJob(upgraded,null))
+assert.throws(()=>r.validateNewJob(original,release))
+assert.throws(()=>r.validateNewJob({...original,out:true},release))
+assert.equal(r.validateNewJob({...original,out:true},null),box)
+const memory=new Map()
+const storage={getItem:k=>memory.get(k)}
+for(const b of [instantBox,box])memory.set(r.routeContext(b).storeKey,JSON.stringify([original,upgraded]))
+assert.deepEqual(r.historyFor(storage,box),[original])
+assert.deepEqual(r.historyFor(storage,instantBox),[upgraded])
+console.log('PASS independent transfer histories, successor binding, stale and cross-epoch rejects')

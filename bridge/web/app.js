@@ -1,5 +1,5 @@
 import {getAddress} from 'ethers'
-import {chain,box as legacyBox,instantBox,instantVerifier,instantRoster,routeAccount,escrowFor,token,operator,scale,registration,burnFee,abi,check,fmt,units,valid,wallet,verifyRH,verifyARQ,checkWire,checkDeposit} from './route.js'
+import {routeContext,cutover,historyFor,depositRoute,verifyBinding,validateNewJob,checkHead,chain,box as legacyBox,instantBox,instantVerifier,routeAccount,escrowFor,token,operator,scale,registration,burnFee,abi,check,fmt,units,valid,wallet,verifyRH,verifyARQ,checkWire,checkDeposit} from './route.js'
 import {setRoute,showStep,setTip,leaveTransfer,openGuide} from './wave.js'
 import {available,request,withdraw} from './connect.js'
 const $=id=>document.getElementById(id)
@@ -8,10 +8,7 @@ const short=s=>s.slice(0,6)+'…'+s.slice(-4)
 const arq=()=>$('arq').value.trim().toLowerCase().replace(/^0x/,'')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const nonceId=()=>crypto.randomUUID()
-const instant=new URLSearchParams(location.search).get('route')==='instant'
-const box=instant?instantBox:legacyBox
-const base=instant?'/bridge/instant/':'/bridge/'
-const storeKey=instant?'gh0st.arq.instant.v1':'gh0st.arq.v1'
+const {instant,box,base}=routeContext(depositRoute())
 let depositRoom=0n
 let out=false, provider, addr, isContract, current, balance, account, capacity, ready=false, epoch=0, busy=false
 function add(parent,tag,txt,fn){
@@ -30,10 +27,13 @@ function link(parent,title,href){
  const a=add(parent,'a',title)
  a.href=href;a.rel='noopener';a.target='_blank'
 }
-function records(){return JSON.parse(localStorage.getItem(storeKey)||'[]').filter(j=>(j.escrow===undefined?legacyBox:j.escrow)===box)}
+function records(){
+ return [legacyBox,instantBox].flatMap(b=>historyFor(localStorage,b)).sort((a,b)=>b.time-a.time)
+}
 function persist(j){
- const all=records().filter(r=>r.id!==j.id)
- localStorage.setItem(storeKey,JSON.stringify([j,...all].slice(0,100)))
+ const route=escrowFor(j)
+ const all=historyFor(localStorage,route).filter(r=>r.id!==j.id)
+ localStorage.setItem(routeContext(route).storeKey,JSON.stringify([j,...all].slice(0,100)))
 }
 $('history').onclick=()=>{
  dialog('Bridge activity')
@@ -53,7 +53,7 @@ $('how').onclick=()=>{
  add('content','p','Connect GH0ST Wallet or a wallet that supports ARQ signing. Verify the Robinhood recipient and confirm in your wallet. The first withdrawal includes registration if needed. Fees are paid in wGH0ST.')
  add('content','p',instant?'Eight of twelve bridge keys authorize each transfer. Robinhood trusts those signatures. Up to 1 GH0ST per withdrawal and 2 per rolling day. The burn is irreversible and delivery can be delayed.':'Once ARQ confirms the burn, the operator checks the Category 5 certificate and advances GH0ST to the exact connected wallet. No scheduled holding period. Availability depends on the reserve, operator gas and both networks. A burn is irreversible and payout can be delayed.')
  add('content','p','Available for fast payouts · '+(ready?fmt(capacity)+' GH0ST':'Checking'))
- link('content',instant?'Open original bridge':'Preview instant escrow',instant?'/':'/?route=instant')
+ add('content','p','Saved transfers stay with the contract that received the deposit. You can track them in Bridge activity.')
  link('content','View the Robinhood escrow ↗','https://robinhoodchain.blockscout.com/address/'+box)
 }
 async function get(url,optional=false){
@@ -83,6 +83,8 @@ function health(fresh=false){
 async function instantRoom(){
  const [paused,verifier,reserve,paid,cap,single,daily,generation]=await Promise.all(
   ['paused','verifier','reserve','usedToday','capacity','singleLimit','dayLimit','generation'].map(n=>read(box,n)))
+ const [first,epoch]=await Promise.all(['first','epoch'].map(n=>read(instantVerifier,n)))
+ verifyBinding(cutover,first,epoch,generation)
  const one=10n**18n
  check(!paused&&verifier===BigInt(instantVerifier)&&generation>=2n&&cap===10n*one&&single===one&&daily===2n*one&&reserve<=cap&&paid<=daily,'Instant route unavailable.')
  return {available:[single,reserve,daily-paid].reduce((a,b)=>a<b?a:b),room:(cap-reserve)/scale,generation}
@@ -102,7 +104,8 @@ async function checkRoute(){
    Math.abs(st.height-payout.height)<15&&Math.abs(Number(head)-incoming.height)<350&&BigInt(gas)>BigInt(price)*300000n&&(available>0n||instant&&depositRoom>0n),
    'Route paused. Waiting for the relayer, liquidity or network.')
  const block=await get('/v1/blocks/'+st.height)
- check(block.profile==='ARQ_CAT5_BLOCK_V1'&&block.votes>=3&&(!instant||block.validator_count===12&&block.quorum===8&&block.roster===instantRoster&&block.votes>=8)&&Math.abs(Date.now()-block.proposed_at_unix*1000)<90000,'Waiting for a fresh ARQ block.')
+ checkHead(block)
+ check(block.height===st.height&&Math.abs(Date.now()-block.proposed_at_unix*1000)<90000,'Waiting for a fresh ARQ block.')
  setTip(st.height)
  return available/scale
 }
@@ -236,7 +239,7 @@ function choose(){
 $('connect').onclick=choose
 function errorText(e){return e.code===4001?'Request declined. No automatic retry.':String(e.message||e).slice(0,230)}
 async function preflight(j,fresh=false){
- check(escrowFor(j)===box,'Wrong escrow.')
+ check(validateNewJob(j)===box,'This transfer belongs to the original escrow. Check the original receipt before proceeding.')
  const [cap,a]=await Promise.all([health(fresh||instant),getAccount(j.arq),pin(j)])
  const n=BigInt(j.n)
  if(j.out){
@@ -288,6 +291,7 @@ $('submit').onclick=async()=>{
   check(e===epoch&&j.n===units($('amount').value).toString()&&j.addr===addr,'Details changed. Review again.')
   if(j.out){say('notice','');return run(j,true)}
   dialog('Review transfer');describe('content',j)
+  add('content','p','Robinhood escrow '+j.escrow)
   add('content','p',j.out?'Network fees '+fmt(costs(a))+' wGH0ST. The burn is permanent. Reserve payouts can be delayed.':'Robinhood gas is paid in ETH. GH0ST stays in escrow while wrapped. ARQ credit follows ten more blocks and proof verification.')
   if(location.hash==='#limited')add('content','p','Individual transactions · Maximum ETH fees 0.000009 approval and 0.000026 deposit. Reject higher wallet quotes.')
   explainAddress('content',j)
@@ -317,7 +321,7 @@ $('back').onclick=()=>{
  say('notice','');balances()
 }
 async function run(j,send=false){
- check(escrowFor(j)===box,'Wrong escrow.')
+ const {box,base,instant}=routeContext(escrowFor(j))
  const id=++session
  if(!current||current.id!==j.id)openGuide(false)
  current=j;$('form').hidden=true;$('track').hidden=false;$('next').hidden=true
@@ -430,6 +434,7 @@ async function run(j,send=false){
    const credit=await wait(()=>get('/v1/transactions/'+j.tx,true))
    verifyARQ(credit,j)
    step(j,5,'Delivered in ARQ block '+credit.height+' · '+credit.votes+' validator signatures.')
+   if(box!==depositRoute()){say('message','This deposit belongs to the original escrow. Its balance stays separate.');return}
    button('Bridge back',async()=>{
     $('back').click();out=true;$('arq').value=j.arq;direction()
     const a=await getAccount(j.arq)
