@@ -17,6 +17,7 @@ path = "../evm"
 optional = true
 
 [features]
+model-execution = ["qwen-execution-v2"]
 qwen-mainnet = ["evm-mainnet"]
 qwen-trial = []
 ai-trial = []

@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 #[cfg(feature = "ai-trial")]
 #[cfg_attr(feature="qwen-execution-trial",path="qwen_execution.rs")]
 pub mod ai;
+#[cfg(feature = "model-execution")]
+mod models;
 #[cfg(all(target_arch="x86_64",target_feature="avx2",feature="ai-fast-trial"))]
 mod ai_dot;
 mod contracts;
@@ -90,6 +92,8 @@ impl Account {
 pub struct Ledger {
     #[cfg(feature = "ai-trial")]
     ai: Option<ai::Job>,
+    #[cfg(feature = "model-execution")]
+    models: Option<models::State>,
     chain: Id,
     height: u64,
     supply: u128,
@@ -153,6 +157,8 @@ impl Ledger {
             height: 0,
             #[cfg(feature = "ai-trial")]
             ai: None,
+            #[cfg(feature = "model-execution")]
+            models: None,
             supply,
             fees: 0,
             accounts,
@@ -223,7 +229,9 @@ impl Ledger {
             evm_root
         };
         #[cfg(feature = "ai-trial")]
-        if let Some(job) = &self.ai { return job.root(root); }
+        let root = self.ai.as_ref().map_or(root, |job| job.root(root));
+        #[cfg(feature = "model-execution")]
+        let root = self.models.as_ref().map_or(root, |state| state.root(root));
         root
     }
     /// A consensus-only empty proposal commits to exactly one parent and next height.

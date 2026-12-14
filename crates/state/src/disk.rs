@@ -52,6 +52,8 @@ impl Store {
         }
         #[cfg(feature = "ai-trial")]
         if let Some(job) = &l.ai { job.write(&mut b); }
+        #[cfg(feature = "model-execution")]
+        if let Some(models) = &l.models { models.write(&mut b); }
         b.extend(l.root());
         let tmp = self.dir.join("snapshot.next");
         let mut f = File::create(&tmp)?;
@@ -163,11 +165,18 @@ impl Store {
             ensure!(evm.is_empty(),"AI trial cannot coexist with EVM state");
             Some(ai::Job::read(&mut r)?)
         };
+        #[cfg(feature = "model-execution")]
+        let models = if r.0.len() == 32 { None } else {
+            ensure!(models::enabled(chain,height) && ai.as_ref().is_some_and(ai::Job::tuned), "invalid model snapshot");
+            Some(models::State::read(&mut r)?)
+        };
         let expected: Id = r.array()?;
         r.finish()?;
         let l = Ledger {
             #[cfg(feature = "ai-trial")]
             ai,
+            #[cfg(feature = "model-execution")]
+            models,
             chain,
             height,
             supply,

@@ -564,6 +564,14 @@ fn main() -> Result<()> {
             state.height(), hex::encode(state.root()), state.height()+1);
         return Ok(());
     }
+    #[cfg(feature = "model-execution")]
+    if let [cmd, db] = args.as_slice() && cmd == "model-work" {
+        let state = Store::read_snapshot(Path::new(db))?;
+        if let Some(work) = state.model_work() {
+            println!("{work}");
+        }
+        return Ok(());
+    }
     #[cfg(feature = "ai-trial")]
     if let [cmd, db] = args.as_slice() && cmd == "ai-view" {
         let state = Store::read_snapshot(Path::new(db))?;

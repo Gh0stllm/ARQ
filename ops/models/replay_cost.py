@@ -43,7 +43,7 @@ def decode(seat, ids, count):
     return r['tokens']
 
 
-def measure(model):
+def measure(model, sequential=False):
     image=ROOT/(model+'.gguf')
     check(image,PINS[model])
     original=Path('/opt/arq-qwen/runtime/llama-server').is_file()
@@ -74,6 +74,16 @@ def measure(model):
                  if model=='gemma' else '<|user|>'+text+'<|end|><|assistant|>')
         ids=rpc(0,'tokenize',dict(content=message,parse_special=True,add_special=False))['tokens']
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            if sequential:
+                for step in range(4):
+                    start=time.monotonic()
+                    outputs=list(pool.map(lambda i:decode(i,ids,20),range(4)))
+                    elapsed=time.monotonic()-start
+                    print(json.dumps(dict(model=model,prefix=ids,count=20,seconds=round(elapsed,4),outputs=outputs)),flush=True)
+                    if len(set(map(tuple,outputs)))!=1:
+                        return
+                    ids=ids+outputs[0]
+                return
             for length,count in [(len(ids),1),(len(ids),4),(32,1),(64,1),(128,1),(199,1)]:
                 prefix=(ids*32)[:length]
                 start=time.monotonic()
@@ -90,4 +100,4 @@ def measure(model):
 
 if __name__=='__main__':
     for name in PINS:
-        measure(name)
+        measure(name,os.environ.get("ARQ_NEXT_SLICE")=="1")

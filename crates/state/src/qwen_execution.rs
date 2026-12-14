@@ -40,7 +40,7 @@ const STEP: usize = if cfg!(feature = "qwen-portable-trial") {
 } else {
     64
 };
-static SEAT: OnceLock<usize> = OnceLock::new();
+pub(super) static SEAT: OnceLock<usize> = OnceLock::new();
 
 pub fn set_seat(me: usize) -> Result<()> {
     ensure!(me < 4 && SEAT.set(me).is_ok(), "bad Qwen seat");
@@ -92,7 +92,7 @@ pub(super) enum Job {
     },
 }
 impl Job {
-    fn tuned(&self) -> bool {
+    pub(super) fn tuned(&self) -> bool {
         matches!(self, Self::Upgrade(_) | Self::Run { tuned: true, .. })
     }
     fn version(&self) -> (&'static str, &'static str) {
@@ -120,7 +120,7 @@ impl Job {
             Self::Upgrade(_) | Self::Run { .. } => PARTS,
         }
     }
-    fn ready(&self) -> bool {
+    pub(super) fn ready(&self) -> bool {
         match self {
             Self::Upgrade(n) => *n as usize == CHANGED,
             Self::Archive(_) => self.parts() == PARTS,
@@ -354,8 +354,12 @@ impl Ledger {
             r.array::<32>()? == self.chain && r.u64()? == height && r.array::<32>()? == self.root(),
             "wrong chain, height or parent"
         );
-        let mut next = self.clone();
         let op = r.byte()?;
+        #[cfg(feature = "model-execution")]
+        if matches!(op, 6..=8) {
+            return self.apply_model(body, height, op, r);
+        }
+        let mut next = self.clone();
         ensure!(op == 2 || body.len() <= 60000, "oversized step");
         let (mut job, mut gas) = match op {
             0 => next.open_qwen(&r.blob(48000)?, height)?,
