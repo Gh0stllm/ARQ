@@ -1,5 +1,5 @@
 """Bounded streaming relay. Only the public ARQ web proxy can reach this listener."""
-import http.client, json, os, ssl, subprocess, sys, threading, time
+import socket, re, http.client, json, os, ssl, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -60,11 +60,43 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(obj).encode())
 
+    def ledger(self,request):
+        try:
+            with socket.socket(socket.AF_UNIX) as client:
+                client.settimeout(5)
+                client.connect('/run/arq-staging/ledger.sock')
+                client.sendall(json.dumps(request,ensure_ascii=False).encode()+b'\n')
+                with client.makefile('rb') as stream:
+                    code=int(stream.readline(5))
+                    data=stream.read(210000)
+            if not 0<len(data)<210000 or code not in (200,202,400,404,409,429,503):raise ValueError
+        except (ValueError,OSError):return self.reply(503,{})
+        self.send_response(code)
+        binary=code==200 and request['op']=='certificate'
+        self.send_header('Content-Type','application/octet-stream' if binary else 'application/json')
+        if binary:self.send_header('Content-Disposition','attachment; filename="block-%s.bin"'%request['height'])
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
+        if self.path=='/public/status':return self.ledger(dict(op='status'))
+        if m:=re.fullmatch('/public/run/([0-9a-f]{32})',self.path):
+            return self.ledger(dict(op='read',id=m[1]))
+        if m:=re.fullmatch('/public/certificate/([0-9]{1,7})',self.path):
+            return self.ledger(dict(op='certificate',height=int(m[1])))
         if self.path!='/status': return self.reply(404,{})
         self.reply(200 if available() else 503,dict(model=self.server.model,limit=LIMIT))
 
     def do_POST(self):
+        if self.path=='/public/submit':
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=4096:raise ValueError
+                req=json.loads(self.rfile.read(size).decode())
+                if not isinstance(req,dict) or set(req)!={'consent','chain','id','prompt'}:raise ValueError
+                req['op']='submit'
+                return self.ledger(req)
+            except (ValueError,TypeError,RecursionError):return self.reply(400,{})
         if self.path!='/chat': return self.reply(404,{})
         try:
             size=int(self.headers.get('Content-Length','0'))

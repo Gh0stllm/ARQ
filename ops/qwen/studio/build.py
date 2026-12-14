@@ -13,13 +13,14 @@ def build(dst,gemma_ip,phi_ip):
         out=dst/slug
         out.mkdir(parents=True,exist_ok=True)
         shutil.copytree(base/'sites/qwen/assets',out/'assets',dirs_exist_ok=True)
-        for filename in ['app.js','studio.css','field.js']:
+        for filename in ['app.js','studio.css','field.js','onchain.css','onchain.js']:
             shutil.copyfile(source/filename,out/filename)
-        text=(source/'index.html').read_text()
-        for k,v in dict(MODEL=slug,NAME=name,SHORT=short,MAKER=maker,HEAD=head,ITALIC=italic,
-                        GEMMA='https://gemma.arq.fyi/',PHI='https://phi.arq.fyi/').items():
-            text=text.replace('@'+k+'@',v)
-        (out/'index.html').write_text(text)
+        for entry in ('index.html','onchain.html'):
+            text=(source/entry).read_text()
+            for k,v in dict(MODEL=slug,NAME=name,SHORT=short,MAKER=maker,HEAD=head,ITALIC=italic,
+                            GEMMA='https://gemma.arq.fyi/',PHI='https://phi.arq.fyi/').items():
+                text=text.replace('@'+k+'@',v)
+            (out/entry).write_text(text)
         conf+=(here/'host.conf').read_text().replace('@MODEL@',slug).replace('@IP@',str(ipaddress.IPv4Address(address)))
     (dst/'arq-studio').write_text(conf)
 if __name__=='__main__':build(Path(sys.argv[1]),*sys.argv[2:])

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-model="@MODEL@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101011">
+<title>@NAME@ · On-chain staging · ARQ</title>
+<link rel="icon" href="./assets/arq-icon.png">
+<link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./onchain.css">
+<script type="module" src="./onchain.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a class="logo" href="https://arq.fyi/"><img src="./assets/arq-icon.png" alt="ARQ" width="28"></a>
+<strong>@NAME@</strong>
+<a class="mode" href="./">Regular chat</a>
+<button id="motion" aria-label="Pause animation">Ⅱ</button>
+</header>
+<section class="page">
+<div class="center">
+<button id="sculpt" aria-label="Spin the model sculpture"><canvas id="field"></canvas></button>
+<div class="eyebrow"><span></span>On-chain · Public staging<span></span></div>
+<h1>One question, <em>six blocks.</em></h1>
+<p id="desc">Four validators on one ARQ test server compute and sign each step. Follow 20 tokens at a time. These blocks belong to @SHORT@’s staging chain, separate from ARQ mainnet.</p>
+</div>
+<div class="proof">
+<div class="bar"><small id="state" role="status">Checking staging ledger…</small><span id="progress">0 / 120 tokens</span></div>
+<div id="tiles"></div>
+<p id="question"></p>
+<p id="answer" aria-live="polite"></p>
+<div id="details" hidden>
+<p class="help">Select a block to download its certificate. The 120-token limit may cut off a sentence.</p>
+<dl><dt>Request</dt><dd id="request"></dd><dt>Latest root</dt><dd id="root"></dd><dt>Staging chain</dt><dd id="chain"></dd></dl>
+<div class="bar"><button class="mode" id="save">Save receipt ↓</button><button id="another">New question ↗</button></div>
+</div>
+</div>
+<div id="problem" role="alert" hidden></div>
+<form id="form">
+<textarea id="prompt" rows="2" required placeholder="One public question for @SHORT@…" aria-label="Question for the public staging ledger" maxlength="300"></textarea>
+<div class="bar"><span id="length">80 input tokens including formatting</span><span>Test funds only</span></div>
+<label><input type="checkbox" required id="consent" autocomplete="off"><span>I agree to publish this question and reply. <b>Anyone can read or copy them permanently.</b> No regular chat history is included.</span></label>
+<button id="send" disabled>Publish to staging ↑</button>
+</form>
+<div class="foot"><a href="https://explorer.arq.fyi/@MODEL@/">Earlier signed runs ↗</a><a href="https://docs.arq.fyi/#ai">ARQ docs ↗</a></div>
+</section>
+</main>
+</body></html>
