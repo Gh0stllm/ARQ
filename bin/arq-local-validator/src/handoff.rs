@@ -38,6 +38,40 @@ impl Proof<'_> {
     }
 
     fn check(&self, chain: Id, height: u64, root: Id, pins: [[&str; 2]; 2]) -> Result<()> {
+        let (payload, keys) = self.payload(chain, height, root, pins)?;
+        for (role, (n, min, records)) in [(4, 3, self.release), (12, 8, self.accept)]
+            .into_iter()
+            .enumerate()
+        {
+            ensure!(
+                records.len() % ENTRY == 0 && (min..=n).contains(&(records.len() / ENTRY)),
+                "wrong quorum or framing"
+            );
+            let mut seen = BTreeSet::new();
+            for entry in records.chunks_exact(ENTRY) {
+                let seat = entry[0] as usize;
+                ensure!(seat < n && seen.insert(seat), "invalid seat");
+                let mut msg = payload.clone();
+                msg.extend([role as u8, seat as u8]);
+                let sig = Signatures::new(Scheme::Ml, entry[1..3310].to_vec())?;
+                arq_crypto::verify(&keys[seat], &msg, DOMAIN, &sig)?;
+                verify_handoff_pair(
+                    &self.category[seat * SEAT_PK_LEN..(seat + 1) * SEAT_PK_LEN],
+                    &msg,
+                    &entry[3310..],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    fn payload(
+        &self,
+        chain: Id,
+        height: u64,
+        root: Id,
+        pins: [[&str; 2]; 2],
+    ) -> Result<(Vec<u8>, Vec<Policy>)> {
         ensure!(
             hex::encode(chain) == CHAIN
                 && root != [0; 32]
@@ -83,30 +117,82 @@ impl Proof<'_> {
             payload.extend(roster);
             payload.extend([n as u8, min]);
         }
-        for (role, (n, min, records)) in [(4, 3, self.release), (12, 8, self.accept)]
-            .into_iter()
-            .enumerate()
-        {
-            ensure!(
-                records.len() % ENTRY == 0 && (min..=n).contains(&(records.len() / ENTRY)),
-                "wrong quorum or framing"
-            );
-            let mut seen = BTreeSet::new();
-            for entry in records.chunks_exact(ENTRY) {
-                let seat = entry[0] as usize;
-                ensure!(seat < n && seen.insert(seat), "invalid seat");
-                let mut msg = payload.clone();
-                msg.extend([role as u8, seat as u8]);
-                let sig = Signatures::new(Scheme::Ml, entry[1..3310].to_vec())?;
-                arq_crypto::verify(&keys[seat], &msg, DOMAIN, &sig)?;
-                verify_handoff_pair(
-                    &self.category[seat * SEAT_PK_LEN..(seat + 1) * SEAT_PK_LEN],
-                    &msg,
-                    &entry[3310..],
-                )?;
-            }
+        Ok((payload, keys))
+    }
+}
+
+/// This library entry point is separate from ordinary block signing. Callers
+/// must supply the locally finalized state, with the old proposer stopped.
+/// A retained seat produces both roles under a single durable decision.
+pub struct Endorser<'a> {
+    pub journal: &'a std::path::Path,
+    pub seat: u8,
+    pub vote: &'a arq_crypto::Keys,
+    pub category_secret: &'a [u8],
+}
+
+impl Endorser<'_> {
+    pub fn endorse(
+        &self,
+        state: &arq_state::Ledger,
+        legacy: &[u8],
+        category: &[u8],
+    ) -> Result<Vec<Vec<u8>>> {
+        let manifest = Proof {
+            legacy,
+            category,
+            release: &[],
+            accept: &[],
+        };
+        self.sign_checked(
+            &manifest,
+            state.chain(),
+            state.height(),
+            state.root(),
+            [OLD, NEW],
+        )
+    }
+
+    fn sign_checked(
+        &self,
+        manifest: &Proof<'_>,
+        chain: Id,
+        height: u64,
+        root: Id,
+        pins: [[&str; 2]; 2],
+    ) -> Result<Vec<Vec<u8>>> {
+        let (payload, policies) = manifest.payload(chain, height, root, pins)?;
+        let i = self.seat as usize;
+        ensure!(
+            i < 12 && policies[i] == self.vote.policy(),
+            "wrong local voting policy"
+        );
+        let public = &manifest.category[i * SEAT_PK_LEN..(i + 1) * SEAT_PK_LEN];
+        arq_cat5::check_local_pair(self.category_secret, public)?;
+        let retained = i < 4;
+        arq_consensus::certificates::signer::Journal::seal_handoff(
+            self.journal,
+            chain,
+            &policies[i],
+            height + 1,
+            hash(&[&payload, &[self.seat]]),
+            retained,
+        )?;
+        let mut records = Vec::new();
+        for role in (if retained { 0 } else { 1 })..=1u8 {
+            let mut message = payload.clone();
+            message.extend([role, self.seat]);
+            let signature = self.vote.sign(&message, DOMAIN)?;
+            arq_crypto::verify(&policies[i], &message, DOMAIN, &signature)?;
+            let pair = arq_cat5::sign_handoff_pair(&message, self.category_secret)?;
+            verify_handoff_pair(public, &message, &pair)?;
+            let mut entry = vec![self.seat];
+            entry.extend(signature.parts().0);
+            entry.extend(pair);
+            ensure!(entry.len() == ENTRY, "malformed endorsement");
+            records.push(entry);
         }
-        Ok(())
+        Ok(records)
     }
 }
 
@@ -233,5 +319,123 @@ mod tests {
             };
             assert!(forged.check(chain, 122, root, pins).is_err());
         }
+    }
+
+    #[test]
+    #[ignore = "requires a local arq-cat5 keygen binary for disposable keys"]
+    fn joint_signers() {
+        use arq_consensus::certificates::{Ballot, Phase, signer::Journal};
+        use arq_crypto::Keys;
+        use std::{fs, process::Command};
+        let chain: Id = hex::decode(CHAIN).unwrap().try_into().unwrap();
+        let keys: Vec<_> = (0..12)
+            .map(|_| Keys::generate(Scheme::Ml).unwrap())
+            .collect();
+        let base = std::env::temp_dir().join(format!(
+            "arq-disposable-{}",
+            hex::encode(keys[0].policy().address())
+        ));
+        fs::create_dir(&base).unwrap();
+        let mut legacy = Vec::new();
+        let mut category = Vec::new();
+        let policies: Vec<_> = keys.iter().map(Keys::policy).collect();
+        let old = Committee::new(policies[..4].iter().cloned().map(|k| (k, 1)).collect()).unwrap();
+        for (i, key) in keys.iter().enumerate() {
+            let dir = base.join(i.to_string());
+            assert!(
+                Command::new(std::env::var_os("ARQ_TEST_KEYGEN").unwrap())
+                    .arg("keygen")
+                    .arg(&dir)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            key.policy().encode(&mut legacy);
+            category.extend(fs::read(dir.join("key.pub")).unwrap());
+            let mut j = Journal::create(&dir.join("signer"), chain, &key.policy()).unwrap();
+            if i < 4 {
+                let b = Ballot {
+                    chain,
+                    set: old.id(),
+                    height: 122,
+                    round: 0,
+                    phase: Phase::Precommit,
+                    block: Some([2; 32]),
+                };
+                j.sign(&old, i as u16, key, &b).unwrap();
+            }
+        }
+        let digests = [4, 12].map(|n| {
+            [
+                hex::encode(committee(&policies[..n]).unwrap()),
+                hex::encode(hash(&[
+                    b"ARQ_CAT5_ROSTER_V1",
+                    &chain,
+                    &category[..n * SEAT_PK_LEN],
+                ])),
+            ]
+        });
+        let pins = digests.each_ref().map(|r| r.each_ref().map(String::as_str));
+        let manifest = Proof {
+            legacy: &legacy,
+            category: &category,
+            release: &[],
+            accept: &[],
+        };
+        let root = [0xab; 32];
+        let mut release = Vec::new();
+        let mut accept = Vec::new();
+        for (i, key) in keys.iter().enumerate() {
+            let dir = base.join(i.to_string());
+            let journal = dir.join("signer");
+            let secret = zeroize::Zeroizing::new(fs::read(dir.join("key.sec")).unwrap());
+            let signer = Endorser {
+                journal: &journal,
+                seat: i as u8,
+                vote: key,
+                category_secret: &secret,
+            };
+            assert!(
+                signer
+                    .sign_checked(&manifest, chain, 122, root, [OLD, NEW])
+                    .is_err()
+            );
+            let wrong = Endorser {
+                category_secret: &[],
+                ..signer
+            };
+            assert!(
+                wrong
+                    .sign_checked(&manifest, chain, 122, root, pins)
+                    .is_err()
+            );
+            assert!(Journal::open(&journal, chain, &key.policy()).is_ok());
+            let mut records = signer
+                .sign_checked(&manifest, chain, 122, root, pins)
+                .unwrap();
+            accept.extend(records.pop().unwrap());
+            if i < 4 {
+                release.extend(records.pop().unwrap());
+            }
+            assert!(records.is_empty());
+            assert!(Journal::open(&journal, chain, &key.policy()).is_err());
+            assert!(
+                signer
+                    .sign_checked(&manifest, chain, 122, [1; 32], pins)
+                    .is_err()
+            );
+        }
+        let mut proof = Proof {
+            release: &release,
+            accept: &accept,
+            ..manifest
+        };
+        proof.check(chain, 122, root, pins).unwrap();
+        proof.release = &release[..3 * ENTRY];
+        proof.accept = &accept[4 * ENTRY..];
+        proof.check(chain, 122, root, pins).unwrap();
+        proof.accept = &accept[5 * ENTRY..];
+        assert!(proof.check(chain, 122, root, pins).is_err());
+        fs::remove_dir_all(base).unwrap();
     }
 }

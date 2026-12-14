@@ -204,3 +204,21 @@ python3 -B ops/failover/test_handoff_cli.py target/release/arq-local-validator "
 ```
 
 The 14 December check verified the same disposable signatures in JavaScript and Rust. Rust rejected the test keys under production pins. Both implementations matched the standby key digests. At the historical snapshot at height 74,060, the command rejected six malformed or unsigned bundles and preserved the snapshot digest. The first real committee change still needs signed endorsements, a production transport, replay through the switch and continuity for the funded bridge.
+
+### Non-voting mainnet replay
+
+The two additional hosts each run one isolated copy of the production replay binary. No voting credentials are installed in the replay service. It needs a local copy of the signed state checkpoint, the four original public policies for peers and voters, and matching production arq-node and arq-local-validator executables. Check the binary digests against the trusted build and verify that the concatenated public voting policies match the embedded four-seat file. Run `node ops/failover/anchor.mjs SNAPSHOT CERTIFICATE` to check the public certificate and emit anchor.json. Transfer the checked manifest, snapshot, executables, public directory and follower.py over an authenticated channel into the root-owned /opt/arq-verify-v1 directory.
+
+The service runs under an isolated systemd identity. Its working directory contains a local ledger, a lock and up to 720 recent compressed archives. Every successor passes the validator's ordinary replay checks before the follower advances. Recovery resumes from the persisted snapshot. Each compressed file is decompressed and compared before the raw copy is removed. The source for new certificates remains the original public RPC. A missing bridge witness or model dependency can stop replay. An observer cannot replace a proposer or keep the chain producing during an outage.
+
+### Signer retirement rehearsal
+
+The Endorser library recomputes the transition from finalized local state and both pinned sets of public keys. It checks each local key pair, acquires the signing journal lock and records the transition before returning endorsements. Retained seats endorse both roles. New seats endorse only acceptance. The retired journal preserves its last decision and refuses normal signing, including under the older reader. Retrying the exact transition is allowed. A different root or height fails. Restoring an earlier copy of a journal can undo this protection. Keep retired signers fenced during disaster recovery.
+
+The rehearsal uses disposable keys. No live journal has been retired. There is no automatic activation. A production transition still requires a new guarded signing path, distributed proposal transport, full replay through the epoch change and a compatible withdrawal route.
+
+```sh
+cargo build --locked --release -p arq-cat5
+ARQ_TEST_KEYGEN="$PWD/target/release/arq-cat5" cargo test --locked --release -p arq-local-validator --lib joint_signers -- --ignored
+cargo test --locked --release -p arq-consensus --test certificates
+```

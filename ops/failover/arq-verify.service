@@ -1,0 +1,32 @@
+[Unit]
+Description=ARQ non-voting mainnet replay
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+DynamicUser=yes
+StateDirectory=arq-verify
+WorkingDirectory=/var/lib/arq-verify
+ExecStart=/usr/bin/python3 -I -B /opt/arq-verify-v1/follower.py
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+InaccessiblePaths=-/var/lib/arq-standby-v1 -/var/lib/arq-instant-standby-v1 -/var/lib/arq-chain -/var/lib/arq-cat5
+CapabilityBoundingSet=
+CPUQuota=100%
+Nice=10
+MemoryMax=1G
+TasksMax=32
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

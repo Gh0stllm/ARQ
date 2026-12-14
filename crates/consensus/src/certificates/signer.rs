@@ -37,6 +37,11 @@ impl Journal {
         Ok(j)
     }
     pub fn open(dir: &Path, chain: Id, key: &Policy) -> Result<Self> {
+        let j = Self::locked(dir, chain, key)?;
+        j.prior()?;
+        Ok(j)
+    }
+    fn locked(dir: &Path, chain: Id, key: &Policy) -> Result<Self> {
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
@@ -48,7 +53,6 @@ impl Journal {
             chain,
             _lock: lock,
         };
-        j.prior()?;
         Ok(j)
     }
     fn header(&self) -> Vec<u8> {
@@ -66,7 +70,7 @@ impl Journal {
         File::open(&self.dir)?.sync_all()?;
         Ok(())
     }
-    fn prior(&self) -> Result<Vec<u8>> {
+    fn raw(&self) -> Result<Vec<u8>> {
         let mut b = Vec::new();
         File::open(self.dir.join("decision"))?
             .take(513)
@@ -78,14 +82,55 @@ impl Journal {
         );
         let (data, sum) = b.split_at(b.len() - 32);
         ensure!(hash(&[data]) == sum, "corrupt signing journal");
-        let record = &data[header.len()..];
+        Ok(data[header.len()..].to_vec())
+    }
+    fn prior(&self) -> Result<Vec<u8>> {
+        let record = self.raw()?;
         if !record.is_empty() {
             ensure!(
                 record.len() == 8 + 8 + 1 + 32 && matches!(record[16], 1 | 2),
                 "invalid signing record"
             );
         }
-        Ok(record.to_vec())
+        Ok(record)
+    }
+
+    /// Retire a journal before releasing a roster change signature. Persist the
+    /// previous decision as well. An older binary rejects this record's length.
+    /// Only a retry of the exact same checkpoint and handoff is admissible.
+    pub fn seal_handoff(
+        dir: &Path,
+        chain: Id,
+        key: &Policy,
+        first: u64,
+        commitment: Id,
+        retained: bool,
+    ) -> Result<()> {
+        ensure!(first > 1 && commitment != [0; 32], "invalid transition");
+        let journal = Self::locked(dir, chain, key)?;
+        let data = journal.raw()?;
+        let mut seal = b"ARQ_RETIRED_V1".to_vec();
+        seal.extend(first.to_le_bytes());
+        seal.extend(commitment);
+        seal.push(u8::from(retained));
+        if data.starts_with(b"ARQ_RETIRED_V1") {
+            ensure!(data.starts_with(&seal), "conflicting handoff");
+            ensure!(
+                data.len() == seal.len() + if retained { 49 } else { 0 },
+                "invalid sealed decision"
+            );
+            return journal.save(&data);
+        }
+        let prior = journal.prior()?;
+        ensure!(retained == !prior.is_empty(), "unexpected signing history");
+        if retained {
+            ensure!(
+                Reader(&prior).u64()? < first,
+                "already voted across boundary"
+            );
+        }
+        seal.extend(prior);
+        journal.save(&seal)
     }
     /// A fresh driver has no recovered lock for an interrupted height. It may
     /// rejoin after replaying that height from a verified commit certificate.
@@ -109,14 +154,20 @@ impl Journal {
         if height < ballot.height {
             return Ok(None);
         }
-        ensure!(height == ballot.height && record.u64()? == ballot.round, "recovery slot mismatch");
+        ensure!(
+            height == ballot.height && record.u64()? == ballot.round,
+            "recovery slot mismatch"
+        );
         let mut expected = ballot.clone();
         expected.phase = match record.byte()? {
             1 => Phase::Prevote,
             2 => Phase::Precommit,
             _ => anyhow::bail!("invalid recorded phase"),
         };
-        ensure!(hash(&[&expected.bytes(seat)]) == record.array::<32>()?, "recovery conflicts with recorded vote");
+        ensure!(
+            hash(&[&expected.bytes(seat)]) == record.array::<32>()?,
+            "recovery conflicts with recorded vote"
+        );
         Ok(Some(expected.phase))
     }
 

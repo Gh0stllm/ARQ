@@ -188,6 +188,13 @@ pub fn trial_sign(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<
 }
 
 fn sign_inner(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
+    let mut msg = statement.bytes(seat);
+    let pair = sign_pair(&msg, domain_ctx(), secret)?;
+    msg.extend(pair);
+    Ok(msg)
+}
+
+fn sign_pair(msg: &[u8], ctx: &[u8], secret: &[u8]) -> Result<Vec<u8>> {
     let expected_sk_len = ML_DSA_87_SK_LEN + SLH_DSA_SK_LEN;
     ensure!(
         secret.len() == expected_sk_len,
@@ -196,16 +203,13 @@ fn sign_inner(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>>
         secret.len()
     );
 
-    let msg = statement.bytes(seat);
-    let ctx = domain_ctx();
-
     // ── ML-DSA-87 ────────────────────────────────────────────────────────
     let ml_sk_bytes: &[u8; ML_DSA_87_SK_LEN] = secret[..ML_DSA_87_SK_LEN]
         .try_into()
         .map_err(|_| anyhow!("ml_dsa_87 sk slice conversion failed"))?;
     let ml_sk = MlPrivateKey::try_from_bytes(*ml_sk_bytes).map_err(|e| anyhow!("{}", e))?;
     let ml_sig = ml_sk
-        .try_sign(&msg, ctx)
+        .try_sign(msg, ctx)
         .map_err(|e| anyhow!("ml_dsa_87 sign: {}", e))?;
 
     // ── SLH-DSA-SHAKE-256s ───────────────────────────────────────────────
@@ -215,10 +219,10 @@ fn sign_inner(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>>
     let slh_sk = SlhPrivateKey::try_from_bytes(*slh_sk_bytes).map_err(|e| anyhow!("{}", e))?;
     // `true` = randomised; pass `false` for deterministic (spec allows both)
     let slh_sig = slh_sk
-        .try_sign(&msg, ctx, true)
+        .try_sign(msg, ctx, true)
         .map_err(|e| anyhow!("slh_dsa sign: {}", e))?;
 
-    let mut out = msg;
+    let mut out = Vec::with_capacity(VOTE_SIG_SIZE);
     out.extend_from_slice(&ml_sig);
     out.extend_from_slice(&slh_sig);
     Ok(out)
@@ -280,6 +284,38 @@ fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Res
     // ── ML-DSA-87 ────────────────────────────────────────────────────────
     ensure!(vote.starts_with(&msg), "vote statement mismatch");
     verify_pair(key, &msg, ctx, &vote[msg.len()..])
+}
+
+/// Compare both local keys with their roster entry before retiring a signer.
+pub fn check_local_pair(secret: &[u8], public: &[u8]) -> Result<()> {
+    ensure!(
+        secret.len() == ML_DSA_87_SK_LEN + SLH_DSA_SK_LEN && public.len() == SEAT_PK_LEN,
+        "invalid local key lengths"
+    );
+    let (a, b) = secret.split_at(ML_DSA_87_SK_LEN);
+    let ml = MlPrivateKey::try_from_bytes(a.try_into()?).map_err(|e| anyhow!("{}", e))?;
+    let slh = SlhPrivateKey::try_from_bytes(b.try_into()?).map_err(|e| anyhow!("{}", e))?;
+    ensure!(
+        ml.get_public_key().into_bytes() == public[..ML_DSA_87_PK_LEN]
+            && slh.get_public_key().into_bytes() == public[ML_DSA_87_PK_LEN..],
+        "wrong local Category 5 keys"
+    );
+    Ok(())
+}
+
+/// Sign only the fixed-width, role-specific roster handoff format.
+pub fn sign_handoff_pair(message: &[u8], secret: &[u8]) -> Result<Vec<u8>> {
+    const DOMAIN: &[u8] = b"ARQ_ROSTER_HANDOFF_V1";
+    let n = DOMAIN.len() + 32 + 8 + 32 + 2 * (64 + 2);
+    ensure!(
+        message.len() == n + 2 && message.starts_with(DOMAIN),
+        "invalid handoff"
+    );
+    ensure!(
+        matches!((message[n], message[n + 1]), (0, 0..=3) | (1, 0..=11)),
+        "invalid handoff role"
+    );
+    sign_pair(message, DOMAIN, secret)
 }
 
 /// Additional signatures on the joint roster handoff. Never signs or accepts

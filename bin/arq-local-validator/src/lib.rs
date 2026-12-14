@@ -1,3 +1,2 @@
-//! Read-only validation of committee changes. This module does not change the
-//! active committee or permit the validator to sign at a new height.
+//! Joint committee handoff. No automatic activation or network signing.
 pub mod handoff;

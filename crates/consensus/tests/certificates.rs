@@ -108,12 +108,30 @@ fn restart_only_recognizes_the_exact_recorded_ballot() {
         journal = Journal::open(&dir, ballot.chain, &policy).unwrap();
         assert_eq!(journal.recovery_phase(&ballot, 0).unwrap(), Some(phase));
         for other in [
-            Ballot { block: None, ..ballot.clone() },
-            Ballot { block: Some([9; 32]), ..ballot.clone() },
-            Ballot { round: 1, ..ballot.clone() },
-            Ballot { height: 6, ..ballot.clone() },
-            Ballot { chain: [0; 32], ..ballot.clone() },
-            Ballot { set: [0; 32], ..ballot.clone() },
+            Ballot {
+                block: None,
+                ..ballot.clone()
+            },
+            Ballot {
+                block: Some([9; 32]),
+                ..ballot.clone()
+            },
+            Ballot {
+                round: 1,
+                ..ballot.clone()
+            },
+            Ballot {
+                height: 6,
+                ..ballot.clone()
+            },
+            Ballot {
+                chain: [0; 32],
+                ..ballot.clone()
+            },
+            Ballot {
+                set: [0; 32],
+                ..ballot.clone()
+            },
         ] {
             assert!(journal.recovery_phase(&other, 0).is_err());
         }
@@ -123,4 +141,43 @@ fn restart_only_recognizes_the_exact_recorded_ballot() {
     assert_eq!(journal.recovery_phase(&ballot, 0).unwrap(), None);
     drop(journal);
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn handoff_seals_legacy_and_standby_journals_across_restarts() {
+    for retained in [false, true] {
+        let key = Keys::generate(Scheme::Ml).unwrap();
+        let policy = key.policy();
+        let dir = std::env::temp_dir().join(format!("handoff-{:x?}", policy.address()));
+        let chain = [7; 32];
+        let mut journal = Journal::create(&dir, chain, &policy).unwrap();
+        let seal =
+            |height, digest| Journal::seal_handoff(&dir, chain, &policy, height, digest, retained);
+        assert!(seal(8, [4; 32]).is_err());
+        if retained {
+            let committee = Committee::new(vec![(policy.clone(), 1)]).unwrap();
+            let vote = Ballot {
+                chain,
+                set: committee.id(),
+                height: 7,
+                round: 0,
+                phase: Phase::Precommit,
+                block: Some([5; 32]),
+            };
+            journal.sign(&committee, 0, &key, &vote).unwrap();
+        }
+        drop(journal);
+        assert!(Journal::seal_handoff(&dir, chain, &policy, 8, [4; 32], !retained).is_err());
+        if retained {
+            assert!(seal(7, [4; 32]).is_err());
+        }
+        seal(8, [4; 32]).unwrap();
+        let retired = std::fs::read(dir.join("decision")).unwrap();
+        assert!(Journal::open(&dir, chain, &policy).is_err());
+        assert!(seal(8, [3; 32]).is_err());
+        assert!(seal(9, [4; 32]).is_err());
+        seal(8, [4; 32]).unwrap();
+        assert_eq!(retired, std::fs::read(dir.join("decision")).unwrap());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
