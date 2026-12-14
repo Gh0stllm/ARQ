@@ -70,6 +70,17 @@ def build(work, seats, threshold=9, fresh=False):
         target.write_text(code[:start]+'''    ensure!((4..=24).contains(&h) && body.len()==3473
         && body[114]==1, "expected a fresh staging transfer");
 ''' +code[end:])
+        # Do not publish a certified block early when its predecessor needed
+        # a replacement proposer. Both quorums have to verify before this wait.
+        edit(target,[('        archive::save(&dir,', '''        let epoch: u64 = std::env::var("ARQ_TRIAL_SLOT_START")?.parse()?;
+        let publication = std::time::UNIX_EPOCH
+            .checked_add(Duration::from_secs(epoch)).context("epoch overflow")?
+            .checked_add(Duration::from_millis((h-4)*5000+4000)).context("slot overflow")?;
+        if let Ok(delay) = publication.duration_since(std::time::SystemTime::now()) {
+            ensure!(delay<=Duration::from_secs(5), "premature proposal");
+            std::thread::sleep(delay);
+        }
+        archive::save(&dir,''')])
     builder=runpy.run_path(str(ops/'build.py'))
     builder['prepare'](d,1 if fresh else 120)
     path=d/'net/plan.json'
