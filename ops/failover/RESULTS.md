@@ -161,3 +161,13 @@ Across the 18 ordinary intervals the eighth reported commit arrived every 5.0000
 The three signed burns were verified offline against the disposable committee and replayed against an isolated mock escrow. They paid the exact test beneficiary once each. The local release transactions used 242,383, 208,156 and 208,168 gas. This test did not measure live payout latency or exercise a production signer network.
 
 The ledger tests checked restart before and after an instant withdrawal, rejection of repeated deposits and burns, and preservation of the legacy balance. Both existing EVM return and transaction tests passed with disposable accounts on a local copy of the public snapshot at height 74,060. They exercise the original EVM route. The new native deposit path is disabled in production. No new bridge block height is authorized by these tests.
+
+### Three-host repeat, 14 December 2026
+
+The [first rehearsal](contabo-rehearsal.json) and [clean repeat](contabo-repeat.json) each produced 21 Category 5 test blocks from 18 fresh transfers and three burns. Each run stopped one group of four validator workers at a time on the three Contabo machines, exercised proposer replacement, deliberately withheld a fifth vote and then checked catch-up across all twelve histories. The machines and network links stayed up. Replays numbered 26 and 31. Every pair of four erasure-coded shards restored each compressed archive on each machine.
+
+Both sets of 18 ordinary intervals averaged 5.000 seconds. The first range was 4.9984–5.0021 seconds and the repeat ranged from 4.6013 to 5.4020 seconds. The deliberate seven-seat interval and following recovery took 12.6789 / 7.3207 seconds and 12.6228 / 7.3773 seconds respectively. These are measured quorum times, including jitter.
+
+Service-manager status output interrupted the first encoded exports. The archived copies were verified after removing the interleaved status messages. Quiet export and strict length and encoding checks passed on fresh certificates in the repeat. Each run collected eight test approvals per burn on the surviving hosts. Six mock payouts succeeded exactly once on a local EVM. No live escrow was used.
+
+The [handoff verifier](../../evm/epoch-handoff.mjs) tests the joint certificate on disposable keys. Mainnet still needs the production signer and transport implementation, historic replay through the boundary, mixed traffic and bridge compatibility. The staging builder replaces genesis. Never use its binaries or keys for mainnet. With the 4/4/4 assignment, a single host signing twice can supply the four votes shared by two conflicting quorums of eight.

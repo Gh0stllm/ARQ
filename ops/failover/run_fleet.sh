@@ -20,7 +20,8 @@ PY
 [[ $(timedatectl show -p NTPSynchronized --value) == yes ]]
 quota=750
 if [[ $host == 0 ]]; then quota=500; fi
-exec systemd-run --unit="arq-stage12-$epoch" --collect --wait --pipe \
+# Do not interleave systemd statistics with certificate bytes on stdout.
+exec systemd-run --quiet --unit="arq-stage12-$epoch" --collect --wait --pipe \
     -p DynamicUser=yes -p PrivateTmp=yes -p ProtectSystem=strict -p ProtectHome=yes \
     -p NoNewPrivileges=yes -p 'RestrictAddressFamilies=AF_INET AF_UNIX' \
     -p IPAddressDeny=any -p "IPAddressAllow=$* 127.0.0.0/8" \

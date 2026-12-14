@@ -1,0 +1,101 @@
+{
+  "archives": [
+    [
+      6537656,
+      3266471
+    ],
+    [
+      6780318,
+      3389402
+    ],
+    [
+      6666208,
+      3333998
+    ]
+  ],
+  "blocks": 21,
+  "fresh_clients": 3,
+  "history": "4e4b127ace88a1389f978d986a197eeefe1cd4409d5881b255c478f201792522622fb67297d3cd2b5da2e6352057c0df949ca5d6cec037edc739aabd9e3311fd",
+  "intervals": {
+    "5": 5.0019,
+    "6": 4.9989,
+    "7": 4.9995,
+    "8": 5.0013,
+    "9": 4.9984,
+    "10": 5.0002,
+    "11": 5.0013,
+    "12": 4.9998,
+    "13": 4.9997,
+    "14": 4.9989,
+    "15": 5.402,
+    "16": 4.6013,
+    "17": 4.9972,
+    "18": 5,
+    "19": 12.6228,
+    "20": 7.3773,
+    "21": 5.0012,
+    "22": 4.9991,
+    "23": 4.9995,
+    "24": 4.9998
+  },
+  "normal_count": 18,
+  "ordinary_max_s": 5.402,
+  "ordinary_mean_s": 5,
+  "ordinary_min_s": 4.6013,
+  "quorum": 8,
+  "replacement_views": {
+    "5": [
+      1
+    ],
+    "7": [
+      1
+    ],
+    "9": [
+      2
+    ],
+    "11": [
+      1
+    ],
+    "13": [
+      1
+    ],
+    "15": [
+      1
+    ],
+    "17": [
+      1
+    ],
+    "19": [
+      15
+    ]
+  },
+  "replays": 31,
+  "root": "fa5cf17d917d3df5ebe585aeb511f8af3a88c3704738b8722ebe4cef291a3254",
+  "signed_transfers": 18,
+  "identical_signed_retry": true,
+  "chain": "eb39a6b272b9f0c08e5601adb19fb26adcb2eac1eff8ec1d62a99e2aa1abb818",
+  "releases": [
+    {
+      "height": 7,
+      "absent": 0,
+      "gas": 242371,
+      "amount": 317400,
+      "collectedMs": 72
+    },
+    {
+      "height": 11,
+      "absent": 1,
+      "gas": 208180,
+      "amount": 716555,
+      "collectedMs": 70
+    },
+    {
+      "height": 15,
+      "absent": 2,
+      "gas": 208168,
+      "amount": 856255,
+      "collectedMs": 249
+    }
+  ],
+  "settlement": "post-run local Ganache with mock deposits, simulated clock and eight remote test signatures per burn"
+}

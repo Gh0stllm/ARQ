@@ -51,10 +51,15 @@ for(const [k,path] of logs.entries()){
   }
   const burns=lines.filter(s=>s.startsWith('burn '))
   assert.equal(burns.length,1)
-  const [,slot,parent,root,b64]=burns[0].split(' ')
+  const fields=burns[0].split(' ')
+  assert.equal(fields.length,5,'Keep launcher diagnostics separate from certificate stdout')
+  const [,slot,parent,root,b64]=fields
+  const archive=Buffer.from(b64,'base64')
+  assert.equal(archive.toString('base64')===b64,true,'Malformed certificate encoding')
+  assert.equal(archive.length,41+3481+8*(3312+34622),'Incomplete eight-seat staging burn')
   const height=Number(slot)
   assert.equal(height,[11,15,7][k])
-  records.set(height,{commit:{height,parent,root},archive:Buffer.from(b64,'base64')})
+  records.set(height,{commit:{height,parent,root},archive})
   for(const row of lines.filter(s=>s.startsWith('payments '))){
     for(const [,h,,,amount,tx] of JSON.parse(row.slice(9)))report.set(h,{amount,tx})
   }
