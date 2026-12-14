@@ -136,6 +136,16 @@ def build(work, seats, threshold=9, fresh=False, instant=False):
             {original}
         }}"""
         edit(d/'crates/consensus/src/certificates.rs',[(original,guard)])
+    if instant:
+        # Separate raw bridge keys exist only inside each disposable worker.
+        shutil.copy2(ops/'attest.rs',d/'bin/arq-local-validator/src/attest.rs')
+        edit(d/'bin/arq-local-validator/Cargo.toml', [('[dependencies]', '[dependencies]\nsha3.workspace = true\nk256 = { version = "=0.13.4", default-features = false, features = ["ecdsa"] }')])
+        edit(d/'bin/arq-local-validator/src/main.rs', [
+            ('mod archive;', 'mod archive;\nmod attest;'),
+            ('let args: Vec<_> = std::env::args().skip(1).collect();',
+             'let args: Vec<_> = std::env::args().skip(1).collect();\n    if let [cmd,seat,expiry] = args.as_slice() && cmd == "attest" {return attest::attest(seat.parse()?,expiry.parse()?);}')])
+        subprocess.run(['cargo','check','--release','--offline','-p','arq-local-validator'],cwd=d,
+                       env={**os.environ,'CARGO_TARGET_DIR':str(d/'target')},check=True)
     builder['compile_trial'](d)
     if fresh:
         subprocess.run(['cargo','build','--release','--locked','--offline','--target',
