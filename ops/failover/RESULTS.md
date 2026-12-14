@@ -220,3 +220,24 @@ Each of the three Contabo servers separately ran the unmodified Linux release va
 The last runs took 0.600, 1.009 and 0.565 seconds for the entire local suite on the three hosts respectively. These times exclude networking, consensus and finality. No signature or payment was requested. The earlier distributed runs above used a separate proposal driver. An integrated rollout remains pending.
 
 Both read-only observers matched all 50 explorer roots at heights 77,610 through 77,659. The average proposal interval was 5.0018 seconds. These were four-seat mainnet blocks.
+
+## Resident validator and joint checkpoint
+
+[Two three-host runs](contabo-joint-service.json) used different synthetic chains and keys. The second was rebuilt from source. Each started from a disposable checkpoint with a synthetic four-seat release and successor endorsements. No production voter signed the transition. A separate isolated service on each host ran four validator processes. Every seat used the resident Rust service, independently verified the joint proof and replayed the successor history.
+
+| Measurement | Run 1 | Fresh build |
+| --- | ---: | ---: |
+| Blocks | 21 | 21 |
+| Signed transfers / burns | 18 / 3 | 18 / 3 |
+| Local votes / catch-up replays | 218 / 34 | 214 / 38 |
+| Ordinary intervals | 18 | 18 |
+| Ordinary mean, seconds | 4.9996 | 5.0002 |
+| Ordinary range, seconds | 4.6280–5.3843 | 4.5877–5.4194 |
+| Deliberate seven-vote halt, seconds | 15.0003 | 14.9922 |
+| First recovery interval, seconds | 4.9988 | 5.0000 |
+
+Each group of four stopped in turn for 11.5 seconds. The remaining eight finalized two heights per outage. Separate seven-voter checks rejected progress. Four withheld or partially delivered proposals required leader changes. Both signature checks, all twelve tip and replay comparisons and reconstruction from each of the six fragment pairs passed on each host. The six burns were later settled in a local EVM with mock deposits using eight approvals per withdrawal. There was no on-chain Robinhood binding, unpause or payout.
+
+Earlier attempts included a lost SSH session, a stall after block 11 when seats scheduled different next slots, a missing module in the per-seat package, and timing failures of 3.3683 and 6.7321 seconds. Slot timing now uses the selection window, late recovery schedules the next start together with publication, and offline peers have independent retry delays. The original four-to-six-second staging gate was retained. These short tests do not establish a maximum for every block.
+
+The running four-seat mainnet and its two nonvoting observers agreed on 49 consecutive roots through height 78,097. Observed proposals averaged 5.0014 seconds. This is separate from the test traffic. The distributed test transport, proposal sources and contract addresses remain staging-specific. Mainnet still needs authenticated live ingress across hosts, coverage of EVM and AI execution and bridge witnesses, and a coordinated release with a verified activation boundary.
