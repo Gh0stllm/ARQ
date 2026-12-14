@@ -167,7 +167,7 @@ def run(pool):
         bus = Path('rounds')/str(h)
         bus.mkdir(exist_ok=True)
         sync_dir(bus.parent)
-        target = max(next_slot, origin+(h-4)*5)
+        target = max(next_slot, origin+(h-config.get('first',4))*5)
         time.sleep(max(0,target-time.monotonic()))
         begin = time.monotonic()
         while not candidate(pool,h,bus):
