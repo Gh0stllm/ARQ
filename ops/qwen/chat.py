@@ -80,6 +80,7 @@ def encode(value):
 class Chat:
     def __init__(self, committee):
         self.committee = committee
+        self.compute = threading.Lock()
         self.cv = threading.Condition()
         self.jobs = OrderedDict()
         self.pending = deque()
@@ -120,6 +121,19 @@ class Chat:
             if job.get("done"):
                 return 200, job["reply"]
             return 202, dict(state=job["state"], ahead=self.pending.index(job), seats=job["seats"][:], **job["trace"])
+
+    def private_answer(self, text):
+        # One off-chain worker. Never create jobs, signatures or receipt hashes.
+        if self.pending or not healthy():
+            raise RuntimeError
+        prepare([text])
+        prompt = (f"<|im_start|>system\n{SYSTEM} This is off-chain browser-encrypted chat. "
+                  "The inference server sees the message. No public receipt is created.<|im_end|>\n"
+                  f"<|im_start|>user\n{text}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
+        if len(layer.post(0, "/tokenize", dict(content=prompt, add_special=True,
+                                              parse_special=True))["tokens"]) > 880:
+            raise ValueError
+        return layer.post(0, "/completion", dict(layer.PARAMS, prompt=prompt))["content"]
 
     def answer(self, job):
         c = self.committee
@@ -186,7 +200,8 @@ class Chat:
                 job = self.pending[0]
                 job["state"] = "running"
             try:
-                reply = self.answer(job) if healthy() else {"state": "paused"}
+                with self.compute:
+                    reply = self.answer(job) if healthy() else {"state": "paused"}
             except Exception:
                 # Never emit questions, server responses or stack traces to the journal.
                 reply = {"state": "failed"}
@@ -222,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
                                occupied=len(chat.pending), model="Qwen3 1.7B · ARQ", model_sha256=layer.MODEL))
 
     def do_POST(self):
-        if (self.path not in ("/api/ask", "/api/poll", "/api/public", "/api/public-status") or self.headers.get("Origin") != ORIGIN
+        if (self.path not in ("/api/sealed-key", "/api/sealed", "/api/ask", "/api/poll", "/api/public", "/api/public-status") or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("Content-Type", "") != "application/json"):
             return self.respond(403, {})
         try:
@@ -233,7 +248,11 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n))
             if type(body) is not dict:
                 raise ValueError()
-            if self.path in ("/api/public", "/api/public-status"):
+            if self.path in ("/api/sealed-key", "/api/sealed"):
+                import sealed_chat
+                chat = self.server.chat
+                reply = sealed_chat.handle(self.path, body, "qwen", chat.compute, chat.private_answer)
+            elif self.path in ("/api/public", "/api/public-status"):
                 import public_chat
                 block = snapshot() if self.path=="/api/public" else None
                 if self.path=="/api/public" and not block:

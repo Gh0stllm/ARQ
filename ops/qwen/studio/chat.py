@@ -87,16 +87,32 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/status': return self.reply(404,{})
         self.reply(200 if available() else 503,dict(model=self.server.model,limit=LIMIT))
 
+    def private_answer(self,text):
+        ids=prompt(self.server.model,validate(dict(turns=[text])))
+        req=dict(prompt=ids,n_predict=256,temperature=0.55,top_p=0.91,top_k=40,
+                 repeat_penalty=1.08,cache_prompt=False,stream=False,
+                 stop=['<end_of_turn>','<start_of_turn>','<|end|>','<|user|>','<|assistant|>'])
+        c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=100)
+        try:
+            c.request('POST','/completion',json.dumps(req),{'Content-Type':'application/json'})
+            r=c.getresponse()
+            if r.status!=200: raise RuntimeError
+            return json.loads(r.read(131072))['content']
+        finally:
+            c.close()
+
     def do_POST(self):
         if self.path=='/public/submit':
+            return self.reply(410,{})
+        if self.path in ('/api/sealed-key','/api/sealed'):
             try:
                 size=int(self.headers.get('Content-Length','0'))
-                if not 0<size<=4096:raise ValueError
-                req=json.loads(self.rfile.read(size).decode())
-                if not isinstance(req,dict) or set(req)!={'consent','chain','id','prompt'}:raise ValueError
-                req['op']='submit'
-                return self.ledger(req)
-            except (ValueError,TypeError,RecursionError):return self.reply(400,{})
+                if not 0<size<=16384 or self.headers.get_content_type()!='application/json':
+                    raise ValueError
+                body=json.loads(self.rfile.read(size))
+            except (ValueError,TypeError,RecursionError):
+                return self.reply(400,{})
+            return self.reply(*sealed_chat.handle(self.path,body,self.server.model,SLOTS,self.private_answer))
         if self.path!='/chat': return self.reply(404,{})
         try:
             size=int(self.headers.get('Content-Length','0'))
@@ -172,4 +188,8 @@ def main(model,proxy):
         finally:
             if proc.poll() is None:proc.terminate()
 
-if __name__=='__main__':main(*sys.argv[1:])
+if __name__=='__main__':
+    # Python -I omits the root-owned installation directory.
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import sealed_chat
+    main(*sys.argv[1:])
