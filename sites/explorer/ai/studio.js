@@ -12,7 +12,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function endpoint(url){return fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error();return r.json()})}
 function route(){
   if(/^#ai\/?$/.test(location.hash)){
-    location.replace('https://gpt2.arq.fyi/');
+    location.replace('#ai/runs');
     return;
   }
   const match=/^#ai\/runs(?:\/(\d{1,14}))?\/?$/.exec(location.hash);
