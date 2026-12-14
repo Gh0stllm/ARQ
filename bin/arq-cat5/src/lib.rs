@@ -279,7 +279,22 @@ fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Res
 
     // ── ML-DSA-87 ────────────────────────────────────────────────────────
     ensure!(vote.starts_with(&msg), "vote statement mismatch");
-    let vote = &vote[msg.len()..];
+    verify_pair(key, &msg, ctx, &vote[msg.len()..])
+}
+
+/// Additional signatures on the joint roster handoff. Never signs or accepts
+/// a block vote under this context.
+pub fn verify_handoff_pair(key: &[u8], message: &[u8], signature: &[u8]) -> Result<()> {
+    const DOMAIN: &[u8] = b"ARQ_ROSTER_HANDOFF_V1";
+    ensure!(message.starts_with(DOMAIN), "incorrect handoff context");
+    verify_pair(key, message, DOMAIN, signature)
+}
+
+fn verify_pair(key: &[u8], msg: &[u8], ctx: &[u8], vote: &[u8]) -> Result<()> {
+    ensure!(
+        key.len() == SEAT_PK_LEN && vote.len() == VOTE_SIG_SIZE,
+        "incorrect signature or public key size"
+    );
     let ml_pk_bytes: &[u8; ML_DSA_87_PK_LEN] = key[..ML_DSA_87_PK_LEN]
         .try_into()
         .map_err(|_| anyhow!("ml_dsa_87 pk slice conversion failed"))?;
@@ -290,7 +305,7 @@ fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Res
         .map_err(|_| anyhow!("ml_dsa_87 sig slice conversion failed"))?;
 
     ensure!(
-        ml_pk.verify(&msg, ml_sig_bytes, ctx),
+        ml_pk.verify(msg, ml_sig_bytes, ctx),
         "ML-DSA-87 signature verification failed"
     );
 
@@ -306,7 +321,7 @@ fn verify_inner(statement: &Statement, seat: u8, key: &[u8], vote: &[u8]) -> Res
         .map_err(|_| anyhow!("slh_dsa sig slice conversion failed"))?;
 
     ensure!(
-        slh_pk.verify(&msg, slh_sig_bytes, ctx),
+        slh_pk.verify(msg, slh_sig_bytes, ctx),
         "SLH-DSA-SHAKE-256s signature verification failed"
     );
 

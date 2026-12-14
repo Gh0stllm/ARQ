@@ -479,6 +479,18 @@ fn run(root: &Path, me: usize, bus: &Path, recovering: bool) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [cmd, db, bundle] = args.as_slice()
+        && cmd == "verify-handoff"
+    {
+        // Read an atomically published checkpoint. Never acquire a signer or writer.
+        let state = Store::read_snapshot(Path::new(db))?;
+        arq_local_validator::handoff::verify_file(
+            Path::new(bundle), state.chain(), state.height(), state.root(),
+        )?;
+        println!("endorsements=verified checkpoint={} root={} first={} activated=false",
+            state.height(), hex::encode(state.root()), state.height()+1);
+        return Ok(());
+    }
     #[cfg(feature = "ai-trial")]
     if let [cmd, db] = args.as_slice() && cmd == "ai-view" {
         let state = Store::read_snapshot(Path::new(db))?;

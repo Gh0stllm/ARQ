@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import { ml_dsa65 as a, ml_dsa87 as b } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_shake_256s as c } from '@noble/post-quantum/slh-dsa.js'
@@ -20,6 +21,13 @@ test('role and checkpoint specific joint endorsement using disposable keys',()=>
   const rel=[0,1,2].map(i=>sign(0,i)),acc=[0,1,2,3,8,9,10,11].map(i=>sign(1,i))
   const verify=(p=pin,r=rel,s=acc)=>verifyEndorsements(p,prev,next,r,s)
   verify()
+  // Optional interop vector. Only public keys and signatures leave this process.
+  if(process.env.ARQ_HANDOFF_VECTOR){
+    const encode=list=>Buffer.concat(list.map(x=>Buffer.concat([Buffer.of(x.seat),x.signature])))
+    writeFileSync(process.env.ARQ_HANDOFF_VECTOR,Buffer.concat([
+      next.legacy,next.category,encode(rel),encode(acc)
+    ]),{flag:'wx',mode:0o600})
+  }
   assert.throws(()=>verify(pin,rel.slice(1)))
   assert.throws(()=>verify(pin,rel,acc.slice(1)))
   assert.throws(()=>verify(pin,rel,[acc[1],...acc.slice(1)]))

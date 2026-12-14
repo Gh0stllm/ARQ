@@ -184,3 +184,23 @@ The staging run exercised 18 fresh transfers and three burns in 21 blocks. With 
 The trial uses a separate chain, preloaded accounts, known heights and a test escrow. Its binary must never be used as a production validator. Production needs an authenticated migration from the last four-seat block and a replay with every currently supported transaction type, including AI and EVM. Each signer must retain its last signed height across restarts. Restoring signing keys alone cannot safely restore a validator. Fence the old instance and reconcile its signing history first.
 
 Keep existing burns and advances on the original escrow. Do not redirect them to the new balance. Before relaying live withdrawals, verify the one-time guardian binding, escrow generation and quorum on the target chain. Both routes must share a single serialized payer queue. A signed transaction that has expired or reverted requires reconciliation before replacement. The EVM trusts eight ECDSA approvals. Category 5 verification occurs on ARQ.
+
+### Read-only joint handoff checks
+
+The validator command `verify-handoff DB_DIRECTORY BUNDLE` reads a finalized snapshot and checks a proposed change for exactly the next height. Supply a previously verified local checkpoint. No live keys, signer journals, network services or state writes are needed. Success only verifies endorsements. It cannot activate the next committee.
+
+The binary bundle contains all twelve legacy public policies in seat order (1,953 bytes each), twelve Category 5 key pairs (2,656 bytes each), two single-byte counts for release and acceptance, then the release records followed by the acceptance records. Each 37,729-byte record has a one-byte seat, a 3,309-byte ML-DSA-65 signature, a 4,627-byte ML-DSA-87 signature and a 29,792-byte SLH-DSA-SHAKE-256s signature. Duplicate seats within a role are invalid. The previous four seats must appear first. Both roster digests and both committee digests are pinned. The verifier requires three old releases and eight acceptances. Keys retained across epochs sign separate messages for each role. The message also commits to the chain, first height, parent root, both committees, both rosters, seat counts, thresholds and seat number.
+
+Run from the repository root with the EVM dependencies installed. Set ARQ_STANDBY_DIR to the directory containing public-1.bin and public-2.bin and ARQ_CHECKPOINT_DB to a copied, verified mainnet database directory. The interop vector contains disposable public keys and signatures. Its test harness uses fixed counts of three and eight, omitting the two count bytes in the command bundle.
+
+```sh
+scratch=$(mktemp -d)
+export ARQ_HANDOFF_VECTOR="$scratch/interop.bin"
+node --test evm/epoch-handoff.test.mjs evm/epoch-certificate.test.mjs
+cargo test --locked --release -p arq-cat5 -p arq-local-validator --lib
+cargo test --locked --release -p arq-local-validator --lib -- --ignored
+cargo build --locked --release -p arq-local-validator --features qwen-execution-v2
+python3 -B ops/failover/test_handoff_cli.py target/release/arq-local-validator "$ARQ_CHECKPOINT_DB" "$ARQ_STANDBY_DIR"
+```
+
+The 14 December check verified the same disposable signatures in JavaScript and Rust. Rust rejected the test keys under production pins. Both implementations matched the standby key digests. At the historical snapshot at height 74,060, the command rejected six malformed or unsigned bundles and preserved the snapshot digest. The first real committee change still needs signed endorsements, a production transport, replay through the switch and continuity for the funded bridge.

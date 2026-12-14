@@ -5,6 +5,10 @@ import { slh_dsa_shake_256s } from '@noble/post-quantum/slh-dsa.js'
 import { concatBytes,hexToBytes,utf8ToBytes } from '@noble/hashes/utils.js'
 import { chain,original,keyDigests,verifyEpochBlock } from './epoch-certificate.mjs'
 
+const successor=Object.freeze({
+  committee:'ce120466255faff8830f3c03f1552696af1ebe42fce8b3016d89e60eb2a09101',
+  roster:'8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'
+})
 const domain=utf8ToBytes('ARQ_ROSTER_HANDOFF_V1')
 function check(ok,msg){if(!ok)throw Error(msg)}
 function word(x){
@@ -64,6 +68,7 @@ export function verifyEndorsements(pin,oldKeys,newKeys,release,accept){
 // path and cannot enroll keys, direct a signer or replace validator replay.
 export function verifyBoundary({pin,tip,oldKeys,newKeys,release,accept,lastBlock,firstBlock}){
   check(pin.beforeCommittee===original.committee&&pin.beforeRoster===original.roster,'wrong initial epoch')
+  check(pin.committee===successor.committee&&pin.roster===successor.roster,'wrong successor')
   check(tip.chain===chain&&tip.height===pin.first-1&&tip.root===pin.parent,'stale boundary')
   const last=verifyEpochBlock(lastBlock,tip.height,oldKeys)
   check(last.root===pin.parent,'parent not certified')
