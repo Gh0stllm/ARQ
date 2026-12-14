@@ -172,9 +172,9 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
   <h3>Which model answers in a Distill chat?</h3>
   <p>Qwen runs on the ARQ execution layer. Community developers trained these smaller models on example answers. Your messages go to the ARQ model server. The original model providers do not receive them. The three chats use Regular mode and publish separate prompt and reply receipts.</p>
   <table><caption>Qwen distillations</caption><thead><tr><th>Chat</th><th>Execution model</th><th>Weight file</th></tr></thead><tbody>
-   <tr><td><a href="https://gemma.arq.fyi/opus-distill/">Opus 4.6 Distill</a></td><td>Qwen3.5 4B Heretic v2</td><td>3.07 GB · Q5_K_M</td></tr>
-   <tr><td><a href="https://phi.arq.fyi/gpt-distill/">GPT-5.2 High Distill</a></td><td>Qwen3 4B Thinking</td><td>2.50 GB · Q4_K_M</td></tr>
-   <tr><td><a href="https://gemma.arq.fyi/kimi-distill/">Kimi 2.5 Distill</a></td><td>Qwen3 4B Thinking</td><td>3.31 GB · Q6_K</td></tr>
+   <tr><td><a href="https://opus.arq.fyi/">Opus 4.6 Distill</a></td><td>Qwen3.5 4B Heretic v2</td><td>3.07 GB · Q5_K_M</td></tr>
+   <tr><td><a href="https://gpt.arq.fyi/">GPT-5.2 High Distill</a></td><td>Qwen3 4B Thinking</td><td>2.50 GB · Q4_K_M</td></tr>
+   <tr><td><a href="https://kimi.arq.fyi/">Kimi 2.5 Distill</a></td><td>Qwen3 4B Thinking</td><td>3.31 GB · Q6_K</td></tr>
   </tbody></table>
   <p>All three files stay on the execution servers. The <a href="https://github.com/Gh0stllm/ARQ/blob/mainnet/participation-private-chat/ops/models/execution-images.json">file manifest</a> lists their revisions and SHA-256 hashes. The community Heretic version changes refusal behavior. Check answers independently.</p>
   <h3>Two versions of GLM</h3>

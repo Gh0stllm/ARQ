@@ -2,9 +2,9 @@ import {badge,drawMark} from './signatures.js'
 import {roster} from '../network/roster.mjs'
 import {verify} from './verify.mjs'
 const models={
- 'opus-distill':['Opus 4.6 Distill','#ffa386','gemma.arq.fyi/opus-distill/'],
- 'gpt-distill':['GPT-5.2 Distill','#7de6bd','phi.arq.fyi/gpt-distill/'],
- 'kimi-distill':['Kimi 2.5 Distill','#b8adff','gemma.arq.fyi/kimi-distill/'],
+ 'opus-distill':['Opus 4.6 Distill','#ffa386','opus.arq.fyi/'],
+ 'gpt-distill':['GPT-5.2 Distill','#7de6bd','gpt.arq.fyi/'],
+ 'kimi-distill':['Kimi 2.5 Distill','#b8adff','kimi.arq.fyi/'],
  glm:['GLM-4.7 Flash','#a6d3ff','gemma.arq.fyi/glm/'],
  'glm-open':['Huihui GLM-4.7','#ff95b8','phi.arq.fyi/glm-open/'],
  gemma:['Gemma 3 4B','#c4adff','gemma.arq.fyi/',2375,'04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19'],

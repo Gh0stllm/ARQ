@@ -8,9 +8,9 @@
 | [Huihui GLM-4.7 Flash](https://phi.arq.fyi/glm-open/) | [Huihui community variant](https://huggingface.co/mradermacher/Huihui-GLM-4.7-Flash-abliterated-GGUF) | 1 |
 | [Huihui Qwen3 4B](https://gemma.arq.fyi/huihui/) | [Huihui GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF) | 1 |
 | [Dolphin Mistral 7B](https://phi.arq.fyi/dolphin/) | [Dolphin GGUF](https://huggingface.co/bartowski/dolphin-2.9.3-mistral-7B-32k-GGUF) | 1 |
-| [Opus 4.6 Distill](https://gemma.arq.fyi/opus-distill/) | [Qwen3.5 4B Heretic v2](https://huggingface.co/mradermacher/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-heretic-GGUF) | 1 |
-| [GPT-5.2 High Distill](https://phi.arq.fyi/gpt-distill/) | [Qwen3 4B Thinking](https://huggingface.co/TeichAI/Qwen3-4B-Thinking-2507-GPT-5.2-High-Reasoning-Distill-GGUF) | 1 |
-| [Kimi 2.5 Distill](https://gemma.arq.fyi/kimi-distill/) | [Qwen3 4B Thinking](https://huggingface.co/khazarai/Qwen3-4B-Kimi2.5-Reasoning-Distilled-GGUF) | 1 |
+| [Opus 4.6 Distill](https://opus.arq.fyi/) | [Qwen3.5 4B Heretic v2](https://huggingface.co/mradermacher/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-heretic-GGUF) | 1 |
+| [GPT-5.2 High Distill](https://gpt.arq.fyi/) | [Qwen3 4B Thinking](https://huggingface.co/TeichAI/Qwen3-4B-Thinking-2507-GPT-5.2-High-Reasoning-Distill-GGUF) | 1 |
+| [Kimi 2.5 Distill](https://kimi.arq.fyi/) | [Qwen3 4B Thinking](https://huggingface.co/khazarai/Qwen3-4B-Kimi2.5-Reasoning-Distilled-GGUF) | 1 |
 
 Gemma and Phi have mainnet archive jobs. The other seven images live on
 the execution servers. [Revision, byte length and SHA-256 pins](../../models/execution-images.json)
@@ -113,3 +113,23 @@ On 14 December 2026 both ledgers advanced from 144 to 156. The second question o
 - `stage.sh` continues an existing staging ledger with the [priority test](../dual/) modules already installed. It requires private network isolation and a dedicated local Unix socket. Check the ledger and the proxy before enabling automatic startup with `enable.sh`.
 - `build.py OUTPUT_DIR GEMMA_IP PHI_IP` generates both sites and an nginx configuration. `publish.sh` expects a provisioned web proxy with the matching DNS names, HTTPS certificate and pinned upstream public certificates. Keep generated server configuration and private material out of the release.
 - `ledger.py` manages the staging writer. `chat.py` forwards only the fixed staging operations while keeping general inference separate. Neither API exposes arbitrary wallet, signer or file operations.
+
+### Direct domains
+
+The Distill pages also remain available inside the original Gemma and Phi sites.
+Tab history is scoped to the origin. Existing conversations stay on the
+original site. Opening the dedicated domain starts a separate history.
+
+The build generates a second nginx file, `arq-distills`, for the three
+direct domains. It uses the primary Studio rate-limit zones. Provision
+`domains-http.conf` for webroot validation and the separate `arq-distills`
+certificate before enabling the HTTPS sites. The generated configuration
+uses the same pinned upstream certificates, model-specific paths and receipt
+lookup as the original addresses. Never publish generated host configuration.
+
+All three public sites answered “seven” when asked which number comes
+after six. The three prompt receipts are in
+[81,552](https://explorer.arq.fyi/#block/81552). The Kimi and GPT variants
+have replies in [81,554](https://explorer.arq.fyi/#block/81554) and the Opus
+variant in [81,555](https://explorer.arq.fyi/#block/81555). A browser refresh
+restored both receipts for each chat.
