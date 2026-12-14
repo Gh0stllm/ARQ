@@ -62,7 +62,7 @@ fn main() -> Result<()> {
         }
         ["wrapped-balance",dir,address] => {
             let ledger = Store::read_snapshot(Path::new(dir))?;
-            println!("wrapped_balance={} wrapped_escrow={}",ledger.wrapped_balance(&id(address)?),ledger.wrapped_escrow().map(hex::encode).unwrap_or_default());
+            println!("instant_balance={} instant_escrow={} wrapped_balance={} wrapped_escrow={}",ledger.instant_balance(&id(address)?),ledger.instant_escrow().map(hex::encode).unwrap_or_default(),ledger.wrapped_balance(&id(address)?),ledger.wrapped_escrow().map(hex::encode).unwrap_or_default());
         }
         ["slot", dir, address, key] => {
             let l = Store::read_snapshot(Path::new(dir))?;
