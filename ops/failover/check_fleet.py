@@ -1,5 +1,7 @@
 """Check every host log from a 4+4+4 staging rehearsal. No keys or network."""
 import json
+import math
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -18,20 +20,29 @@ def check(paths, threshold=9):
     outages={}
     minority=[]
     sizes=[]
+    epochs=set()
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
-        assert f'PASS {k}' in lines
+        assert [s for s in lines if s.startswith('PASS ')]==[f'PASS {k}']
+        for prefix,count in [('seat=',4),('compression ',1),('host gap ',1),
+                             ('minority gap ',int(threshold==8)),('events ',4)]:
+            assert sum(s.startswith(prefix) for s in lines)==count
         announced=[line for line in lines if line.startswith('ready ')]
         assert len(announced)==1
+        ready=announced[0].split()
+        assert int(ready[1])==k and float(ready[2])<int(ready[3])
+        epochs.add(int(ready[3]))
         assert (int(announced[0].split()[-1]) if 'quorum' in announced[0] else 9)==threshold
         audited=set()
         for line in lines:
             if line.startswith('seat='):
                 fields=dict(item.split('=',1) for item in line.split())
                 assert fields['certified_height']=='24'
+                assert re.fullmatch('[0-9a-f]{64}',fields['root'])
                 roots.add(fields['root'])
                 audited.add(int(fields['seat']))
             if line.startswith('history '):
+                assert re.fullmatch('[0-9a-f]{128}',line.split()[1])
                 histories.add(line.split()[1])
             if line.startswith('host gap '):
                 h,t,u=line.split()[2:]
@@ -42,15 +53,18 @@ def check(paths, threshold=9):
             if line.startswith('compression '):
                 assert line.endswith('six pairs ok')
                 sizes.append(tuple(map(int,line.split()[1:3])))
+                assert 0<sizes[-1][1]<sizes[-1][0]
             if line.startswith('events '):
                 for i,h,wall,mode,pre,cat,work in json.loads(line[7:]):
                     assert i//4==k and (i,h) not in rows and 4<=h<=24
                     assert mode in ('vote','replay')
+                    assert math.isfinite(wall) and wall>=int(ready[3])
+                    assert math.isfinite(work) and work>=0
                     assert threshold<=pre<=12 and threshold<=cat<=12
                     rows[i,h]=(wall,mode,work,pre,cat)
         assert audited==set(range(k*4,k*4+4))
         assert sum(s.startswith('history ') for s in lines)==1
-    assert len(roots)==len(histories)==1 and len(rows)==12*21
+    assert len(epochs)==len(roots)==len(histories)==1 and len(rows)==12*21
     assert len(outages)==len(sizes)==3
     times={}
     for h in range(4,25):
