@@ -68,3 +68,34 @@ python3 -B cold.py restore "$trusted_digest" sample restored
 ```
 
 For a real deployment the recent recovery window should stay local in full. Use one verified canonical certificate stream for all four pieces. Different valid quorum subsets may have different bytes. Mixing separately packed histories will fail validation. The manifest digest needs independent authentication and the recovered blocks still require the usual consensus checks. Distribution, catalog replication, read routing, repair and pruning are outside this experiment. Never delete a source archive on the strength of this output alone. The tool has no deletion or production write path.
+
+## Twelve validators on three hosts
+
+This is a separate staging experiment. It uses three groups of four equal votes. A strict supermajority of 12 requires 9 signatures in each voting system. Removing one group leaves 8, so losing a host must stop finalization. Losing one validator from each host leaves 9 and permits progress. MAC addresses, IPs and seat count do not establish independent operators.
+
+Run from this directory using a private location outside the repository. The file hosts.json must be a JSON list of the three assigned IPv4 addresses in host order. Use an authenticated encrypted transport for all bundles and destroy them after the experiment. No outside machine relays peer traffic or votes.
+
+```sh
+umask 077
+base=$(mktemp -d)
+python3 -B build_fleet.py "$base/trial" 12
+python3 -B fleet_pack.py "$base/trial/ledger" /private/location/hosts.json "$base/out"
+```
+
+Verify the generated bundle hashes. Transfer only host0.tgz to the first host, host1.tgz to the second and host2.tgz to the third. Each staging machine needs the launcher, Linux x86-64, Python 3.10 or later, systemd with cgroup BPF IP filtering, tar, zstd, a synchronized clock and connectivity between the assigned addresses. Workers bind only to the assigned server address on TCP 39120–39131, four consecutive ports per machine. Allow traffic solely among the three hosts. The separate TLS certificates last one day.
+
+Choose one shared UTC epoch in seconds far enough ahead to start all three launchers. Set the variables to the corresponding local index, archive and its expected SHA-256, followed by the same three addresses on each host. Run the following with administrator privileges for the transient unit.
+
+```sh
+bash run_fleet.sh "$index" "$start" "$archive" "$sha256" "$ip0" "$ip1" "$ip2" > run.log 2>&1
+```
+
+Return the three logs privately to the build machine and run the check in host order.
+
+```sh
+python3 -B check_fleet.py run0.log run1.log run2.log
+```
+
+No boot unit is installed. Each worker stops its own staging group for ten seconds following height 6, 10 or 14. After height 18, all hosts stop one seat through height 20. Receipts include the wall time of each observed local commit. The checker uses the ninth observed commit and reports the ordinary intervals separately from the outage and first recovery interval. Clocks are NTP-synchronized. This is a process failure rehearsal with live network links. It does not power off a VPS, interrupt the production network or demonstrate resilience to a region outage.
+
+The compression test on each host encodes one audited certificate stream from that host and restores all six pairs locally. These are separate experiments. Do not combine shards from different streams. The packer currently uses one offline provisioning machine for disposable keys. Production would require independent custody and approved migration.
