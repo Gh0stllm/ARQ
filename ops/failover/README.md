@@ -142,3 +142,25 @@ node --test evm/epoch-certificate.test.mjs
 node bridge/robinhood/evm/epoch/test.mjs
 (cd ops/public && PYTHONPATH=../contabo python3 -B -m unittest discover)
 ```
+
+### Fresh payment and proposer failover
+
+Use a new private builder directory for every run, including a retry. The `--fresh` option registers three independent test accounts at genesis bootstrap. Each host receives one disposable client and four independent validator signing directories. The bundle contains no list of future payments or payment hashes. The controlled client signs one transfer with a fresh amount and the current account nonce after the proposer obtains promises. Only a transaction that executes successfully against a local snapshot may be accepted.
+
+```sh
+umask 077
+base=$(mktemp -d)
+python3 -B build_fleet.py "$base/fresh" 12 --threshold 8 --fresh
+python3 -B fleet_pack.py "$base/fresh/ledger" /private/location/hosts.json "$base/out"
+python3 -B -m unittest test_proposals test_check_fleet test_peer test_cold test_quorum_model
+```
+
+Run each bundle on its assigned host as above. Use the eight-vote checker. Review both the timing gate and the transfer and change-of-proposer counts. The local test controller deliberately suppresses the first offer at two heights, limits another two offers to four seats, stops an entire host group three times and finally leaves seven seats online. All three clients must contribute. The host restarts use a common recovery time after the minority checks finish.
+
+The ordering protocol uses an authenticated crash-fault model. Each acceptor persists its promise and last accepted value using atomic rename and directory sync. A replacement proposer must reuse the highest accepted value from eight promises. The ordering stage cannot finalize. The Rust validator independently executes the transaction and verifies both finality quorums. Only after verification does the pacing guard wait for the common publication phase four seconds into a five-second slot. Replay still validates already committed certificates.
+
+This harness is deliberately restricted to disposable chains and a bounded transfer workload. It has no public mempool, production bridge proof distribution, independent operator key recovery or general-purpose Byzantine view-change proof. It is not a production validator installer.
+
+### Inactive validator preparation
+
+The standby provisioning script creates four host-local key sets and returns public bytes only. It never enrolls a validator, starts a service, changes an active key or signs a transaction. Repeated use on an existing installation checks its start index and permissions. A separate public roster checker combines both public exports with the four original policies. The [roster digest](standby-roster.json) deliberately carries a null activation height. A public digest cannot restore a lost signer. Key recovery and a non-equivocating handover still require verification before activation.
