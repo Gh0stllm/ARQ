@@ -293,6 +293,14 @@ def run(pool):
             raise RuntimeError('missing quorum')
         entry = dict(h=h,seat=me,mode=mode,begin=begin,end=end,wall=time.time(),
                      root=state['root'],pre=pre,cat=cat,bytes=len(archive),work=end-begin)
+        if config.get('joint'):
+            local = (home/'receipts'/str(h)).read_bytes()
+            receipt = dict(field.split('=',1) for field in local.decode('ascii').split())
+            if (receipt['chain'] != state['chain'] or receipt['root'] != state['root']
+                    or receipt['height'] != str(h) or receipt['success'] != 'true'
+                    or receipt['tx'] != hashlib.sha3_256(archive[39:n]).hexdigest()):
+                raise RuntimeError('wrong local certified receipt')
+            entry['receiptHash'] = hashlib.sha256(local).hexdigest()
         if config.get('fresh'):
             raw=archive[39:n]
             burn=config.get('instant') and h in proposals.BURNS

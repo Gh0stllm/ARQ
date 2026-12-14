@@ -1,0 +1,12 @@
+{
+  "first": 78547,
+  "last": 78595,
+  "root": "186f3ce24d6aa26f33905776439b4b4a70dd2ef1197501b553db878ba0555942",
+  "voting": 4,
+  "nonVoting": 8,
+  "matched": 49,
+  "comparisons": 392,
+  "maxReplayMs": 133,
+  "meanSeconds": 5.0013,
+  "maxSeconds": 5.005
+}

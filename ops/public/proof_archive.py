@@ -103,3 +103,40 @@ def proof_part(view, info, name):
     if seat not in votes:
         raise FileNotFoundError("Seat did not sign")
     return votes[seat]
+
+
+def successor_record(state, height, chain):
+    """Read the local Rust worker's post-commit files, including catch-up heights.
+
+    Only for the protected local state directory after an authenticated transition.
+    The worker verifies signatures. This reader checks framing and cross-file agreement.
+    """
+    if profile(height)[:2] != (12, 8):
+        raise ValueError("No successor epoch at this height")
+    local = Path(state)/"val-0"
+    path = local/"receipts"/str(height)
+    with path.open("rb") as f:
+        raw = f.read(2*MAX_BODY+2049)
+    if len(raw) > 2*MAX_BODY+2048 or not raw.endswith(b"\n"):
+        raise ValueError("Invalid committed receipt size")
+    fields = [part.split("=",1) for part in raw.decode("ascii").split()]
+    expected = ["chain","height","tx","root","gas","success","output","events","deployed"]
+    if [f[0] for f in fields] != expected:
+        raise ValueError("Invalid committed receipt layout")
+    receipt = dict(fields)
+    cert = read_cert(local/"blocks"/str(height))
+    body,votes = unpack(cert,height)
+    import hashlib
+    tx = hashlib.sha3_256(body).hexdigest()
+    if (receipt["chain"] != chain or receipt["height"] != str(height)
+            or receipt["tx"] != tx or receipt["success"] != "true"
+            or not re.fullmatch("[0-9a-f]{64}",receipt["root"])
+            or not re.fullmatch("(?:[0-9a-f]{64})?",receipt["deployed"])
+            or not re.fullmatch("[0-9a-f]*",receipt["output"]) or len(receipt["output"])%2
+            or not receipt["events"].isdigit() or not receipt["gas"].isdigit()
+            or not 0 <= int(receipt["gas"]) < 2**64):
+        raise ValueError("Invalid committed receipt")
+    suffix = bytes.fromhex(tx + receipt["root"]) + struct.pack("<QB",int(receipt["gas"]),1)
+    if any(v[17:49].hex()!=chain or v[129:202]!=suffix for v in votes.values()):
+        raise ValueError("Receipt and local certificate disagree")
+    return body,receipt,cert,path

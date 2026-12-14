@@ -64,6 +64,14 @@ def handle(conn):
 
 
 if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==['--successor']:
+        from successor_admission import submit
+        from proof_archive import ACTIVATION
+        if ACTIVATION is None:
+            raise SystemExit('Missing pinned successor release')
+    elif sys.argv[1:]:
+        raise SystemExit('Unexpected admission arguments')
     SOCK.unlink(missing_ok=True)
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as server:
         server.bind(str(SOCK))

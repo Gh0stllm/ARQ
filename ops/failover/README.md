@@ -341,3 +341,11 @@ python3 -B ops/failover/compare_live.py blocks.json first.log second.log
 The checker rejects gaps, stale workers relative to the sample, conflicting roots and claims that shadow processes are voting. It compares evidence from the captured interval. Independently verify a signed snapshot with anchor.mjs to check the current committee.
 
 The payment dispatch exercise stages each transaction only at the four admission peers. Other proposers fetch it over authenticated transport. Each seat executes the selected transaction, verifies the archived certificate and writes a local receipt only after checking the committed state. The immutable receipt writer requires a locally verified archive and a local execution result. It does not authenticate arbitrary input. This exercise uses archived payments and deliberately excludes wallet keys and live submission.
+
+### Successor receipts and RPC staging
+
+Each resident successor worker stores a receipt under its own val-N/receipts/HEIGHT after verifying the certificate and committing the corresponding database state. Startup replay must reproduce existing receipts byte-for-byte. A conflicting receipt stops the worker. A missing receipt can be reconstructed from authenticated replay. The publisher can recover the envelope and local execution output without relying on the original proposal directory.
+
+For isolated successor tests the admission service accepts an explicit `--successor` option. It requires a pinned epoch in proof_archive and access to the dispatch, coordination and fleet modules. The default service invocation remains unchanged. The bodies, pending and receipts directories belong to the admission account. The four ingress peers read the same bodies directory. The admission process reads the committed files of its local verifier. It must never consume remote receipts. The receipt reader checks the signed fields and relies on Rust for signature verification and VM execution.
+
+A production handover still needs the continuously running consensus scheduler with authenticated dispatch, live slot pacing and catch-up. Test the packaged system with ordinary wallet requests, EVM submissions, model workloads, bridge maintenance, recovery and proof publication before sealing any current mainnet journal. Synthetic receipt tests only exercise parsing and routing.

@@ -24,6 +24,50 @@ fn receipt(root: &Path, state: &mut Ledger, body: &[u8]) -> Result<arq_state::Re
     apply_body(state, body, witness.as_ref())
 }
 
+// A peer never supplies these fields. Publish only after local persistence or
+// authenticated replay. If the process dies after writing the snapshot the
+// next startup reconstructs the exact receipt, including VM output.
+fn publish_receipt(dir: &Path, chain: Id, r: &arq_state::Receipt) -> Result<()> {
+    let folder = dir.join("receipts");
+    if !folder.try_exists()? {
+        fs::create_dir(&folder)?;
+        File::open(dir)?.sync_all()?;
+    }
+    let data = format!(
+        "chain={} height={} tx={} root={} gas={} success={} output={} events={} deployed={}\n",
+        hex::encode(chain),
+        r.height,
+        hex::encode(r.tx_id),
+        hex::encode(r.root),
+        r.gas,
+        r.success,
+        hex::encode(&r.output),
+        r.events.len(),
+        r.deployed.map(hex::encode).unwrap_or_default()
+    );
+    let path = folder.join(r.height.to_string());
+    if path.try_exists()? {
+        ensure!(
+            fs::symlink_metadata(&path)?.is_file()
+                && fs::metadata(&path)?.len() == data.len() as u64
+                && fs::read(&path)? == data.as_bytes(),
+            "conflicting local receipt"
+        );
+        return Ok(());
+    }
+    let tmp = folder.join("receipt.next");
+    if tmp.try_exists()? {
+        fs::remove_file(&tmp)?;
+    }
+    let mut f = File::create_new(&tmp)?;
+    f.write_all(data.as_bytes())?;
+    f.sync_all()?;
+    fs::hard_link(&tmp, &path)?;
+    fs::remove_file(tmp)?;
+    File::open(folder)?.sync_all()?;
+    Ok(())
+}
+
 struct Worker<'a> {
     root: &'a Path,
     dir: std::path::PathBuf,
@@ -68,9 +112,10 @@ impl Worker<'_> {
         let witness = check_deposit(self.root, &body)?;
         let r = commit_body(store, &body, witness.as_ref())?;
         ensure!(
-            r.height == h && r.root == self.state.root(),
+            r.height == h && r.root == self.state.root() && r.tx_id == hash(&[&body]) && r.success,
             "ledger diverged"
         );
+        publish_receipt(&self.dir, self.state.chain(), &r)?;
         Ok(true)
     }
 
@@ -243,7 +288,17 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
     let local = Store::read_snapshot(&dir.join("db"))?;
     for h in state.height() + 1..=local.height() {
         let raw = read_cert(&dir.join("blocks").join(h.to_string()))?;
-        epoch.replay(&mut state, &raw, |s, body| receipt(root, s, body))?;
+        let mut result = None;
+        epoch.replay(&mut state, &raw, |s, body| {
+            let executed = receipt(root, s, body)?;
+            result = Some(executed.clone());
+            Ok(executed)
+        })?;
+        publish_receipt(
+            &dir,
+            state.chain(),
+            &result.context("missing authenticated receipt")?,
+        )?;
     }
     ensure!(
         state.height() == local.height()

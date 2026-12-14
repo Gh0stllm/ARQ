@@ -46,19 +46,28 @@ def put_archive(path, cert):
 
 def record(h):
     rd = STATE / "rounds" / str(h)
-    data = (rd/"candidate.tx").read_bytes()
+    # A recovering validator may only have the certificate and reconstructed receipt.
+    successor = profile(h)[0] == 12
+    if successor:
+        from proof_archive import successor_record
+        data,receipt,cert,stamp = successor_record(STATE,h,CHAIN)
+    else:
+        data = (rd/"candidate.tx").read_bytes()
+        stamp = rd/"receipt.json"
     signed = data
     attachment = None
     if data.startswith(b"ARQ_QWEN_PAY_1"):
         import qwen_live
         data,attachment=qwen_live.unpack(signed,h)
     tid = hashlib.sha3_256(signed).hexdigest()
-    receipt = json.loads((STATE/"receipts"/tid).read_bytes())
+    if not successor:
+        receipt = json.loads((STATE/"receipts"/tid).read_bytes())
     execution = None
     if signed.startswith(b"ARQ_QWEN_STEP_2"):
         import qwen_execution
         data,execution=qwen_execution.split(signed,CHAIN,h,receipt)
-    cert = read_cert(STATE/"val-0/blocks"/str(h))
+    if not successor:
+        cert = read_cert(STATE/"val-0/blocks"/str(h))
     height, rnd, size = struct.unpack_from("<QQI", cert, len(MAGIC))
     start = len(MAGIC)+20
     empty = h >= 5 and data.startswith(b"ARQ_EMPTY_BLOCK_V1")
@@ -166,7 +175,7 @@ def record(h):
                 row.update(action="gpt2-archive", first_chunk=int.from_bytes(data[start_index:start_index+4],"little"))
             if large:
                 row["batch_version"] = 2
-        row["proposed_at_unix"] = (rd/"receipt.json").stat().st_mtime
+        row["proposed_at_unix"] = stamp.stat().st_mtime
         prefix = (domain + bytes.fromhex(CHAIN + roster) + struct.pack("<QQ", h, rnd)
                   + bytes.fromhex(previous["root"] + tid + row["root"])
                   + struct.pack("<QB", int(row["fee"]), row["success"]))
