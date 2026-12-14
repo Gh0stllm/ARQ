@@ -64,7 +64,8 @@ def batch_window(height,age,pending,observed):
 
 
 def schedule(height,age):
-    pending=Path('/var/lib/arq-qwen-sponsor/pending').is_file()
+    pending=(Path('/var/lib/arq-qwen-sponsor/pending').is_file()
+             or Path('/opt/arq-wa-80520/upload').is_file())
     observed=None
     if pending:
         try:

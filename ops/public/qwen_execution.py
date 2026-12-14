@@ -14,6 +14,11 @@ def split(raw,chain,h,receipt):
     info=dict(model=MODEL,parent=raw[55:87].hex())
     op=raw[87]
     pos=88
+    if op==6:
+        from model_archive import decode
+        if receipt.get('output',''):
+            raise ValueError('archive must have no output')
+        return decode(raw,h)
     if op==2:
         part=raw[pos]
         if part>=45:raise ValueError('bad model part')

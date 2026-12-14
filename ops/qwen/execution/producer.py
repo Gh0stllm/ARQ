@@ -65,6 +65,11 @@ def prepare(payments,tip):
             raise ValueError('wrong tuned chunk')
         return header+bytes([2,34+updated])+data+blob(payments),None
     if updated not in (0,11) or not (CONFIG/'execute').is_file():return None
+    if (updated==11 and state.get('active')=='false'
+        and not Path('/var/lib/arq-qwen-sponsor/pending').exists()
+        and Path('/opt/arq-wa-80520/upload').is_file()):
+        from weight_upload import attach
+        return attach(header,state,payments)
     return job(header,state,payments)
 
 def job(header,state,payments):

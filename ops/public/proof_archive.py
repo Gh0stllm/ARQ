@@ -46,7 +46,8 @@ def unpack(cert, expected_height):
         raise ValueError("Invalid block body")
     model = body_size <= 6_000_000 and cert.startswith(b'ARQ_GPT2_BATCH_V1',start)
     chunk = (body_size <= 36_000_000 and cert.startswith(b'ARQ_QWEN_STEP_2',start)
-             and cert[start+87:start+88]==b'\x02')
+             and (cert[start+87:start+88]==b'\x02' or
+                  (height>=80520 and body_size<=1_109_576 and cert[start+87:start+88]==b'\x06')))
     if body_size > 60000 and not model and not chunk and not cert.startswith(b'ARQ_TRANSFER_BATCH_V2',start):
         raise ValueError('Unexpected large record')
     seats, minimum, roster, parent = profile(height)

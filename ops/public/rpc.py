@@ -128,13 +128,20 @@ def application(environ, start_response):
         if path=="/evm/rpc" and method=="POST":
             import evm_rpc
             return _json(start_response,200,evm_rpc.respond(environ,VIEW,_submit_tx))
-        m=re.fullmatch(r"/v1/inference/(latest|(?:v2-)?part-[0-9]{1,2}|[0-9a-f]{64}-[0-9]{1,3})",path)
+        m=re.fullmatch(r"/v1/inference/(latest|(?:gemma|phi)-(?:latest|part-[0-9]{1,4})|(?:v2-)?part-[0-9]{1,2}|[0-9a-f]{64}-[0-9]{1,3})",path)
         if m and method=="GET":
             try:
                 step=_read_view("inference/"+m.group(1)+".json")
                 if step["height"]>_head()["height"]:raise FileNotFoundError
                 b=_read_view(f"blocks/{step['height']}.json")
-                if dict(b["qwen_execution"],height=b["height"],body_id=b["body_id"],root=b["root"])!=step:
+                key=m.group(1)
+                field="qwen_execution"
+                if key.startswith(("gemma-","phi-")):
+                    field="model_archive"
+                    name=step["name"]
+                    if key not in (name+"-latest",name+"-part-"+str(step["part"])):
+                        return _err(start_response,503,"Wrong weight index")
+                if dict(b[field],height=b["height"],body_id=b["body_id"],root=b["root"])!=step:
                     return _err(start_response,503,"Inconsistent inference index")
                 return _json(start_response,200,step)
             except FileNotFoundError:

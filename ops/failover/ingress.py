@@ -18,6 +18,13 @@ HEADER = struct.Struct('!BII')
 
 def send_payload(conn, kind, data):
     require(type(data) is bytes and len(data) <= BOUNDS[kind])
+    if len(data) >= 65536 and kind in ('body','offer','accepted','archive'):
+        from weight_codec import encode
+        wire = encode(kind, data)
+        if wire is not None:
+            conn.sendall(HEADER.pack(2, len(data), len(wire)))
+            conn.sendall(wire)
+            return
     encoded = zlib.compress(data, 1) if len(data) >= 65536 else data
     compressed = len(encoded) < len(data)
     if not compressed:
@@ -30,10 +37,15 @@ def send_payload(conn, kind, data):
 def receive_payload(conn, kind, read):
     flag, size, length = HEADER.unpack(read(conn, HEADER.size))
     require(size <= BOUNDS[kind] and ((flag == 0 and length == size) or
-            (flag == 1 and 0 < length < size)))
+            (flag == 1 and 0 < length < size) or
+            (flag == 2 and 0 < length < size and size-length <= 1048576
+             and kind in ('body','offer','accepted','archive'))))
     data = read(conn, length)
     require(len(data) == length)
-    if flag:
+    if flag == 2:
+        from weight_codec import expand
+        data = expand(kind, data, size)
+    elif flag:
         stream = zlib.decompressobj()
         try:
             data = stream.decompress(data, size + 1)

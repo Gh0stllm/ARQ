@@ -188,7 +188,7 @@ def record(h):
     if execution:
         if execution['parent']!=previous['root']:
             raise ValueError('Qwen parent mismatch')
-        row['qwen_execution']=execution
+        row['model_archive' if execution['kind']=='weights' else 'qwen_execution']=execution
     if attachment:
         import qwen_live
         row["qwen"]=attachment
@@ -238,6 +238,8 @@ def announce():
             data=f.read(200)
         kind=None
         if data.startswith((b"ARQ_QWEN_PAY_1ARQQ1",b"ARQ_QWEN_STEP_2")):
+            if data.startswith(b"ARQ_QWEN_STEP_2") and data[87:88]==bytes([6]):
+                return
             kind="qwen"
         elif (data[114:115]==b"\x03" and data[115:147].hex()=="1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35"
               and data[167:].startswith(b"ARQ_GPT2_RUN_V1")):
@@ -284,6 +286,15 @@ def refresh():
             else:
                 for entry in row.get("transactions", []):
                     put(VIEW/"tx"/(entry["tx"]+".json"), json.dumps(entry).encode())
+            if row.get("model_archive"):
+                weight=row["model_archive"]
+                out=VIEW/"inference"
+                out.mkdir(exist_ok=True)
+                part=dict(weight,height=height,body_id=row["body_id"],root=row["root"])
+                key=weight["name"]
+                encoded=json.dumps(part).encode()
+                put(out/f"{key}-part-{weight['part']}.json",encoded)
+                put(out/f"{key}-latest.json",encoded)
             if row.get("qwen_execution"):
                 info_q=row["qwen_execution"]
                 out=VIEW/"inference"

@@ -1,0 +1,7 @@
+Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
+Terms: https://gemma.ai/resources/terms/
+Prohibited use policy: https://ai.google.dev/gemma/prohibited_use_policy
+
+This archive carries Unsloth's Q4_K_M quantization of Google's Gemma 3 4B IT
+in GGUF format. The weights differ from Google's original precision.
+ARQ preserves the bytes of the identified quantization.
