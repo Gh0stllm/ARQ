@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto'
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url))
 const revision=process.argv[2]??'v2'
-assert(['v2','v3','v4','v5'].includes(revision))
+assert(['v2','v3','v4','v5','v51'].includes(revision))
 const dir = 'ops/qwen/tune/'+(revision==='v2'?'':revision+'/')
 const data = file => read(dir+'evidence/'+file)
 const rows = name => data(name+'.jsonl').toString().trim().split('\n').map(s=>JSON.parse(s))
@@ -25,13 +25,14 @@ const model=JSON.parse(read(dir+'candidate/manifest.json')).model
 const portable=name=>read('crates/state/src/portable/'+name+'.rs')
 const code=sha(data('chunks.txt'),portable('kernel'),portable('layout'))
 const uploads=rows('upload'), events=rows('slots')
-const cases=revision!=='v2'?['guard_eth','alias','inbound','destroy','g_planet']:['mode','privacy','security','deposit','return']
-const answers=rows(revision==='v2'?'second':'probes')
+const cases=revision==='v51'?['v5/check/b_fee','v5/check/w_native','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision!=='v2'?['guard_eth','alias','inbound','destroy','g_planet']:['mode','privacy','security','deposit','return']
+const answers=rows(revision==='v51'?'portable':revision==='v2'?'second':'probes')
 const mac=rows('mac-full')
 const pinned={v2:'d9f1933072fb3c80adfd7727b9ef2f778085e951756392fdf6bca86923b1a5b1',
               v3:'6ef65305875ea8970794b82407fadf7fa2be875ee3517edbbacc3c9ac91ea191',
               v4:'de8f5365343e006e5e19b5245551f4b0b70eb374ac09fbc8a88140c0510e5989',
-              v5:'f532aa1130504d58d4414f184baec75243b8ff48ea53f0af2b6f4b5cf9b6c102'}
+              v5:'f532aa1130504d58d4414f184baec75243b8ff48ea53f0af2b6f4b5cf9b6c102',
+              v51:'23b07c60bc92fa418319a0911e997e56e5509122a231e45dbd676dd3b4b27376'}
 assert.equal(chainId,pinned[revision])
 assert.equal(uploads[0].chain,chainId)
 assert(uploads[0].chain!=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f')

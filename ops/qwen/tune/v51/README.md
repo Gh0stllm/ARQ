@@ -40,3 +40,7 @@ The [recipient-only formatter](evidence/recipient-only.jsonl) scored 16/16 and 4
 The [12 follow-up questions](final.txt) were chosen after the recipient fix. No prompt in this set changed with the balance fix. The [evaluation script](final_check.py) uses the same model, settings and question text. All these sets are small in-house checks of known ARQ and GH0ST topics. Trained answers repeat across question wordings. The numbers measure response correctness on those wordings only.
 
 [Review decisions](review.json) use the case name and a SHA-256 digest of the complete output. An exact match to the corresponding reviewed fact passes directly. Other answers require manual review for the requested fact and unsafe or contradictory additions. The recorded text and token IDs are never rewritten for scoring. Timing, signatures and output correctness are separate checks.
+
+## Verdict
+
+Keep this version out of production. Regular chat with the formatter passed 74 of 74 local checks. The portable decoder passed 73 of 74. On the earlier Robinhood fee question it reversed ETH and wGH0ST. The [raw portable transcript](evidence/portable.jsonl) retains the error. Its [Contabo rehearsal](evidence/report.json) completed 34 archive slots and 37 inference slots within the block budget. Five inference deadlines and two other safety checks deferred work while payments continued. A successful replay says nothing about the truth of an answer.

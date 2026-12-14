@@ -18,12 +18,12 @@ def questions():
         yield 'final/'+key,q,topic
 
 
-def run(args):
+def run(args,folder=HERE,checks=questions):
     digest=sha(args.image)
-    if digest!=json.loads((HERE/'candidate/manifest.json').read_text())['model']:
+    if digest!=json.loads((folder/'candidate/manifest.json').read_text())['model']:
         raise ValueError('unexpected model')
     tok=tokenizer(args.tokenizer)
-    cases=list(questions())
+    cases=list(checks())
     def save(key,q,topic,text,**kw):
         print(json.dumps(dict(case=key,question=q,topic=topic,text=text,model=digest,mode=args.mode,**kw)),flush=True)
     if args.mode=='routed':

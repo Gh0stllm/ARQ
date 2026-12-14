@@ -48,10 +48,10 @@ def loss(model,h,positions,labels):
     return (ce*valid).sum()/valid.sum()
 
 
-def run(args):
+def run(args, *, source=None, digest=PARENT, examples=dataset, rate=RATE, epochs=3):
     started=time.monotonic()
-    parent=HERE.parent/'v5/candidate/arq-gh0st-v5.safetensors'
-    if sha(parent)!=PARENT:
+    parent=source or HERE.parent/'v5/candidate/arq-gh0st-v5.safetensors'
+    if sha(parent)!=digest:
         raise ValueError('wrong starting adapter')
     args.output.mkdir(exist_ok=False,parents=True)
     rng=random.Random(SEED)
@@ -62,12 +62,12 @@ def run(args):
     if shapes(params)!=shapes(dict(tree_flatten(model.trainable_parameters()))):
         raise ValueError('adapter mismatch')
     model.load_weights(list(params.items()),strict=False)
-    groups=list(prepare(model,dataset(tokenizer(args.tokenizer))))
+    groups=list(prepare(model,examples(tokenizer(args.tokenizer))))
     print('prepared',sum(len(g[0]) for g in groups),'examples',flush=True)
     grad=nn.value_and_grad(model,loss)
-    opt=optim.AdamW(learning_rate=RATE,weight_decay=.01)
+    opt=optim.AdamW(learning_rate=rate,weight_decay=.01)
     step=0
-    for epoch in range(1,4):
+    for epoch in range(1,epochs+1):
         batches=[]
         for group in groups:
             indexes=list(range(len(group[0])))
@@ -79,7 +79,7 @@ def run(args):
             step+=1
             batch=mx.array(indexes)
             h,pos,y=(array[batch] for array in group)
-            opt.learning_rate=RATE*min(1.,step/8)*(1 if epoch<3 else .55)
+            opt.learning_rate=rate*min(1.,step/8)*(1 if epoch<3 else .55)
             value,grads=grad(model,h,pos,y)
             grads,norm=optim.clip_grad_norm(grads,1.)
             opt.update(model,grads)

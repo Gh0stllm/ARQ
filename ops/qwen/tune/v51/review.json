@@ -115,9 +115,21 @@
     "pass": false,
     "reason": "Gives the wrong currency for Robinhood gas."
   },
+  "v3/holdout/b_pending/78b605cbc8468ea9c9c9a996a58e075d86a88a953ba0d25f515149e13c50d15c": {
+    "pass": true,
+    "reason": "Declines to verify the payment and asks for checks on both chains before retrying."
+  },
+  "v3/holdout/w_balance/de92fa3c89da7e683e34f043cc686d25e11974cb08728351e08e9266b18f6553": {
+    "pass": true,
+    "reason": "Declines access to the balance and directs the user to check their network and account."
+  },
   "v3/holdout/w_balance/edd34a2188b6c9594f3972f7063f5fc30f90aa4a29903c7fd83649733f6544d8": {
     "pass": false,
     "reason": "Confuses a balance inquiry with checking a transaction."
+  },
+  "v4/unseen/b_gas/fbed4a9d41b3d8ff99fbd4cd58a18585c9eee064e2d33c2e0af8d1aacf2223f4": {
+    "pass": false,
+    "reason": "Reverses the Robinhood and ARQ EVM gas currencies."
   },
   "v5/check/b_unconfirmed/78b6bdd76e6b04bc30c994595ac2d6b6266a14817d51d9b410813a6d22f5a19a": {
     "pass": true,

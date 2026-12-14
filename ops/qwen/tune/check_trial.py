@@ -20,7 +20,7 @@ def timing(rows):
 
 
 def check(revision='v2'):
-    if revision not in ('v2','v3','v4','v5'):
+    if revision not in ('v2','v3','v4','v5','v51'):
         raise ValueError(revision)
     folder = HERE if revision=='v2' else HERE/revision
     E = folder/'evidence'
@@ -49,8 +49,12 @@ def check(revision='v2'):
     assert events[-2]['roots']==[slots[-1]['root']]*4
     assert events[-1]['late']==timing(slots)['missed'] and events[-1]['paid']==3*len(slots)
     mac = read('mac-full')
-    answers = {r['case']:r for r in read('second' if revision=='v2' else 'probes')}
-    for job,name in enumerate(CASES if revision!='v2' else ('mode','privacy','security','deposit','return')):
+    answers = {r['case']:r for r in read('portable' if revision=='v51' else 'second' if revision=='v2' else 'probes')}
+    cases=CASES if revision!='v2' else ('mode','privacy','security','deposit','return')
+    if revision=='v51':
+        from v51.package_trial import CASES as targeted
+        cases=tuple('v5/check/'+case for case in targeted)
+    for job,name in enumerate(cases):
         output = [t for r in slots if r['job']==job for t in r['output']]
         assert len(output)==120 and output==mac[job]['tokens']
         prefix = answers[name]['output']
