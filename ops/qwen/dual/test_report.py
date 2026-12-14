@@ -39,8 +39,25 @@ def check_overlap(folder,i):
         except (AssertionError,ValueError):continue
         raise RuntimeError(f'accepted change to {change}')
     print(result['model'],'verified, rejected 8 inconsistent overlap records')
+    return result
+
+def check_priority(folder,i,overlap):
+    rows=read(folder,i,'priority')
+    result=check(rows,i,overlap)
+    assert result['prediction_matches']==60
+    for index,k,v in [(0,'head_start',0),(0,'root',overlap['parent_root']),
+                       (3,'tokens',[0]*20),(-1,'height',126)]:
+        changed=deepcopy(rows)
+        changed[index][k]=v
+        try:check(changed,i,overlap)
+        except (ValueError,AssertionError):continue
+        raise RuntimeError(f'accepted alteration of {k}')
+    print(result['model'],'verified, rejected 4 inconsistent priority records')
+
 
 if __name__=='__main__':
     for i in (2,3):
         exercise(Path(sys.argv[1]),i)
-        if '--direct-only' not in sys.argv:check_overlap(Path(sys.argv[1]),i)
+        if '--direct-only' not in sys.argv:
+            a=check_overlap(Path(sys.argv[1]),i)
+            if '--through-overlap' not in sys.argv:check_priority(Path(sys.argv[1]),i,a)
