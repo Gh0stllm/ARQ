@@ -9,6 +9,9 @@ const arq=()=>$('arq').value.trim().toLowerCase().replace(/^0x/,'')
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const nonceId=()=>crypto.randomUUID()
 const {instant,box,base}=routeContext(depositRoute())
+function openRoute(status){
+ check(status.bridge_paused===false,'Bridge maintenance. You can still track existing transfers.')
+}
 let depositRoom=0n
 let out=false, provider, addr, isContract, current, balance, account, capacity, ready=false, epoch=0, busy=false
 function add(parent,tag,txt,fn){
@@ -94,6 +97,7 @@ async function checkRoute(){
   get('/v1/status'),...['inbound','credits','payouts'].map(p=>get(base+p+'/status.json')),
   rpc('eth_chainId'),instant?instantRoom():read(box,'available'),rpc('eth_getBalance',[operator,'latest']),rpc('eth_gasPrice'),rpc('eth_blockNumber')
  ])
+ openRoute(st)
  const available=instant?liquidity.available:liquidity
  if(instant){
   check([incoming,credit,payout].every(r=>r.active===true&&getAddress(r.escrow)===box)&&BigInt(payout.generation)===liquidity.generation&&payout.signers>=8&&getAddress(payout.operator)===getAddress(operator),'Instant workers not ready.')
@@ -345,6 +349,7 @@ async function run(j,send=false){
    active();return r
  }
  async function sign(method,params){
+  openRoute(await get("/v1/status"));active()
    if(j.limited||location.hash==='#limited'){
     check(method==='eth_sendTransaction','This fee-limited transfer needs a wallet with individual transaction fee controls.')
     const tx=params[0]
@@ -448,7 +453,7 @@ async function run(j,send=false){
     verifyARQ(await wait(()=>get('/v1/transactions/'+j.reg,true)),j,true)
    }
    if(!j.tx){
-    const ac=await preflight(j);active()
+    const ac=await preflight(j,true);active()
     const reg=!ac.registered
     check(!j.reg||!reg,'Registration is still being indexed. Check again shortly.')
     if(!send){

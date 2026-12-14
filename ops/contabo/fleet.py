@@ -108,7 +108,31 @@ def submit(path):
         propose(data, tx)
 
 
-def propose(data=None, tx=None, qwen=None, prepared=None):
+# A root-owned marker is changed only while holding submit.lock. Leave
+# already finalized credits, pending returns, payouts and ordinary traffic live.
+BRIDGE_PAUSE = Path("/etc/arq-bridge.pause")
+RETURN_GATEWAY = "0x41525101000000000000000000000000000000fc"
+
+def check_bridge(data, receipt, draining=False):
+    try:
+        BRIDGE_PAUSE.lstat()
+    except FileNotFoundError:
+        return
+    except OSError:
+        pass
+    if data.startswith(b"ARQ_EVM_LIVE_V1"):
+        # Use the executed destination for raw, protected and typed calls.
+        try:
+            to=json.loads(bytes.fromhex(receipt["output"]))["to"]
+            if to is None or isinstance(to,str) and to.lower()!=RETURN_GATEWAY:
+                return
+        except (ValueError, TypeError, KeyError, UnicodeError):
+            pass
+        raise ValueError("Bridge maintenance")
+    if data[:2]==b"\x01\x00" and len(data)>114 and data[114] in (8,10) and not draining:
+        raise ValueError("Bridge maintenance")
+
+def propose(data=None, tx=None, qwen=None, prepared=None, *, draining=False):
     # New rounds are private directories. The validator account must own them.
     if os.geteuid() != ROUNDS.stat().st_uid:
         raise PermissionError("Proposals must run as the validator service account")
@@ -170,6 +194,7 @@ def propose(data=None, tx=None, qwen=None, prepared=None):
         pace = 5.0 if (STATE/"q20-enabled").exists() else 4.95
         if age < pace:
             time.sleep(min(pace, pace-age))
+    check_bridge(data,receipt,draining)
     receipt["chain"] = tips[0]["chain"]
     tmp = Path(tempfile.mkdtemp(prefix=".prepare-", dir=ROUNDS))
     for name, value in [("candidate.tx", data), ("participants", b"0 1 2 3\n"),
@@ -252,7 +277,7 @@ def produce_return():
     data = bytes.fromhex(pending)
     if len(data) != 3481:
         raise ValueError("invalid return size")
-    propose(data, hashlib.sha3_256(data).hexdigest())
+    propose(data, hashlib.sha3_256(data).hexdigest(),draining=True)
     return True
 
 

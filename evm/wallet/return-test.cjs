@@ -31,7 +31,7 @@ async function run(){
   }
   if(primary){failures++;return route.abort('timedout')}
   if(q.method==='eth_getTransactionReceipt'&&simulatedHash)return route.fulfill({json:{jsonrpc:'2.0',id:q.id,result:{status:'0x0',blockNumber:'0x1'}}})
-  const result={arq_bridgeConfig:{returnV1:true,typedReturn:true,busy:false},eth_getBalance:'0x'+(10n**18n).toString(16),eth_getTransactionCount:'0x2',eth_estimateGas:'0x21708'}[q.method]
+  const result={arq_bridgeConfig:{bridgePaused:false,returnV1:true,typedReturn:true,busy:false},eth_getBalance:'0x'+(10n**18n).toString(16),eth_getTransactionCount:'0x2',eth_estimateGas:'0x21708'}[q.method]
   return result ? route.fulfill({json:{jsonrpc:'2.0',id:q.id,result}}) : route.continue()
  })
  await page.exposeFunction('testProvider',async (id,method,params)=>{

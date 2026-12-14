@@ -14,6 +14,17 @@ VALIDATOR = Path(os.environ.get("ARQ_BIN","/opt/arq-chain/bin"))/"arq-local-vali
 SENDING = threading.BoundedSemaphore(1)
 LIMIT = 2_000_000
 
+BRIDGE_PAUSE=Path("/etc/arq-bridge.pause")
+
+def bridge_paused():
+    try:
+        BRIDGE_PAUSE.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
+
 def check(ok, msg="Invalid parameters"):
     if not ok:
         raise ValueError(msg)
@@ -76,7 +87,10 @@ def dispatch(method,p,view,submit):
     if method=="arq_bridgeConfig":
         check(not p)
         s=state()
-        return {"typedReturn":s.get("typedReturn",False),"returnV1":s.get("returnV1",False),"busy":bool(s.get("pendingReturn"))}
+        paused=bridge_paused()
+        return {"typedReturn":not paused and s.get("typedReturn",False),
+                "returnV1":not paused and s.get("returnV1",False),"bridgePaused":paused,
+                "busy":paused or bool(s.get("pendingReturn"))}
     if method=="eth_blockNumber":
         return hex(height)
     if method in ("eth_getTransactionByHash","eth_getTransactionReceipt"):
@@ -158,10 +172,13 @@ def dispatch(method,p,view,submit):
                     check(len(logs)<=1024,"Too many logs")
         return logs
     if method in ("eth_sendRawTransaction","arq_sendProtectedTransaction","arq_sendReturn"):
+        check(method!="arq_sendReturn" or not bridge_paused(),"Bridge maintenance")
         wire=body(p,method=="arq_sendProtectedTransaction",method=="arq_sendReturn")
         check(SENDING.acquire(blocking=False),"Admission busy")
         try:result=submit(wire)
         finally:SENDING.release()
+        if result["status"]==503 and result["body"].get("error")=="Bridge maintenance":
+            raise ValueError("Bridge maintenance")
         if result["status"]==422:
             raise ValueError("ARQ preflight: "+result["body"]["error"][:100])
         check(result["status"]==200,"ARQ admission unavailable. Check transaction status before retrying.")

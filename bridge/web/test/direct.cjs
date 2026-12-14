@@ -11,7 +11,7 @@ const {receivingAddress,createReceivingKey}=await import(pathToFileURL(path.reso
 const key=createReceivingKey(),sender=receivingAddress(key)
 const context=await chromium.launchPersistentContext('',{headless:true,channel:'chromium',args:['--disable-extensions-except='+ext,'--load-extension='+ext]})
 const posts=[],receipts={}
-let registered=false
+let registered=false,paused=false
 try{
 context.setDefaultTimeout(7500)
 context.on('page',p=>{p.on('pageerror',e=>console.error(e.message));p.on('console',m=>{if(p.url().startsWith('chrome-extension:'))console.log(m.text().slice(0,160))})})
@@ -24,7 +24,7 @@ await context.route('**/*',r=>{
   const {method,params,id}=req.postDataJSON()
   return json({jsonrpc:'2.0',id,result:({eth_getCode:'0x6001',eth_chainId:'0x1237',eth_gasPrice:'0x10',eth_getBalance:'0xffffffffff',eth_blockNumber:'0x80',eth_call:'0xfffffffffffffffffffff'})[method]})
  }
- if(s==='/v1/status')return json({height:22,chain,category5_from_height:4})
+ if(s==='/v1/status')return json({height:22,chain,category5_from_height:4,bridge_paused:paused})
  if(s.startsWith('/v1/blocks/'))return json({height:22,chain,seats:[0,1,2,3],profile:'ARQ_CAT5_BLOCK_V1',votes:4,proposed_at_unix:Date.now()/1000})
  if(s.endsWith('/status.json'))return json({at:Date.now(),height:22})
  if(s==='/v1/accounts/'+sender)return json({chain,address:sender,wrapped_escrow:box,height:22,registered,version:'0',wrapped_balance:'2000000000',nonce:registered?'1':'0'})
@@ -34,7 +34,7 @@ await context.route('**/*',r=>{
   assert.equal(buf.subarray(34,66).toString('hex'),sender)
   if(registered)assert.equal(buf.subarray(135,155).toString('hex'),addr.slice(2).toLowerCase())
   const tx=require('crypto').createHash('sha3-256').update(buf).digest('hex')
-  receipts[tx]={tx,chain,sender,asset:'wGH0ST',fee_asset:'wGH0ST',success:true,robinhood_escrow:'0x'+box,profile:'ARQ_CAT5_BLOCK_V1',seats:[0,1,2],action:registered?'wgh0st-burn':'wgh0st-register',amount:'1000000000',robinhood_recipient:addr}
+  receipts[tx]={tx,chain,height:22,sender,asset:'wGH0ST',fee_asset:'wGH0ST',success:true,robinhood_escrow:'0x'+box,profile:'ARQ_CAT5_BLOCK_V1',seats:[0,1,2],action:registered?'wgh0st-burn':'wgh0st-register',amount:'1000000000',robinhood_recipient:addr}
   posts.push(buf[114]);registered=true
   return json({tx,success:'true'})
  }
@@ -60,7 +60,8 @@ async function confirm(trigger,change=false){
  await popup.evaluate(bytes=>{window.showOpenFilePicker=async()=>[{getFile:async()=>new File([new Uint8Array(bytes)],'sample.arqkey')}]},Array.from(key))
  await popup.click('#choose')
  assert.equal(await popup.innerText('#origin'),origin+' · Mainnet')
- if(change)await p.evaluate(()=>window.testAddr='0x1111111111111111111111111111111111111111')
+ if(change==='pause')paused=true
+ else if(change)await p.evaluate(()=>window.testAddr='0x1111111111111111111111111111111111111111')
  await popup.click('#accept')
  if(!popup.isClosed())await popup.waitForEvent('close')
 }
@@ -72,6 +73,11 @@ await confirm(()=>p.click('#submit'),true)
 await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('Wallet or network changed'))
 assert.equal(posts.length,0);console.log('PASS account switch stopped broadcast')
 await p.evaluate(()=>delete window.testAddr)
+await p.click('#back')
+await confirm(()=>p.click('#submit'),'pause')
+await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('Bridge maintenance'))
+assert.equal(posts.length,0);console.log('PASS pause during review stopped both broadcasts')
+paused=false
 await p.click('#back')
 await confirm(()=>p.click('#submit'))
 await p.waitForFunction(()=>document.querySelector('#message').textContent.includes('relayer is checking'))

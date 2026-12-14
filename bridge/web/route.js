@@ -76,12 +76,19 @@ export function verifyRH(r,j){
    return solidityPackedKeccak256(['string','uint64','address','uint256'],['GH0ST_RH_DEPOSIT_V1',4663,box,deposits[0].nonce]).slice(2)
  }
 }
-export function verifyARQ(r,j,reg=false){
+// This checks the RPC's report against the release roster. Verification of
+// the cryptographic certificate remains a separate operation.
+export function checkReceiptRoster(row,release=cutover){
+ check(Number.isSafeInteger(row.height)&&row.height>=4&&Array.isArray(row.seats),'Missing receipt height or voters.')
+ const current=depositRoute(release)===instantBox && row.height>=release.first
+ checkHead({...row,votes:row.votes??row.seats.length},current?release:null)
+ return current
+}
+export function verifyARQ(r,j,reg=false,release=cutover){
  const box=escrowFor(j)
- const expanded=r.validator_count===12
- if(expanded||box===instantBox)check(expanded&&r.quorum===8&&r.roster===instantRoster,'Wrong validator roster.')
+ const expanded=checkReceiptRoster(r,release)
+ if(box===instantBox)check(expanded,'Withdrawal predates the enrolled roster.')
  check(r.chain===chain&&r.tx===(reg?j.reg:j.tx)&&r.success===true&&r.asset==='wGH0ST'&&
-  r.profile==='ARQ_CAT5_BLOCK_V1'&&Array.isArray(r.seats)&&r.seats.every(i=>Number.isInteger(i)&&i>=0&&i<(expanded?12:4))&&new Set(r.seats).size===r.seats.length&&r.seats.length>=(expanded?8:3)&&
   getAddress(r.robinhood_escrow)===box&&r.action==='wgh0st-'+(reg?'register':j.out?'burn':'deposit'))
  if(reg||j.out)check(r.sender===j.arq&&r.fee_asset==='wGH0ST')
  if(!reg)check(r.amount===j.n&&(j.out?getAddress(r.robinhood_recipient)===j.addr:r.recipient===j.arq&&r.proof_digest===j.proof))

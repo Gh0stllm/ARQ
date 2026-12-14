@@ -12,6 +12,7 @@ function load(entry){
 const r=load(path.join(__dirname,'../route.js'))
 const {createReceivingKey,receivingAddress,signEnvelope}=load(path.join(wallet,'vendor/arq-native.mjs'))
 const {chain,box,instantBox,instantRoster,token,abi,scale}=r
+const release={first:501,roster:instantRoster,epoch:'ca'.repeat(32),generation:2}
 const keyFile=createReceivingKey()
 try{
  const addr='0x'+'55'.repeat(20),sender=receivingAddress(keyFile)
@@ -30,12 +31,13 @@ try{
  }
  for(const patch of [{escrow:addr},{n:'1000000001'},{arq:Buffer.from('ARQ-EVM-0001').toString('hex')+addr.slice(2)}])
   assert.throws(()=>r.escrowFor({...j,...patch}))
- const a={chain,tx:j.tx,asset:'wGH0ST',success:true,profile:'ARQ_CAT5_BLOCK_V1',validator_count:12,quorum:8,
+ const a={chain,height:501,tx:j.tx,asset:'wGH0ST',success:true,profile:'ARQ_CAT5_BLOCK_V1',validator_count:12,quorum:8,
   roster:instantRoster,seats:[4,5,6,7,8,9,10,11],robinhood_escrow:instantBox,action:'wgh0st-burn',
   fee_asset:'wGH0ST',sender,amount:j.n,robinhood_recipient:addr}
- r.verifyARQ(a,j)
+ r.verifyARQ(a,j,false,release)
+ assert.throws(()=>r.verifyARQ(a,j))
  for(const patch of [{seats:[0,1,2,3,4,5,6,6]},{roster:'ff'.repeat(32)},{quorum:7},{seats:[0,1,2]},{robinhood_escrow:box}])
-  assert.throws(()=>r.verifyARQ({...a,...patch},j))
+  assert.throws(()=>r.verifyARQ({...a,...patch},j,false,release))
  const event=(address,name,args)=>({address,...abi.encodeEventLog(abi.getEvent(name),args)})
  const n=BigInt(j.n)
  const moved=event(token,'Transfer',[instantBox,addr,n*scale])
@@ -49,7 +51,6 @@ try{
 }finally{keyFile.fill(0)}
 
 // A published activation, never a route query, controls new requests.
-const release={first:501,roster:instantRoster,epoch:'ca'.repeat(32),generation:2}
 const oldHead={chain,height:500,profile:'ARQ_CAT5_BLOCK_V1',votes:4,seats:[0,1,2,3]}
 const nextHead={...oldHead,height:501,votes:8,seats:[4,5,6,7,8,9,10,11],
  validator_count:12,quorum:8,roster:instantRoster}
@@ -80,3 +81,11 @@ for(const b of [instantBox,box])memory.set(r.routeContext(b).storeKey,JSON.strin
 assert.deepEqual(r.historyFor(storage,box),[original])
 assert.deepEqual(r.historyFor(storage,instantBox),[upgraded])
 console.log('PASS independent transfer histories, successor binding, stale and cross-epoch rejects')
+
+assert.equal(r.checkReceiptRoster(oldHead,release),false)
+assert.equal(r.checkReceiptRoster(nextHead,release),true)
+assert.throws(()=>r.checkReceiptRoster({...oldHead,height:501},release))
+assert.throws(()=>r.checkReceiptRoster({...nextHead,height:500},release))
+assert.throws(()=>r.checkReceiptRoster({...nextHead,votes:9},release))
+assert.throws(()=>r.checkReceiptRoster({...oldHead,seats:[1,1,2,3]},release))
+console.log('PASS historical and successor receipt checks on either side of activation')

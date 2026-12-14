@@ -52,6 +52,8 @@ def handle(conn):
         except BlockingIOError: return 503, {"error":"Another transaction is in progress","tx":tid}
         except (RuntimeError,ValueError) as exc:
             if (STATE/"receipts"/tid).exists(): pass
+            elif str(exc)=="Bridge maintenance":
+                return 503, {"error":"Bridge maintenance","tx":tid}
             elif data.startswith(b"ARQ_EVM_LIVE_V1") and (reason := rejection(str(exc))):
                 print("EVM preflight rejected: "+reason,flush=True)
                 return 422, {"error":reason,"tx":tid}

@@ -139,7 +139,8 @@ def application(environ, start_response):
         # GET /v1/status
         if path == "/v1/status" and method == "GET":
             import time
-            current=_head()
+            import evm_rpc
+            current=dict(_head(),bridge_paused=evm_rpc.bridge_paused())
             try:
                 event=_read_view("pending-ai.json")
                 if event["height"]==current["height"]+1 and event["expires"]>time.time():

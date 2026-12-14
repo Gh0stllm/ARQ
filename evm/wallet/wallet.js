@@ -2,7 +2,7 @@ import {confirmApproval,locateMined,submitOnce} from './recover.mjs'
 import {review} from './typed.mjs'
 import {makeReturn,gas,totalFee,gateway} from './return.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
-import {units,fmt,burnFee,verifyARQ} from '../../bridge/web/route.js'
+import {units,fmt,burnFee,verifyARQ,checkReceiptRoster,checkHead} from '../../bridge/web/route.js'
 import {getBytes,toUtf8String,getAddress,keccak256,parseEther,formatEther,toQuantity,hexlify,toUtf8Bytes} from 'ethers'
 import {box,token,abi,verifyRH,chain} from '../../bridge/web/route.js'
 const $=id=>document.getElementById(id)
@@ -45,7 +45,8 @@ async function head(requireRecent=false){
  const [native,id,block]=await Promise.all([read('/v1/status'),arq('eth_chainId'),arq('eth_getBlockByNumber',['latest',false])])
  check(id===EVM&&native.chain===chain&&Math.abs(native.height-Number(block.number))<=2&&native.idle_block_target_seconds===5,'Check ARQ network status.')
  const row=await read('/evm/blocks/'+Number(block.number))
- check(row.chain===chain&&block.hash==='0x'+row.root&&row.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(row.seats).size>=3,'Block and native ARQ head disagree.')
+ checkHead(row)
+ check(block.hash==='0x'+row.root&&row.height===Number(block.number),'Block and native ARQ head disagree.')
  // A service heartbeat alone can stay fresh during validator restarts.
  if(requireRecent)check(Number.isFinite(row.proposed_at_unix)&&Math.abs(Date.now()-row.proposed_at_unix*1000)<30000,
   'ARQ is waiting for a fresh block. No transaction requested.')
@@ -139,6 +140,8 @@ async function submit(id,addr,tx,cap,expected){
  const nonce=await call('eth_getTransactionCount',[addr,'pending'])
  if(expected!==undefined)check(BigInt(nonce)===expected,'Nonce changed. Check recent activity.')
  check(BigInt(nonce)===BigInt(await call('eth_getTransactionCount',[addr,'latest'])),'Pending transaction found. Wait before retrying.')
+ await pin(id,addr)
+ if(id===RH)check((await arq('arq_bridgeConfig')).bridgePaused===false,'Bridge maintenance. Check existing transfers in Activity.')
  await pin(id,addr)
  const request={...tx,from:addr,chainId:id,nonce}
  const send=()=>call('eth_sendTransaction',[request])
@@ -235,7 +238,8 @@ async function fund(addr,approve,planned,justApproved=false){
  const c=await wait(()=>read('/evm/credits/'+id+'.json'))
  check(c.source.toLowerCase()===rh.toLowerCase()&&c.deposit_id===id&&c.recipient===destination(addr).slice(2)&&BigInt(c.units)===amount,'Deposit credit mismatch.')
  const row=await wait(()=>read('/evm/blocks/'+Number(c.height)))
- check(row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===amount&&row.success&&new Set(row.seats).size>=3,'ARQ receipt mismatch.')
+ checkReceiptRoster(row)
+ check(row.height===Number(c.height)&&row.chain===chain&&row.tx===c.tx&&row.action==='wgh0st-deposit'&&row.recipient===c.recipient&&row.proof_digest===c.proof&&BigInt(row.amount)===amount&&row.success,'ARQ receipt mismatch.')
  check(await refresh(addr)===before+value,'Check the updated balance before sending.')
  $('fund').open=false;$('send').open=!planned
  if(planned){
@@ -263,7 +267,8 @@ action('transfer',async addr=>{
  say('Waiting for the ARQ quorum.')
  const r=await wait(()=>arq('eth_getTransactionReceipt',[hash]))
  const row=await read('/evm/blocks/'+Number(r.blockNumber))
- check(row.chain===chain&&row.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(row.seats).size>=3&&row.evm.transactionHash===hash&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&r.status==='0x1'&&getAddress(r.from)===addr&&getAddress(r.to)===to&&BigInt(row.evm.transaction.value)===value&&row.fee_asset==='wGH0ST'&&BigInt(r.gasUsed)*BigInt(r.effectiveGasPrice)===21000n*fee,'Receipt mismatch. Check the transaction before retrying.')
+ checkReceiptRoster(row)
+ check(row.height===Number(r.blockNumber)&&row.evm.transactionHash===hash&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&r.status==='0x1'&&getAddress(r.from)===addr&&getAddress(r.to)===to&&BigInt(row.evm.transaction.value)===value&&row.fee_asset==='wGH0ST'&&BigInt(r.gasUsed)*BigInt(r.effectiveGasPrice)===21000n*fee,'Receipt mismatch. Check the transaction before retrying.')
  const after=await refresh(addr)
  say('Confirmed in ARQ block '+row.height+' with '+row.seats.length+' validator signatures. Gas paid · 0.000021 wGH0ST.'+(after===before-21000n*fee-(to===addr?0n:value)?' Balance verified.':' Check account activity for other changes.'))
 })
@@ -310,8 +315,8 @@ async function follow(addr,hash,expected){
  const r=await wait(()=>arq('eth_getTransactionReceipt',[hash]))
  const row=await wait(()=>read('/evm/blocks/'+Number(r.blockNumber)))
  const tx=row.evm?.transaction
- check(r.status==='0x1'&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&row.chain===chain&&
-  row.profile==='ARQ_CAT5_BLOCK_V1'&&new Set(row.seats.filter(i=>[0,1,2,3].includes(i))).size>=3&&
+ checkReceiptRoster(row)
+ check(r.status==='0x1'&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&row.height===Number(r.blockNumber)&&
   tx?.hash===hash&&getAddress(tx.from)===addr&&getAddress(tx.to)===gateway&&
   BigInt(r.gasUsed)===gas&&BigInt(r.effectiveGasPrice)===fee,'Check the EVM receipt before retrying.')
  const data=toUtf8String(tx.input)
@@ -354,7 +359,7 @@ async function withdraw(addr){
   rh('eth_call',[{to:box,data:abi.encodeFunctionData('available',[])},'latest']),
   read('/evm/payouts/status.json'),arq('eth_getTransactionCount',[addr,'pending']),arq('eth_blockNumber')
  ])
- check(config?.returnV1&&config.typedReturn&&!config.busy,'Return route busy. Try again after the next block.')
+ check(config?.bridgePaused===false&&config.returnV1&&config.typedReturn&&!config.busy,'Return route busy. Try again after the next block.')
  check(id===RH&&code==='0x'&&rhCode==='0x'&&!$('return').hidden,'Only standard same-address accounts can return through Rabby.')
  check(keccak256(contract)===escrowHash&&BigInt(capacity)>=n*fee,'Check the Robinhood reserve.')
  check(Math.abs(Date.now()-relay.at)<60000&&Math.abs(Number(tip)-relay.height)<10,'Reserve relayer is behind.')
@@ -366,6 +371,8 @@ async function withdraw(addr){
  const message=review(intent,addr,n,BigInt(nonce),end)
  await pin(EVM,addr)
  say('Sign this return only if Rabby shows '+fmt(n)+' GH0ST to '+addr+' and a total debit of '+fmt(n+totalFee)+' wGH0ST.')
+ check((await arq('arq_bridgeConfig')).bridgePaused===false,'Bridge maintenance.')
+ await pin(EVM,addr)
  const signature=await call('eth_signTypedData_v4',[addr,JSON.stringify(message.request)])
  const raw=message.encode(signature)
  await pin(EVM,addr)
