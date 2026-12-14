@@ -1,0 +1,106 @@
+"""Contabo staging worker. Only local disposable processes are stopped."""
+from pathlib import Path
+import hashlib, itertools, json, os, shutil, signal, subprocess, sys, time
+from cold import digest,pack,restore
+
+k=int(sys.argv[1])
+start=int(sys.argv[2])
+last=24
+ids=list(range(4*k,4*k+4))
+plan=json.loads(Path('plan.json').read_text())
+plan.update(start=start,last=last)
+if not __debug__ or k not in range(3) or len(plan['pins'])!=12 or start-time.time()<1:
+    raise RuntimeError("invalid host, roster or start time")
+workers={}
+def folder(i):
+    return Path(f'seat{i}')
+
+def launch(i):
+    d=folder(i)
+    with (d/'events').open('a') as log:
+        workers[i]=subprocess.Popen([sys.executable,'-B','peer.py'],cwd=d,stdout=log,
+                                    start_new_session=True,stdin=subprocess.DEVNULL)
+
+def stop(i):
+    p=workers.pop(i)
+    if p.poll() is None:
+        os.killpg(p.pid,signal.SIGKILL)
+    p.wait()
+
+def rows(i):
+    return [json.loads(s) for s in (folder(i)/'events').read_text().splitlines()]
+
+def wait(h):
+    deadline=max(start,time.time())+24
+    while time.time()<deadline:
+        if any(p.poll() is not None for p in workers.values()):
+            raise RuntimeError('worker exited')
+        if all(len(rows(i))>=h-3 for i in workers):
+            group=[rows(i)[h-4] for i in workers]
+            assert len({r['root'] for r in group})==1
+            print('commit',h,'local workers',len(group),'max seconds',
+                  round(max(r['work'] for r in group),3),flush=True)
+            return
+        time.sleep(.04)
+    raise RuntimeError('timeout '+str({i:len(rows(i))+3 for i in workers}))
+
+def prepare():
+    for i in ids:
+        d=folder(i)
+        for f in ('arq-local-validator','arq-node','trust.pem','peer.py'):
+            os.link(f,d/f)
+        for f in ('genesis','public','bodies'):
+            shutil.copytree(f,d/f)
+        (d/'rounds').mkdir()
+        (d/'config.json').write_text(json.dumps(dict(plan,seat=i)))
+        launch(i)
+
+def inject():
+    # Host outages last past the next slot. A ninth vote must never appear
+    # until the disconnected group returns. No production service is touched.
+    for h in range(4,last+1):
+        wait(h)
+        if h in (6,10,14) and (h-6)//4==k:
+            for i in ids:
+                stop(i)
+            cut=time.time()
+            time.sleep(10)
+            print('host gap',h,cut,time.time(),flush=True)
+            for i in ids:
+                launch(i)
+        if h==18:
+            stop(ids[0])
+        if h==20:
+            launch(ids[0])
+
+def audit():
+    states=[]
+    for i in ids:
+        d=folder(i)
+        subprocess.run(['./arq-local-validator','audit-seat','.',str(i)],check=True,cwd=d)
+        events=rows(i)
+        assert [r['h'] for r in events]==list(range(4,last+1))
+        assert all(9<=r['pre']<=12 and 9<=r['cat']<=12 for r in events)
+        states.append([r['root'] for r in events])
+        print('events',json.dumps([[i,r['h'],round(r['wall'],4),r['mode'],r['pre'],r['cat'],
+                                    round(r['work'],4)] for r in events]),flush=True)
+    assert all(chain==states[0] for chain in states)
+    print('history',digest(json.dumps(states[0]).encode()),flush=True)
+    blocks=folder(ids[0])/f'val-{ids[0]}/blocks'
+    raw=[(blocks/str(h)).read_bytes() for h in range(4,last+1)]
+    m,pieces=pack(4,raw)
+    expected=dict(enumerate(raw,4))
+    for i,j in itertools.combinations(range(4),2):
+        assert restore(m,digest(m),{i:pieces[i],j:pieces[j]})==expected
+    print('compression',sum(map(len,raw)),len(m)+len(pieces[0]),'six pairs ok',flush=True)
+    print('PASS',k,flush=True)
+
+os.umask(0o077)
+try:
+    prepare()
+    print('ready',k,time.time(),start,flush=True)
+    inject()
+finally:
+    for i in list(workers):
+        stop(i)
+audit()
