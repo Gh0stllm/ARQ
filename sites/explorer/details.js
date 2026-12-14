@@ -173,7 +173,6 @@ function transaction(view,b,standalone) {
   field(list,'Fee',quantity(b.fee,feeUnit(b)));
   if (b.proof_digest) field(list,'Proof digest',identifier(b.proof_digest,'proof digest'));
   if (b.robinhood_recipient) field(list,'Robinhood recipient',b.robinhood_recipient);
-  if (b.robinhood_escrow) field(list,'Robinhood escrow',b.robinhood_escrow);
   if (standalone) field(list,'Resulting state root',identifier(b.root,'state root'));
 }
 function account(view,b) {
@@ -181,7 +180,6 @@ function account(view,b) {
   field(list,'Native address',identifier(b.address,'address'));
   field(list,'Balance',quantity(b.balance));
   if (b.wrapped_balance!=null) field(list,'Wrapped balance',quantity(b.wrapped_balance,'wGH0ST'));
-  if (b.wrapped_escrow) field(list,'Wrapped escrow',b.wrapped_escrow);
   field(list,'Registration',b.registered===true?'Registered':b.registered===false?'Not registered':null);
   field(list,'Nonce',b.nonce); field(list,'Version',b.version);
   atBlock(list,'At block',b.height);

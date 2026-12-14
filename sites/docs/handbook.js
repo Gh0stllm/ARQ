@@ -1,12 +1,8 @@
 const models={
  assets:{title:'Asset routing',tabs:['wGH0ST','GH0ST','ARQ'],rows:[
- ['ARQ ledger','wGH0ST','Wrapped balance','Pay fees in wGH0ST','GH0ST locked in the enrolled Robinhood escrow backs the wrapped units. One wGH0ST has nine decimal places.'],
- ['Robinhood','GH0ST','ERC-20 token','Pay network gas in ETH','The lockbox takes GH0ST on Robinhood. One whole token has 18 decimal places. Bridge deposits must convert exactly to nine decimals on ARQ.'],
+ ['ARQ ledger','wGH0ST','Wrapped balance','Pay fees in wGH0ST','Wrapped payments stay on ARQ. One wGH0ST has nine decimal places.'],
+ ['Robinhood','GH0ST','ERC-20 token','Pay network gas in ETH','One whole token has 18 decimal places. Cross-chain transfers are paused.'],
  ['ARQ ledger','ARQ','Native balance','Pay fees in ARQ','ARQ was allocated at genesis. The native balance pays for native transfers, key rotation and WASM execution.']]},
- bridge:{title:'Bridge route',tabs:['Deposit','Return','Reserve advance'],rows:[
- ['Robinhood','Lock GH0ST','Verify receipt','Credit wGH0ST','Follow the lock event to the designated ten-successor anchor. The deposit ID can be credited once on ARQ.'],
- ['ARQ','Burn wGH0ST','Verify burn','Release GH0ST','The signed burn binds the escrow, amount and exact Robinhood return address. Verify the release receipt at that address.'],
- ['ARQ','Certified burn','Operator advance','Reserve reimbursed','The operator can pay from the funded reserve before escrow settlement. A matching verified release repays the reserve.']]},
  payment:{title:'Payment lifecycle',tabs:['Prepare','Sign','Submit','Verify'],rows:[
  ['Wallet','Recipient','Amount','Fee ceiling','Check the native address and the asset. Read the balance and next nonce from the native RPC.'],
  ['Wallet','Chain ID','Signed envelope','Transaction ID','The wallet signs the canonical transaction locally. The signature binds the recipient, amount, nonce and expiry.'],
@@ -54,7 +50,6 @@ for(const fig of document.querySelectorAll('.instrument')){
  if(id==='assets'){const power=index===1?18:9;const label=el('label','Convert '+m.tabs[index]+' to base units ');const input=el('input');input.type='text';input.inputMode='decimal';input.value='1';const output=el('output');
  const update=()=>{const [n='',f='']=input.value.split('.');output.value=/^\d+(?:\.\d*)?$/.test(input.value)&&f.length<=power&&input.value.length<55?(BigInt(n)*10n**BigInt(power)+BigInt(f.padEnd(power,'0'))).toString()+' units':'Enter up to '+power+' decimal places';};label.append(input);input.oninput=update;update();extra.append(label,output);}
  if(id==='quorum'){extra.classList.add('crypto');extra.append(el('span','ML-DSA-87'),el('b','+'),el('span','SLH-DSA-SHAKE-256s'),el('strong',seats.size+' / 4')); }
- if(id==='bridge'){extra.classList.add('bridge-track');extra.append(el('span',index===0?'RH':'ARQ'),el('i'),el('span',index===0?'ARQ':'RH'));}
  if(id==='life'){extra.classList.add('layers');for(let n=0;n<4;n++){const layer=el('i');layer.classList.toggle('complete',n<=index);extra.append(layer)}extra.append(el('span',(index+1)+' / 4 stages'));}
  if(id==='payment'){extra.classList.add('ticket');extra.append(el('span',['Unsigned transaction','Local signing key','Signed envelope','Block certificate'][index]),el('b',['Review','Authorize','Broadcast','Verify'][index]));}
  screen.append(extra);

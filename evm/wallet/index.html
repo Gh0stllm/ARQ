@@ -14,30 +14,6 @@
 <div id="controls" hidden>
 <p id="policy"></p>
 <button id="switch">Add or switch to ARQ EVM</button>
-<details id="return"><summary>Return to Robinhood</summary>
-<p>Receive GH0ST at the same address on Robinhood Chain.</p>
-<code id="receiver"></code>
-<label>Receive in GH0ST <input id="receive" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
-<button id="max">Use available balance</button>
-<p>ARQ gas · 0.000136968 wGH0ST<br>Burn fee · 0.000005981 wGH0ST</p>
-<code id="quote" aria-live="polite"></code>
-<p>Your signature authorizes one return to this Robinhood address. ARQ fixes the gas and burn fees before you sign. The relayer pays ETH on Robinhood. The burn is permanent. Reserve payouts can be delayed.</p>
-<code id="gateway"></code>
-<p><strong>Automatic gas</strong> · Review the recipient, payout and total debit in Rabby. The signature expires after 36 ARQ blocks.</p>
-<button id="withdraw">Review return in Rabby ↗</button>
-</details>
-<details id="fund"><summary>Fund from Robinhood</summary>
-<label>GH0ST to deposit <input id="fundAmount" inputmode="decimal" value="1"></label>
-<p>Use the same address on both chains. Compare all 32 bytes of the deposit destination.</p>
-<code id="destination"></code>
-<p>Only a directly controlled address can use this route. Compare the complete destination and the lockbox in Rabby. Stop if the preview differs.</p>
-<code id="box"></code><p>If your allowance is too small, approve the exact amount first. This replaces any leftover allowance. Approval and deposit are separate requests. Maximum ETH fees · 0.00001 for approval and 0.00004 for deposit.</p>
-<button id="approve">Review token approval ↗</button>
-<button id="deposit">Review GH0ST deposit ↗</button>
-<details id="trip"><summary>Round trip to Robinhood</summary>
-<p>Deposit GH0ST and return the new credit to this same address. Each review opens when the last step clears. You sign each payment in Rabby.</p>
-<code id="roundQuote" aria-live="polite"></code>
-<button id="round">Start round trip ↗</button></details></details>
 <details id="send"><summary>Send wGH0ST</summary>
 <label>Recipient on ARQ EVM <input id="to" autocomplete="off" spellcheck="false"></label>
 <label>Amount in wGH0ST <input id="amount" inputmode="decimal" value="0.01"></label>
@@ -45,10 +21,8 @@
 <button id="transfer">Review transfer in Rabby ↗</button></details>
 </div></section>
 <aside><small>ACTIVITY</small> <small id="elapsed" hidden></small><p id="status" role="status">Connect to see your balance. You review each payment in Rabby.</p>
-<code id="tx"></code><div id="track" hidden>
-<ol id="steps"><li>Authorization on ARQ EVM</li><li>Native ARQ burn</li><li>GH0ST on Robinhood</li></ol>
-<a id="record" target="_blank" rel="noopener">View in explorer ↗</a>
-<code id="payout"></code><button id="resume">Check return</button></div>
+<code id="tx"></code>
+<p><strong>Bridge paused.</strong> Deposits and returns are unavailable. Do not use saved bridge addresses. <a href="https://bridge.arq.fyi/">Bridge status ↗</a></p>
 <details><summary>Network details</summary>
 <p>ARQ EVM · 1095913729<br>Currency · wGH0ST (18 decimals)<br>Minimum unit · 0.000000001 wGH0ST</p>
 <code>https://rpc.arq.fyi</code>
