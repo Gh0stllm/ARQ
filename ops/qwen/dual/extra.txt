@@ -1,0 +1,26 @@
+wallet|https://wallet.arq.fyi|GH0ST Wallet website? URL only.|Give the official ARQ wallet link only.|URL for GH0ST web wallet on ARQ?|What is the ARQ web wallet URL?|Where is the GH0ST Wallet beta? Just a link.|Send the official GH0ST wallet URL, nothing else.|Where do I open ARQ wallet in a browser? URL only.
+signer|https://signer.arq.fyi|What is the official ARQ signer URL?|Where is the dedicated GH0ST signer? Give only the URL.
+rpc|https://rpc.arq.fyi|Only give me the ARQ RPC endpoint.|ARQ EVM endpoint URL only?
+rpc|1095913729|ARQ EVM numeric ID only?|What network ID do I enter for ARQ in Rabby? Number only.
+home|4663|Give me the Robinhood Chain ID as digits.|Robinhood chain ID number only?
+gas|wGH0ST|ARQ EVM gas symbol?|What is the currency for gas on the ARQ EVM? Symbol only.|ARQ EVM gas fees are paid in what? Just the token.|Just the ticker for ARQ EVM fees.|Which gas currency is used in Rabby on ARQ? Symbol only.|Tell me the gas ticker on the ARQ EVM network.|Give the token symbol for paying ARQ EVM gas.
+gas|ETH|Ticker for Robinhood Chain gas?|Which coin covers gas when bridging on Robinhood? Symbol only.|Give the token symbol for gas on Robinhood Chain.|Robinhood side of ARQ bridge gas symbol only?|GH0ST transfers on Robinhood require which fee asset? Symbol only.
+gas|ARQ|Native ARQ transfer fee ticker only?|Give only the coin used for native ARQ transaction fees.
+bridge|wGH0ST|Which token arrives on ARQ after a GH0ST deposit? Symbol only.|What is the wrapped GH0ST ticker?|What do I receive on ARQ for Robinhood GH0ST? Just the symbol.|What is the symbol for GH0ST after it crosses to ARQ?|Give only the ticker of wrapped GH0ST on ARQ.
+bridge|https://bridge.arq.fyi|GH0ST bridge URL only?|Give only the ARQ bridge web address.
+quorum|Yes|With a threshold of eight in twelve and four offline, can we finalize? Yes or no only.|Can 8 votes meet an 8 vote target? One word.
+quorum|No|Can seven votes reach an eight vote threshold? Yes or no.|Can two of four meet the three-vote requirement? Yes or no.
+quorum|The 8-of-12 staging arrangement can lose four votes. Two eight-vote groups can overlap in just four seats. Four double-signers can threaten safety.|What is the downside of eight out of twelve?|Explain quorum risk on three machines.|Are four votes on one host independent?
+quorum|4|Minimum intersection size of two eight-seat sets drawn from twelve? Number only.|Two groups of 8 from 12. Minimum overlap in digits?
+deployment|The four-seat chain and the twelve-seat staging test have different rosters. Check the current signed roster for live membership.|Are twelve validators already live?|How do I confirm a validator upgrade?
+compression|Compression reduces storage. Restore and verify the original signed bytes before replay.|How does ARQ verify a compressed archive?|Does compression change the validator threshold?
+instant|The experimental instant route uses eight Ethereum signatures. Its authorization differs from ARQ Category 5 consensus. Check the live route before depositing.|What authorizes an instant payout?|Does Robinhood check Category 5 on every experimental payout?
+relayer|A relayer submits transactions and pays Robinhood gas in ETH. Verify a successful destination receipt, recipient and amount before treating a return as paid.|Does a burn prove I was paid?|Is a queued withdrawal final?|What does the GH0ST relayer do?
+smart|Check the full recipient and chain. An alias, truncated preview or smart wallet owner can differ from the actual receiving account. Stop on a mismatch.|Is the wallet owner always the recipient?|Can I sign if only part of the address matches?|Should I ignore a Rabby address warning?
+safety|No|Should I give support my seed words? Yes or no.|Is it safe to share my recovery phrase here? One word.|Can a bridge agent ask for my private key? Yes or no.
+backup|Back up the encrypted wallet and keep recovery material separately. Verify restoration in a trusted environment before removing the original.|How should I back up GH0ST wallet?|Can I delete my wallet after copying it?
+finality|Ten confirmations with RPC agreement can still be reversed. Check the current deposit policy and destination receipt.|Do ten blocks guarantee settlement?|Is reorganization impossible on Robinhood?
+mining|Mining participation alone does not give a validator vote. Check enrollment and reward status before starting.|Do miners automatically join the quorum?|Does the trial miner promise real payouts?
+public|A signed result proves agreement under a particular model and decoder. Check important claims independently.|Does a signed response guarantee good advice?|What does replay prove?
+privacy|Assume on-chain text is public and permanent. Keep passwords, signing material and personal information out of prompts.|Can validators read my public question?|Can I erase an on-chain conversation later?
+history|Robinhood Chain is GH0ST's home. ICP hosts Whispers inference. ARQ has its own validators and on-chain AI execution.|Where does each GH0ST model run?|Which chains support GH0ST AI?
