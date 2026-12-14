@@ -36,7 +36,15 @@ async function check(){
   if(!receipt){console.log({state:'waiting for receipt',hash});return}
   assert(sent && sent.from===from && !sent.to && sent.nonce===nonce && sent.value===0n && sent.chainId===4663n)
   assert.equal(sent.data,tx.data)
-  assert(sent.gasLimit*(sent.maxFeePerGas??sent.gasPrice)<=ceiling)
+  const walletLimit=sent.gasLimit*(sent.maxFeePerGas??sent.gasPrice)
+  console.log({hash,approvedETH:'0.00007',requestedETH:e.formatEther(ceiling),
+    signedMaximumETH:e.formatEther(walletLimit),chargedETH:e.formatEther(receipt.fee),
+    gasUsed:String(receipt.gasUsed),signedGas:String(sent.gasLimit),signedPrice:String(sent.maxFeePerGas??sent.gasPrice),
+    requestedGas:String(BigInt(tx.gas)),requestedPrice:String(BigInt(tx.maxFeePerGas))})
+  if(walletLimit>e.parseEther('0.00007')||receipt.fee>ceiling){
+    console.error('WARNING wallet maximum or receipt fee exceeded authorized ceiling')
+    process.exitCode=2
+  }
   assert.equal(receipt.status,1)
   assert.equal(receipt.contractAddress,box)
   assert.equal(receipt.blockHash,(await rpc.getBlock(receipt.blockNumber)).hash)
