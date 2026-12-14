@@ -1,0 +1,39 @@
+{
+  "base": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+  "checkpoint": "7e9906499388ea3776aaab2e667d85f710674f11edb15507358b1c193f2655e1",
+  "model": "d758bd18e7086c76ae7bfa7cd2600dba50f15ca9a65a2309e10a357e00462f3a",
+  "bytes": 1107409472,
+  "training": [
+    {
+      "epoch": 1,
+      "steps": 127,
+      "train_loss": 0.06772574109763667,
+      "sha256": "a6e548d8cc93944563c75973759bf24c7086e266236b3639fca455f2efea1989",
+      "seconds": 68.40090570900065,
+      "peak_bytes": 7371140694
+    },
+    {
+      "epoch": 2,
+      "steps": 254,
+      "train_loss": 0.0063263225787908535,
+      "sha256": "a5219b517f3a5e1249d0cf82aad96205f44b954e11af8ba3c4ed68ecd679ca27",
+      "seconds": 198.94212816699292,
+      "peak_bytes": 7371140694
+    },
+    {
+      "epoch": 3,
+      "steps": 381,
+      "train_loss": 0.001737954091221006,
+      "sha256": "7e9906499388ea3776aaab2e667d85f710674f11edb15507358b1c193f2655e1",
+      "seconds": 265.4933779169951,
+      "peak_bytes": 7371140694
+    }
+  ],
+  "examples": 978,
+  "questions": 703,
+  "rate": 0.00011,
+  "seed": 743,
+  "rank": 16,
+  "scale": 2,
+  "status": "staging"
+}
