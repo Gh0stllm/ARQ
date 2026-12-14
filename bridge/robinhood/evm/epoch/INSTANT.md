@@ -1,6 +1,6 @@
 # One-transaction withdrawals on Robinhood
 
-This is an isolated staging candidate. No funded contract uses it. The expensive Robinhood proof pilot is excluded from this route. The original bridge keeps its own verification rules for deposits, advances and settlement.
+The Robinhood escrow has been deployed empty and paused. No production ARQ height is enrolled. The expensive Robinhood proof pilot is excluded from this route. The original bridge keeps its own verification rules for deposits, advances and settlement.
 
 The [instant escrow](../../Gh0stInstantLockbox.sol) starts paused. It pays directly from GH0ST deposited in that escrow. An accepted withdrawal consumes the burn ID, decreases backing and pays the exact signed recipient in one Robinhood transaction. There is no reserve advance, reimbursement or later proof job. The route cannot spend balances held in the legacy lockbox or the shared reserve.
 
@@ -30,3 +30,15 @@ Keep the funded route untouched. The current EVM return path pins the legacy esc
 ## Local result on 14 December 2026
 
 Both tests passed. Eight separate checks of the already signed certificate, ECDSA signing and aggregation took 815 ms in one process. The encoded authorization was 712 bytes. The single simulated release consumed 237,682 gas. The full test suite took 64.4 seconds including fixture generation and contract compilation. Ganache used its JavaScript fallback. This is a local cost sample and excludes network latency.
+
+## Paused deployment on Robinhood
+
+On 14 December 2026 the [deployment transaction](https://robinhoodchain.blockscout.com/tx/0x29cf829ae8bddb2fbad983a8fac999abfd55e47fd5f849a43b620449b8c182ab) created [the instant escrow](https://robinhoodchain.blockscout.com/address/0x06749a7162b0de81ff6d28466b6f58428778A01A) and [its attestation verifier](https://robinhoodchain.blockscout.com/address/0xBf4AB519b1AD966305100921c4B2Fc5E72B0dAe9). No token approval or funding was included. **Do not send funds directly to the escrow.**
+
+At Robinhood height 137,726,397 the receipt was canonical, all twelve member checks passed, both the GH0ST balance and recorded reserve were zero, the deposit nonce was zero, and the escrow was paused. The verifier committed to the proposed ARQ committee and Category 5 roster. Its first height and epoch are deliberately unset. The constructor limits were 10 GH0ST backing, 1 GH0ST per release and 2 GH0ST over a rolling day. The maximum is a limit on deposits, not an allocation from the existing reserve.
+
+The unsigned request specified 2,704,631 gas with a maximum cost of 0.000069999999183954 ETH. The signed transaction specified 3,550,277 gas at a maximum 25,030,000 wei per gas. Its maximum exposure of 0.00008886343331 ETH exceeded the intended 0.00007 ETH ceiling. The receipt charged 0.000047096025696 ETH. The review page cannot enforce fields in a wallet's final broadcast. Use a signer that enforces the maximum on the fully formed transaction for any further capped deployment.
+
+The deployed configuration has a one-time handover step. The guardian must supply eight distinct, sorted bridge approvals binding the escrow, committed roster, first height, parent and epoch. Successful binding leaves the escrow paused. Signing keys must verify a canonical validator handover independently. The escrow alone cannot establish which fork is canonical. Do not bind or enable the route without verifying the chain transition, loss recovery and the route-specific accounting.
+
+The legacy four-seat route is independent. Its proof format cannot accept an arbitrary eight-seat certificate. Before moving production traffic, reconcile legacy credits and outstanding claims, retain legacy receipt verification and ensure a working path for remaining users. Keep the new deposit admission pin disabled until the coordinated validator release. The current native route rejects reserved EVM aliases. The older EVM and wallet route remains separate.
