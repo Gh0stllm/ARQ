@@ -187,6 +187,41 @@ pub fn trial_sign(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<
     sign_inner(statement, seat, secret)
 }
 
+/// Successor signing is separate from the original four-seat entry point.
+/// Require the full release-pinned roster and verify the local secret pair.
+pub fn sign_successor_vote(
+    statement: &Statement,
+    seat: u8,
+    roster: &[u8],
+    secret: &[u8],
+) -> Result<Vec<u8>> {
+    use sha3::{Digest, Sha3_256};
+    const NEXT: [u8; 32] =
+        hex_32("8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6");
+    ensure!(
+        statement.chain == MAINNET_CHAIN
+            && statement.height > 4
+            && statement.round == 0
+            && statement.roster == NEXT
+            && seat < 12
+            && roster.len() == 12 * SEAT_PK_LEN,
+        "invalid successor vote"
+    );
+    let digest: [u8; 32] = Sha3_256::new()
+        .chain_update(ROSTER_CTX)
+        .chain_update(statement.chain)
+        .chain_update(roster)
+        .finalize()
+        .into();
+    ensure!(digest == NEXT, "wrong successor keys");
+    let i = usize::from(seat) * SEAT_PK_LEN;
+    let public = &roster[i..i + SEAT_PK_LEN];
+    check_local_pair(secret, public)?;
+    let raw = sign_inner(statement, seat, secret)?;
+    verify_successor_vote(statement, seat, public, &raw)?;
+    Ok(raw)
+}
+
 fn sign_inner(statement: &Statement, seat: u8, secret: &[u8]) -> Result<Vec<u8>> {
     let mut msg = statement.bytes(seat);
     let pair = sign_pair(&msg, domain_ctx(), secret)?;

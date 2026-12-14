@@ -9,7 +9,7 @@ from pathlib import Path
 def quorum(seats):
     return 2*seats//3+1
 
-def check(paths, threshold=9, joint=False):
+def check(paths, threshold=9, joint=False, selection=False):
     if threshold not in (8,9):
         raise ValueError('unknown trial threshold')
     if not __debug__ or len(paths)!=3:
@@ -24,6 +24,7 @@ def check(paths, threshold=9, joint=False):
     epochs=set()
     anchors=set()
     payments={}
+    selected={}
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
         assert [s for s in lines if s.startswith('PASS ')]==[f'PASS {k}']
@@ -52,6 +53,15 @@ def check(paths, threshold=9, joint=False):
             assert len(reports)==4
             assert set(reports)=={f'joint replay {seat} {24+offset} {expected}'
                                   for seat in range(4*k,4*k+4)}
+        if selection:
+            assert threshold==8
+            reports=[s for s in lines if s.startswith('selection ')]
+            assert len(reports)==4
+            for line in reports:
+                _,seat,num=line.split()
+                i=int(seat)
+                assert i//4==k and i not in selected
+                selected[i]=int(num)
         audited=set()
         for line in lines:
             if line.startswith('payments '):
@@ -144,6 +154,11 @@ def check(paths, threshold=9, joint=False):
                 ordinary_min_s=min(stable),normal_count=len(stable),archives=sizes,
                 replays=sum(mode=='replay' for _,mode,*_ in rows.values()),
                 quorum=threshold,blocks=len(times),signed_transfers=total)
+    if selection:
+        assert set(selected)==set(range(12)) and payments
+        for i,count in selected.items():
+            assert count>0 and count==sum(rows[i,h][1]=='vote' for h in range(4,25))
+        result.update(locked_votes=sum(selected.values()),selection_seats=len(selected))
     if joint:
         result.update(joint_replay_seats=12)
     if offset:
@@ -182,6 +197,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--threshold',type=int,choices=(8,9),default=9)
     parser.add_argument('--joint',action='store_true',help='require successor audit for every seat')
+    parser.add_argument('--selection',action='store_true')
     parser.add_argument('logs',nargs=3)
     args=parser.parse_args()
-    check(args.logs,args.threshold,args.joint)
+    check(args.logs,args.threshold,args.joint,args.selection)

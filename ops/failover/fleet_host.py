@@ -135,6 +135,17 @@ def audit():
         assert all(threshold<=r['pre']<=12 and threshold<=r['cat']<=12 for r in events)
         if plan.get('fresh'):
             assert len(set(r['payment'] for r in events))==len(events)
+            if plan.get('selection'):
+                checks=0
+                for event in events:
+                    if event['mode']!='vote':
+                        continue
+                    path=d/'rounds'/str(event['h'])
+                    files=[path/f'resume-{j}-selection' for j in range(12)]
+                    present=[j for j,file in enumerate(files) if file.is_file() and file.stat().st_size==3311]
+                    assert len(present)>=8 and i in present
+                    checks+=1
+                print('selection',i,checks,flush=True)
             print('payments',json.dumps([[i,r['h'],r['view'],r['sender'],r['amount'],r['payment']]
                                          for r in events]),flush=True)
         if plan.get('approvals'):

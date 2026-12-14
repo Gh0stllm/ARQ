@@ -245,3 +245,19 @@ Equal totals are a point-in-time check. They cannot establish individual payout 
 For the original reserve, run `node ops/failover/legacy-payouts.mjs "$PAYOUT_COPY"` on a directory with a local `queue.json` array and corresponding `<height>.cert` archives. Each row contains the lower-case ARQ burn ID without a 0x prefix in `tx`, numeric `height`, exact Robinhood `recipient`, decimal string `units` in base units and the 0x-prefixed Robinhood payout transaction `hash`. Keep the queue and archives outside the repository.
 
 The checker validates the ARQ certificate, envelope, burn ID, escrow, amount, recipient and EVM alias, then matches a successful canonical Robinhood receipt and exact Advanced and Transfer events. It compares the unresolved entries to the original contract's outstanding advances. A mismatch, incomplete receipt or missing file stops the check. Completeness depends on an up-to-date burn index. Cross-check its cursor and the reserve totals. This tool cannot send funds.
+
+## Successor candidate verification
+
+The successor signer in `bin/arq-local-validator/src/handoff/selection.rs` consumes the verified joint handoff. Its separate ML-DSA candidate signatures bind the committee and complete execution statement, including the parent and gas. The exclusive signing journal persists a height-wide execution lock before publication. The signer requires eight distinct matching selections, then independently checks eight prevotes before precommitting and eight precommits before issuing the Category 5 pair. The original four-seat threshold stays unchanged. Never restore a stale or incomplete signing journal.
+
+Use the fresh instant trial described above. Run the following after the three workers finish. Check the 12 lock reports before settlement. The fleet checker counts all signed workload entries. The EVM replay separates the three burns from the 18 remaining transfers.
+
+```sh
+python3 -B ops/failover/check_fleet.py --threshold 8 --selection host0.log host1.log host2.log
+node bridge/robinhood/evm/epoch/replay-fleet.mjs "$TRIAL/ledger" host0.log host1.log host2.log
+node ops/failover/check-candidates.mjs "$OBSERVER_COPY" "$ANCHOR_CERT" "$NEXT_CERT"
+```
+
+The candidate check uses the release validator with the qwen-execution-v2 feature. It compares one local execution per seat index to a public certificate and verifies snapshot immutability. Never install the fixture constructor, synthetic proposal clients or repinned binaries on mainnet. The staging proposer assumes crash failures. The live service still needs a production transport and admission path with durable proposal recovery, identity provisioning, and an integrated test spanning the actual epoch transition. Signed selection alone cannot ensure progress if incompatible candidate locks are formed.
+
+For the new Robinhood route, `bridge/robinhood/evm/epoch/boundary.mjs` decodes the Rust endorsement file and checks the pinned last and first blocks against local results. It assembles an unsigned guardian call only with eight distinct valid bridge authorizations. The guardian must check the on-chain member list and contract state. Binding and opening are separate actions. The old verifier cannot consume a successor burn and the original contract still accepts direct deposits. Do not permit an irreversible burn unless a compatible payout path is available.

@@ -14,6 +14,8 @@ def split(d, hosts, out):
     if len(list(net.glob('val-*')))!=12:
         raise ValueError('12-seat disposable build required')
     plan=json.loads((net/'plan.json').read_text())
+    if plan.get('fresh') and 'candidate.lock(' in (d/'bin/arq-local-validator/src/quorum.rs').read_text():
+        plan['selection']=True
     if plan.get('instant') and (d/'bin/arq-local-validator/src/attest.rs').is_file():
         plan['approvals']=True
     out.mkdir(mode=0o700)

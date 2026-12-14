@@ -4,7 +4,7 @@
 use super::*;
 use anyhow::Context;
 use arq_cat5::Statement;
-use arq_consensus::certificates::{Ballot, Phase, signer::Journal};
+use arq_consensus::certificates::{Attestation, Ballot, DOMAIN as VOTE, Phase, signer::Journal};
 use arq_crypto::Keys;
 use arq_state::Receipt;
 use arq_types::Reader;
@@ -128,6 +128,80 @@ impl Selected<'_> {
         ensure!(self.voters.contains(&seat), "local selection missing");
         Ok(self.candidate.ballot())
     }
+    fn quorum(&self, seat: u8, phase: Phase, votes: &[Attestation]) -> Result<Ballot> {
+        let mut ballot = self.prevote(seat)?;
+        ballot.phase = phase;
+        ensure!(
+            (MIN..=12).contains(&votes.len()),
+            "insufficient votes or excess records"
+        );
+        let mut seen = BTreeSet::new();
+        for vote in votes {
+            let i = usize::from(vote.voter);
+            ensure!(i < 12 && seen.insert(i), "invalid voter");
+            arq_crypto::verify(
+                &self.candidate.epoch.legacy[i],
+                &ballot.bytes(vote.voter),
+                VOTE,
+                &vote.signature,
+            )?;
+        }
+        ensure!(seen.contains(&usize::from(seat)), "local vote missing");
+        Ok(ballot)
+    }
+
+    pub fn vote(
+        &self,
+        journal: &mut Journal,
+        seat: u8,
+        key: &Keys,
+        prior: Option<&[Attestation]>,
+    ) -> Result<Attestation> {
+        let mut ballot = self.prevote(seat)?;
+        let committee = Committee::new(
+            self.candidate
+                .epoch
+                .legacy
+                .iter()
+                .cloned()
+                .map(|k| (k, 1))
+                .collect(),
+        )?;
+        // Check the durable execution including result fields beyond the legacy block ID.
+        self.candidate.lock(journal, seat, key)?;
+        if let Some(votes) = prior {
+            self.quorum(seat, Phase::Prevote, votes)?;
+            ensure!(
+                journal.recovery_phase(&ballot, u16::from(seat))?.is_some(),
+                "missing durable prevote"
+            );
+            ballot.phase = Phase::Precommit;
+        }
+        journal.sign(&committee, u16::from(seat), key, &ballot)
+    }
+
+    pub fn category_vote(
+        &self,
+        journal: &mut Journal,
+        seat: u8,
+        key: &Keys,
+        secret: &[u8],
+        precommits: &[Attestation],
+    ) -> Result<Vec<u8>> {
+        let ballot = self.quorum(seat, Phase::Precommit, precommits)?;
+        ensure!(
+            journal.recovery_phase(&ballot, u16::from(seat))? == Some(Phase::Precommit),
+            "missing durable precommit"
+        );
+        self.candidate.lock(journal, seat, key)?;
+        arq_cat5::sign_successor_vote(
+            self.statement(),
+            seat,
+            &self.candidate.epoch.category,
+            secret,
+        )
+    }
+
     pub fn statement(&self) -> &Statement {
         &self.candidate.statement
     }

@@ -193,3 +193,22 @@ These results cover a historical workload and process failures. They do not esta
 At ARQ height 77,194 the original reserve ledger had six deposits, zero spendable wGH0ST and 0.000741726 wGH0ST in fees. At Robinhood height 137,876,976 the old contract held 6.000005981 GH0ST of backing and reported 5.999264255 GH0ST in outstanding advances. The difference matched the recorded fees exactly. The new escrow was empty, paused and had no enrolled activation height.
 
 The [payout check](legacy-payouts.mjs) at Robinhood height 137,881,396 matched all six indexed ARQ burns to the exact recipients and amounts in six successful Robinhood transfers. The 5.999264255 GH0ST already reached recipients. Reimbursement of the reserve remains outstanding. This comparison neither settles the advances nor prevents new arrivals.
+
+## Three-host candidate selection and bridge trials
+
+[Two independent disposable ledgers](contabo-selection.json) each completed 21 blocks. Each carried 18 newly signed transfers and three burns. The coordinator withheld or partially distributed the initial proposal at four heights. On three other heights it stopped all four validator processes on the proposed leader's server. The other eight completed two heights per outage. With only seven seats online the chain stopped. All 12 histories agreed after recovery. Every host recovered the compressed archive from each of six possible fragment pairs.
+
+| 14 December 2026 | Signed selection | Full successor signer |
+| --- | ---: | ---: |
+| Local locked votes / catch-up replays | 227 / 25 | 216 / 36 |
+| Ordinary intervals | 18 | 18 |
+| Mean interval in seconds | 5.0003 | 5.0003 |
+| Range in seconds | 4.8622–5.1403 | 4.4240–5.5781 |
+| Deliberate seven-vote halt interval | 13.1474 s | 13.2509 s |
+| Next interval | 6.8480 s | 6.7493 s |
+
+The first build exercised the extra durable selection lock. The second also used the new prevote and precommit checks and the successor dual-signature path after the disposable bootstrap at height four. Each build pins test public keys in a separate source copy. The committee, host credentials and client balances were disposable. Slot timing includes a scheduled publication wait. These short tests measure neither sustained mixed traffic nor Byzantine resilience.
+
+Each burn collected eight remote test signatures during a different four-seat outage. A subsequent local EVM replay with a mock token and simulated clock verified all six releases, exact recipients, amounts, retry safety and duplicate rejection. No Robinhood mainnet release was attempted.
+
+A separate read-only test at mainnet block 77,389 reproduced the certified result from a copied 77,388 snapshot with each of 12 seat indices. These were local executions of one historical batch. During the second trial both nonvoting observers matched 49 mainnet blocks from 77,457 through 77,505. The 48 mainnet intervals averaged 5.0018 seconds.

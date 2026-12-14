@@ -4,7 +4,7 @@ import struct, subprocess, sys, threading, time
 from pathlib import Path
 
 V = './arq-local-validator'
-PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval')
+PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval','selection')
 LIMIT = 600000
 
 def atomic(path, data):

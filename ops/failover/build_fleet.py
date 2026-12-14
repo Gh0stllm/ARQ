@@ -18,6 +18,39 @@ def edit(path, changes):
         data=data.replace(before,after)
     path.write_text(data)
 
+def enable_selection(d,chain):
+    if len(chain)!=32 or chain.hex()=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f':
+        raise ValueError('refusing production chain')
+    ops=d.parent/'source/ops/failover'
+    pins=d/'bin/arq-local-validator/src/handoff.rs'
+    with pins.open('a') as out:
+        out.write('\n'+(ops/'selection_fixture.rs').read_text().replace('FIXTURE_CHAIN',chain.hex()))
+    # The trial chain is checked above. Restrict the new primitive to this
+    # exact disposable key set. No signing pin is changed in the source repo.
+    plan=json.loads((d/'net/plan.json').read_text())
+    assert plan['chain']==chain.hex() and len(bytes.fromhex(plan['roster']))==32
+    edit(d/'bin/arq-cat5/src/lib.rs',[
+        ('8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6',plan['roster'])])
+    hook='    let prior = journal.recovery_phase'
+    check='        authority.verify_set(&statement, &extra)?;'
+    edit(ops/'quorum.rs',[
+        ('    for phase in [Phase::Prevote', '    let mut prepared=None;\n    for phase in [Phase::Prevote'),
+        ('journal.sign(&committee, me as u16, &k, &ballot)?','selected.vote(&mut journal,me as u8,&k,prepared.as_deref())?'),
+        ('if phase == Phase::Prevote {\n            continue;', 'if phase == Phase::Prevote {\n            prepared=Some(set);\n            continue;'),
+        ('let vote = authority.local_vote(me, &statement)?;', '''let vote=if h==4 {
+                authority.local_vote(me,&statement)?
+            } else {
+                let mut secret=Zeroizing::new(Vec::new());
+                File::open("arq-cat5.key")?.take(5025).read_to_end(&mut secret)?;
+                selected.category_vote(&mut journal,me as u8,&k,&secret,&set)?
+            };'''),
+        (hook,(ops/'selection_driver.rs').read_text()+'\n'+hook),
+        (check,check+'''
+        ensure!(selected.statement().bytes(me as u8)==statement.bytes(me as u8),"statement mismatch");
+        if body.len()==3481 && body[114]==10 && extra.iter().filter(|v|set.iter().any(|a|a.voter==u16::from(v[202]))).count()<8 {
+            println!("need {}", if set.len()<=extra.len() {"precommit"}else{"cat5"}); return Ok(());
+        }''')])
+
 def build(work, seats, threshold=9, fresh=False, instant=False):
     if instant and not fresh:
         raise ValueError("instant requires fresh disposable clients")
@@ -146,6 +179,8 @@ def build(work, seats, threshold=9, fresh=False, instant=False):
              'let args: Vec<_> = std::env::args().skip(1).collect();\n    if let [cmd,seat,expiry] = args.as_slice() && cmd == "attest" {return attest::attest(seat.parse()?,expiry.parse()?);}')])
         subprocess.run(['cargo','check','--release','--offline','-p','arq-local-validator'],cwd=d,
                        env={**os.environ,'CARGO_TARGET_DIR':str(d/'target')},check=True)
+    if fresh:
+        enable_selection(d,chain)
     builder['compile_trial'](d)
     if fresh:
         subprocess.run(['cargo','build','--release','--locked','--offline','--target',
