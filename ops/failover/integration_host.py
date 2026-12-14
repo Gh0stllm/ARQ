@@ -62,7 +62,10 @@ def inspect():
         assert [r['height'] for r in rows[:21]]==list(range(4,25))
         for row in rows[:21]:
             h=row['height']
-            raw=(home/'blocks'/str(h)).read_bytes()
+            from retention import read
+            raw=read(home/'blocks'/str(h))
+            if group and h<=22:
+                assert (home/'blocks'/f'{h}.zst').is_file() and not (home/'blocks'/str(h)).exists()
             body,votes=pa.unpack(raw,h)
             assert row['tx']==c.digest(body).hex()
             packed=sp.check_output(['zstd','-q','-3','-c'],input=raw)

@@ -75,7 +75,14 @@ class Handler(socketserver.BaseRequestHandler):
                     if not allowed(peer) or code >= len(PHASES) or str(h) not in schedule:
                         return
                     p = location(h,PHASES[code],me)
-                    data = p.read_bytes() if p.is_file() else b''
+                    if PHASES[code]=='archive' and config.get('continuous'):
+                        from retention import read
+                        try:
+                            data=read(p)
+                        except FileNotFoundError:
+                            data=b''
+                    else:
+                        data = p.read_bytes() if p.is_file() else b''
                     if config.get('bounded'):
                         from ingress import send_payload
                         send_payload(conn, PHASES[code], data)

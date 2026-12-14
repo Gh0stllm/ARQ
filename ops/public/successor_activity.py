@@ -1,0 +1,76 @@
+"""Queue scheduled local payments under the existing admission lock.
+
+The clock and finality belong to the distributed scheduler. Missing work
+leaves an idle slot. Only the original service account has an activity key.
+"""
+from pathlib import Path
+import json,os,time,subprocess,shutil
+import fleet
+from coordination import CHAIN,digest,require
+from dispatch import enqueue,once
+from proof_archive import profile,successor_record
+
+
+def queue_batch(data,tx,attachments,prepared):
+    parent=fleet.status(0)
+    h=int(parent['height'])+1
+    body=bytes(data)
+    require(profile(h)[:2]==(12,8) and parent['chain']==CHAIN.hex()
+            and digest(body).hex()==tx and body.startswith(
+                (b'ARQ_TRANSFER_BATCH_V1',b'ARQ_QWEN_PAY_1',b'ARQ_QWEN_STEP_2')))
+    state=fleet.STATE
+    rd=state/'rounds'/str(h)
+    if attachments:
+        rd.mkdir(mode=0o700,exist_ok=True)
+        once(rd/'candidate.tx',body)
+        once(rd/'qwen.json',json.dumps(attachments).encode())
+    receipt=dict(prepared,chain=parent['chain'])
+    enqueue(state/'bodies',parent,h,body,receipt,fleet.check_bridge)
+    until=time.monotonic()+12
+    while time.monotonic()<until:
+        try:
+            committed,row,_,_=successor_record(state,h,parent['chain'])
+        except FileNotFoundError:
+            time.sleep(.04)
+            continue
+        require(committed==body and all(row[k]==receipt[k] for k in
+                    ('tx','chain','height','root','gas','success','output')))
+        once(state/'receipts'/tx,json.dumps(row,sort_keys=True).encode())
+        if attachments:
+            once(rd/'receipt.json',json.dumps(row).encode())
+        return
+    raise RuntimeError('no certified local receipt')
+
+
+def run(key):
+    # The activity producer uses this transport exclusively in this process.
+    fleet.propose=queue_batch
+    last=-1
+    while True:
+        try:
+            with (fleet.STATE/'val-0/db/snapshot').open('rb') as f:
+                header=f.read(55)
+            require(len(header)==55 and header[:47]==b'ARQ_LOCAL_DB_V1'+CHAIN)
+            h=int.from_bytes(header[47:],'little')
+            if (h>last and profile(h)[0]==12 and
+                    shutil.disk_usage(fleet.STATE).free>10*1024**3):
+                stamp=(fleet.STATE/'val-0/receipts'/str(h)).stat().st_mtime
+                age=time.time()-stamp
+                if .09<=age<.34:
+                    with fleet.lock(fleet.STATE/'submit.lock'):
+                        if (int(fleet.status(0)['height'])==h and
+                                not (fleet.STATE/'bodies'/str(h+1)).exists()):
+                            last=h
+                            fleet.produce_activity(key)
+                            continue
+                elif age>=.34:
+                    last=h
+        except BlockingIOError:
+            pass
+        except (OSError,ValueError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
+            print('scheduled batch deferred',type(exc).__name__,flush=True)
+        time.sleep(.042)
+
+
+if __name__=='__main__':
+    run(os.environ['ARQ_ACTIVITY_KEY'])

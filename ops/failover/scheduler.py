@@ -118,6 +118,11 @@ def run(worker, pool, release, *, limit=None):
                 and row['chain']==after['chain'] and row['success']=='true')
         if mode=='vote':
             require(row['tx']==digest(selected[1]).hex())
+        if worker.me>=4 and height>=first+2:
+            from retention import compress
+            old=worker.home/'blocks'/str(height-2)
+            if old.exists():
+                compress(old)
         worker.schedule.next=height+1
         print(json.dumps(dict(height=height,mode=mode,seat=worker.me,root=row['root'],
                               tx=row['tx'])),flush=True)

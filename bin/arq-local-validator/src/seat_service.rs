@@ -7,7 +7,39 @@ use std::io::BufRead;
 
 const MAX: u64 = 36_000_041 + 12 * (3312 + arq_cat5::VOTE_SIZE) as u64;
 
-fn read_cert(path: &Path) -> Result<Vec<u8>> {
+pub(super) fn read_cert(path: &Path) -> Result<Vec<u8>> {
+    if !path.try_exists()? {
+        use std::process::{Command, Stdio};
+        let compressed = path.with_extension("zst");
+        let meta = fs::symlink_metadata(&compressed)?;
+        ensure!(
+            meta.is_file() && meta.len() <= MAX + 200_000,
+            "bad compressed archive"
+        );
+        let mut child = Command::new("/usr/bin/zstd")
+            .args(["-q", "-d", "-M64MB", "-c"])
+            .arg(compressed)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut data = Vec::new();
+        let result = child
+            .stdout
+            .take()
+            .context("missing decoder")?
+            .take(MAX + 1)
+            .read_to_end(&mut data);
+        if result.is_err() || data.len() > MAX as usize {
+            let _ = child.kill();
+        }
+        let status = child.wait()?;
+        result?;
+        ensure!(
+            status.success() && (41..=MAX as usize).contains(&data.len()),
+            "invalid compressed archive"
+        );
+        return Ok(data);
+    }
     let f = File::open(path)?;
     ensure!(
         f.metadata()?.is_file() && f.metadata()?.len() <= MAX,

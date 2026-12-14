@@ -10,7 +10,7 @@ import sys
 import time
 
 BASE = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE.parent / "public"))
+sys.path.insert(0, "/opt/arq-public" if str(BASE).startswith("/opt/arq-qwen/") else str(BASE.parent / "public"))
 from proof_archive import read_cert, unpack, profile
 
 VIEW = Path("/var/lib/arq-public/view")

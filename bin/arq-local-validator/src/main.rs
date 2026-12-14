@@ -492,11 +492,7 @@ fn audit_successors(root: &Path, bundle: &Path, blocks: &Path, last:u64, seat:us
     ensure!(last>start && last<=9_007_199_254_740_991,"invalid final height");
     let mut epoch=arq_local_validator::handoff::verified_successor(bundle,ledger.chain(),start,ledger.root())?;
     for h in start+1..=last {
-        let f=File::open(blocks.join(h.to_string()))?;
-        let size=36_000_041 + 12 * (3312 + arq_cat5::VOTE_SIZE);
-        ensure!(f.metadata()?.is_file() && f.metadata()?.len()<=size as u64, "invalid archive");
-        let mut buf=Vec::new();
-        f.take(size as u64+1).read_to_end(&mut buf)?;
+        let buf=seat_service::read_cert(&blocks.join(h.to_string()))?;
         epoch.replay(&mut ledger,&buf,|state,body|{
             let import=check_deposit(root,body)?;
             apply_body(state,body,import.as_ref())

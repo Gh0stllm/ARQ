@@ -12,7 +12,7 @@ def pack(build,hosts,output):
     fleet_pack.split(build,hosts,base)
     output.mkdir(mode=0o700)
     files={'fleet_host.py':HERE/'integration_host.py','fleet.py':HERE.parent/'contabo/fleet.py'}
-    for n in ('scheduler','dispatch','peer','ingress','seat_service','agreement'):
+    for n in ('scheduler','retention','dispatch','peer','ingress','seat_service','agreement'):
         files[n+'.py']=HERE/(n+'.py')
     for n in ('publish','proof_archive','admit','successor_admission'):
         files[n+'.py']=HERE.parent/'public'/(n+'.py')

@@ -1,0 +1,22 @@
+{
+  "blocks": 21,
+  "workers": 12,
+  "quorum": 8,
+  "hosts": 3,
+  "certifiedReceipts": 252,
+  "compressedRoundTrips": 252,
+  "published": 21,
+  "walletHeights": [
+    5,
+    6,
+    21,
+    23
+  ],
+  "outages": 3,
+  "minorityGapSeconds": 15.009,
+  "intervalMean": 4.9994,
+  "intervalMin": 4.983,
+  "intervalMax": 5.016,
+  "lastRoot": "808432b79683ef4b9462b810bb1d2c2166c0ca4adb61296db8342d44e24eb43e",
+  "mainnet": false
+}
