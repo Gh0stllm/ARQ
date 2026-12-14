@@ -11,7 +11,12 @@ plan=json.loads(Path('plan.json').read_text())
 threshold=plan.get('voting_threshold',9)
 if threshold not in (8,9):
     raise ValueError("unknown staging quorum")
-plan.update(start=start,last=last)
+checkpoint=plan.get('checkpoint')
+offset=checkpoint['height']-3 if checkpoint else 0
+if checkpoint:
+    assert threshold==8 and offset>0 and len(checkpoint['roots'])==22
+    print('checkpoint',checkpoint['height'],checkpoint['transfers'],checkpoint['roots'][-1],flush=True)
+plan.update(start=start,first=4+offset,last=last+offset)
 if not __debug__ or k not in range(3) or len(plan['pins'])!=12 or start-time.time()<1:
     raise RuntimeError("invalid host, roster or start time")
 workers={}
@@ -41,6 +46,8 @@ def wait(h):
         if all(len(rows(i))>=h-3 for i in workers):
             group=[rows(i)[h-4] for i in workers]
             assert len({r['root'] for r in group})==1
+            if checkpoint:
+                assert all(r['h']==h+offset and r['root']==checkpoint['roots'][h-3] for r in group)
             print('commit',h,'local workers',len(group),'max seconds',
                   round(max(r['work'] for r in group),3),flush=True)
             return
@@ -78,9 +85,9 @@ def inject():
             cut=time.time()
             time.sleep(10)
             for i in workers:
-                assert (folder(i)/f'rounds/19/resume-{i}-prevote').exists()
-                assert not (folder(i)/f'rounds/19/resume-{i}-precommit').exists()
-                assert not (folder(i)/f'val-{i}/blocks/19').exists()
+                assert (folder(i)/f'rounds/{19+offset}/resume-{i}-prevote').exists()
+                assert not (folder(i)/f'rounds/{19+offset}/resume-{i}-precommit').exists()
+                assert not (folder(i)/f'val-{i}/blocks/{19+offset}').exists()
             print('minority gap',cut,time.time(),flush=True)
             for i in halted:
                 launch(i)
@@ -95,7 +102,7 @@ def audit():
         d=folder(i)
         subprocess.run(['./arq-local-validator','audit-seat','.',str(i)],check=True,cwd=d)
         events=rows(i)
-        assert [r['h'] for r in events]==list(range(4,last+1))
+        assert [r['h'] for r in events]==list(range(4+offset,last+offset+1))
         assert all(threshold<=r['pre']<=12 and threshold<=r['cat']<=12 for r in events)
         states.append([r['root'] for r in events])
         print('events',json.dumps([[i,r['h'],round(r['wall'],4),r['mode'],r['pre'],r['cat'],
@@ -103,9 +110,9 @@ def audit():
     assert all(chain==states[0] for chain in states)
     print('history',digest(json.dumps(states[0]).encode()),flush=True)
     blocks=folder(ids[0])/f'val-{ids[0]}/blocks'
-    raw=[(blocks/str(h)).read_bytes() for h in range(4,last+1)]
-    m,pieces=pack(4,raw)
-    expected=dict(enumerate(raw,4))
+    raw=[(blocks/str(h+offset)).read_bytes() for h in range(4,last+1)]
+    m,pieces=pack(4+offset,raw)
+    expected=dict(enumerate(raw,4+offset))
     for i,j in itertools.combinations(range(4),2):
         assert restore(m,digest(m),{i:pieces[i],j:pieces[j]})==expected
     print('compression',sum(map(len,raw)),len(m)+len(pieces[0]),'six pairs ok',flush=True)
