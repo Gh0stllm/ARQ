@@ -123,3 +123,11 @@ footer{font-size:11px}
 .mode:hover{background:rgba(var(--tint),.18)}
 @media(max-width:600px){.mode{font-size:11px;padding:7px 9px}#health span,#name span{display:none}#health{padding:6px}}
 @media(max-width:370px){.mode span{display:none}header{padding-inline:5px;gap:1px}#motion,#expand,#mini{width:28px}}
+
+.model-note{color:#b9b6bd;text-align:center;text-wrap:balance;font-size:13px;line-height:1.5;max-width:565px;margin:0 auto 16px}
+.model-note a{color:var(--accent);white-space:nowrap}
+.model-note a:hover{text-decoration:underline}
+#intro{margin-bottom:14px}
+.talking .model-note{font-size:12px;margin-bottom:9px}
+@media(max-width:520px),(max-height:730px){.model-note,.talking .model-note{font-size:11.5px;margin-bottom:10px}#intro{margin-bottom:10px}}
+@media(max-height:420px){.talking .model-note{display:none}}

@@ -91,9 +91,9 @@ $('details').onclick=e=>{const d=$('details'),b=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()};
 $('model').onclick=$('about').onclick=()=>{
   dialog('How it works',[
-    'Four copies of Qwen3 1.7B answer independently on one server. The service checks that the replies match and verifies two Category 5 signatures per validator before showing an answer.',
+    'ARQ mainnet stores the Qwen3 1.7B weights. For regular chat, four copies of the model run off-chain on one server in ARQ’s execution layer. The service checks that the replies match and verifies two Category 5 signatures per validator before showing an answer.',
     'The starting block is the latest verified ARQ block when generation begins. The AI validators include its reference in your signed receipt. Your message stays off-chain.',
-    'After the answer is signed, its receipt hash joins a batch in an ARQ payment block. Follow the block link to check the proof. Your chat needs no wallet or gas.',
+    'The service queues a hash of the signed receipt for a batch on ARQ mainnet. Follow the block link to check the proof. Your chat needs no wallet or gas.',
     'The signatures confirm agreement. Qwen can still be wrong.',
     'A monitor checks the four mainnet validators and their five-second block target. If it loses a signature or blocks fall behind, chat pauses.',
     profile?.ready?'Last checked block #'+profile.height+' · '+profile.occupied+' of '+profile.capacity+' request slots in use.':'Chat is reconnecting.'

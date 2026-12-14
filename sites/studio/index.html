@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100f10">
 <title>@NAME@ · ARQ</title>
-<meta name="description" content="Chat with @NAME@ on ARQ’s dedicated AI servers. Stream replies and explore the model’s signed test runs.">
+<meta name="description" content="ARQ stores @NAME@ on its staging chain. ARQ’s execution layer runs regular chat off-chain.">
 <link rel="icon" href="./assets/arq-icon.png">
 <link rel="stylesheet" href="./studio.css">
 <script type="module" src="./app.js"></script>
@@ -52,11 +52,12 @@
 <h1>@HEAD@ <em>@ITALIC@</em></h1>
 </div>
 <div id="write">
+<p class="model-note">ARQ stores @SHORT@’s weights on its staging chain. ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="problem" role="alert" hidden></div>
 <form id="form">
 <textarea id="prompt" rows="1" maxlength="1800" aria-label="Message @NAME@" placeholder="Ask @SHORT@ anything…" required></textarea>
 <div class="bar">
-<button id="privacy" type="button"><svg><use href="#stack"/></svg>Off-chain</button>
+<button id="privacy" type="button"><svg><use href="#stack"/></svg>Off-chain chat</button>
 <small id="count"></small>
 <button type="submit" id="send" aria-label="Send message" disabled><svg><use href="#arrow"/></svg></button>
 </div>
@@ -71,11 +72,11 @@
 <small id="phase">Waiting for a prompt</small>
 <div id="graph"></div>
 <dl><dt>First text</dt><dd id="latency">—</dd><dt>Elapsed</dt><dd id="elapsed">—</dd><dt>Output tokens</dt><dd id="tokens">—</dd><dt>Model</dt><dd>Q4_K_M</dd></dl>
-<p>This chat runs on an ARQ server. Responses stream straight here without a blockchain transaction.</p>
+<p>ARQ’s execution layer uses a copy of @SHORT@ restored from its staging blockchain. No prompt, reply or receipt goes on-chain in regular chat.</p>
 <a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Signed staging runs <svg><use href="#out"/></svg></a>
 </section>
 <dialog id="about"><div class="bar"><h2>@NAME@</h2><button id="dismiss" aria-label="Close">×</button></div>
-<p>@MAKER@’s @NAME@ runs on a dedicated ARQ server using the original Q4_K_M model. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
+<p>ARQ’s staging chain holds @MAKER@’s @NAME@ model weights. In regular chat, ARQ’s execution layer runs a verified copy on a dedicated server. Mainnet validators do not process these messages. Replies can contain mistakes. Check important details against the <a href="https://docs.arq.fyi/">ARQ docs</a>.</p>
 <p>Each message sends up to four previous exchanges from this chat, trimmed to fit. Chat history stays in this tab’s session storage and may return if your browser restores the tab. Use Clear to remove it.</p>
 <p>The server processes text in memory. This chat has no wallet, signatures or on-chain record. Keep passwords, seeds and private keys out of messages.</p>
 <a class="link" href="https://explorer.arq.fyi/@MODEL@/" target="_blank" rel="noopener">Explore recorded staging blocks <svg><use href="#out"/></svg></a></dialog>

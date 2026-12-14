@@ -1,0 +1,7 @@
+.model-note{font-size:13px;line-height:1.5;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:560px;color:#bcb7b0}
+.model-note a{color:var(--gold,#ffc065);white-space:nowrap;text-decoration:none}
+.model-note a:hover{text-decoration:underline}
+#intro h1{margin-bottom:16px}
+.talking .model-note{font-size:12px;margin-bottom:8px}
+@media(max-width:520px),(max-height:720px){.model-note,.talking .model-note{font-size:11.5px;margin-bottom:9px}#intro h1{margin-bottom:10px}}
+@media(max-height:420px){.talking .model-note{display:none}}

@@ -5,7 +5,7 @@ const key='arq.public.pending.v1'
 const ui=studio({
   name:'Qwen',
   about:[
-    'ARQ permanently stores your question and answer as readable token IDs. Leave out passwords, keys and personal details.',
+    'ARQ mainnet stores Qwen’s weights. In public mode, mainnet validators run the model and permanently record your question and answer as readable token IDs. Leave out passwords, keys and personal details.',
     'Each run starts with just this question. Your regular chat history stays separate. Four validators process 20 tokens per block over six blocks. A sponsor pays up to 0.0197 ARQ.',
     'The model can give incorrect wallet and bridge instructions. Check the official documentation before signing. Reference notes are separate from the generated answer.'
   ],

@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101010">
 <title>Qwen · ARQ</title>
-<meta name="description" content="Chat with Qwen on ARQ. Four AI validators sign every reply.">
+<meta name="description" content="ARQ mainnet stores Qwen’s weights. ARQ’s execution layer runs regular chat off-chain.">
 <link rel="icon" href="/assets/arq-icon.png">
 <link rel="stylesheet" href="/chat.css?v=4">
 <link rel="stylesheet" href="/activity.css">
+<link rel="stylesheet" href="/model.css">
 <script src="/app.js?v=4" type="module"></script>
 </head>
 <body>
@@ -56,6 +57,7 @@
 <h1>What’s on your <em>mind?</em></h1>
 </div>
 <div id="writer">
+<p class="model-note">ARQ mainnet stores Qwen’s weights. ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="notice" role="status" hidden></div>
 <form id="composer">
 <textarea id="question" rows="1" aria-label="Message Qwen" placeholder="Ask Qwen anything…" required maxlength="512"></textarea>
@@ -91,7 +93,7 @@
     <div class="railTitle">ARQ mainnet <span id="feedState">Checking</span></div>
     <div id="blocks"></div>
     <div id="chainList"></div>
-    <p>Look for the receipt hash beside your answer. Only the proof goes on-chain.</p>
+    <p>ARQ batches a hash of the signed receipt into a mainnet block. Your question and reply stay off-chain.</p>
     <a class="viewAll" href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Open explorer <svg><use href="#out"/></svg></a>
   </section>
 </section>
