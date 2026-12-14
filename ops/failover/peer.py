@@ -239,7 +239,9 @@ if __name__ == '__main__':
     count=len(config['pins'])
     if count not in (4,12,13) or len(set(config['pins']))!=count or len(config['endpoints'])!=count:
         raise ValueError("invalid roster")
-    quorum=2*count//3+1
+    quorum=config.get('voting_threshold',2*count//3+1)
+    if (count,quorum) not in ((4,3),(12,8),(12,9),(13,9)):
+        raise ValueError("invalid trial threshold")
     others = [i for i in range(count) if i != me]
     links={}
     locks={i:threading.Lock() for i in others}
