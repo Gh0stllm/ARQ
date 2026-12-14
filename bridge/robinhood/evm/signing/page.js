@@ -91,6 +91,11 @@ async function refreshQuote(){
     el('nonce').textContent=String(quote.nonce);
     el('funding').textContent='Remaining route estimate: '+quote.estimatedRouteETH+' ETH. Wallet balance: '+quote.walletETH+' ETH.'+
         (Number(quote.estimatedRouteShortfallETH)>0?' The round trip needs an estimated additional '+quote.estimatedRouteShortfallETH+' ETH. This deployment is funded.':'');
+    if(quote.stage==='instant'){
+        document.title='ARQ · Paused escrow deployment';
+        el('description').textContent='Robinhood Chain 4663. Deploy an empty, paused escrow. Your account is the guardian. Activation requires a separate handover signed by eight of twelve bridge keys. No approval, deposit or transfer is included.';
+        el('funding').textContent='Limits in GH0ST — 10 backing, 1 per withdrawal, 2 over 24 hours. The wallet must show a total maximum fee at or below 0.00007 ETH. Leave unsigned if the fee, nonce or account differs. Creation hash '+quote.initCodeKeccak256;
+    }
     return changed;
 }
 (async()=>{
