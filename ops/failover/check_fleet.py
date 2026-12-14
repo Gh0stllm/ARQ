@@ -7,17 +7,23 @@ from pathlib import Path
 def quorum(seats):
     return 2*seats//3+1
 
-def check(paths):
+def check(paths, threshold=9):
+    if threshold not in (8,9):
+        raise ValueError('unknown trial threshold')
     if not __debug__ or len(paths)!=3:
         raise ValueError('supply three worker logs in placement order with assertions enabled')
     rows={}
     histories=set()
     roots=set()
     outages={}
+    minority=[]
     sizes=[]
     for k,path in enumerate(paths):
         lines=Path(path).read_text().splitlines()
         assert f'PASS {k}' in lines
+        announced=[line for line in lines if line.startswith('ready ')]
+        assert len(announced)==1
+        assert (int(announced[0].split()[-1]) if 'quorum' in announced[0] else 9)==threshold
         audited=set()
         for line in lines:
             if line.startswith('seat='):
@@ -31,37 +37,70 @@ def check(paths):
                 h,t,u=line.split()[2:]
                 assert int(h)==6+4*k and float(u)-float(t)>=9.99
                 outages[int(h)+1]=(float(t),float(u))
+            if line.startswith('minority gap '):
+                minority.append(tuple(map(float,line.split()[2:])))
             if line.startswith('compression '):
                 assert line.endswith('six pairs ok')
                 sizes.append(tuple(map(int,line.split()[1:3])))
             if line.startswith('events '):
                 for i,h,wall,mode,pre,cat,work in json.loads(line[7:]):
-                    assert i//4==k and (i,h) not in rows
-                    assert 9<=pre<=12 and 9<=cat<=12
-                    rows[i,h]=(wall,mode,work)
+                    assert i//4==k and (i,h) not in rows and 4<=h<=24
+                    assert mode in ('vote','replay')
+                    assert threshold<=pre<=12 and threshold<=cat<=12
+                    rows[i,h]=(wall,mode,work,pre,cat)
         assert audited==set(range(k*4,k*4+4))
         assert sum(s.startswith('history ') for s in lines)==1
     assert len(roots)==len(histories)==1 and len(rows)==12*21
     assert len(outages)==len(sizes)==3
     times={}
     for h in range(4,25):
-        times[h]=sorted(rows[i,h][0] for i in range(12))[quorum(12)-1]
-    for h,(t,u) in outages.items():
-        assert times[h-1]<=t+.3 and min(rows[i,h][0] for i in range(12))>=u-.3
-    for h in (19,20):
-        assert all(rows[i,h][1]=='replay' for i in (0,4,8))
-        assert all(rows[i,h][1]=='vote' for i in range(12) if i%4)
-        assert all(rows[i,h][0] < rows[i,h+1][0] for i in range(12))
+        times[h]=sorted(rows[i,h][0] for i in range(12))[threshold-1]
+    if threshold==9:
+        for h,(t,u) in outages.items():
+            assert times[h-1]<=t+.3 and min(rows[i,h][0] for i in range(12))>=u-.3
+        for h in (19,20):
+            assert all(rows[i,h][1]=='replay' for i in (0,4,8))
+            assert all(rows[i,h][1]=='vote' for i in range(12) if i%4)
+        blocked=set(outages)
+    else:
+        for h,(t,u) in outages.items():
+            host=(h-7)//4
+            assert times[h-1]<=t+.3
+            for slot in (h,h+1):
+                assert t<times[slot]<u
+                assert any(rows[i,slot][1]=='vote' for i in range(12) if i//4!=host)
+                for i in range(12):
+                    wall,mode,_,pre,cat=rows[i,slot]
+                    assert pre==cat==8
+                    if i//4==host:
+                        assert mode=='replay' and wall>=u-.3
+                    else:
+                        # A signer can finish by replaying a peer's final archive.
+                        # All eight live seats must finish before the host returns.
+                        assert t<wall<u
+        assert len(minority)==3
+        cut=max(t for t,_ in minority)
+        restore=min(u for _,u in minority)
+        assert restore-cut>=8 and times[18]<cut+.3
+        assert min(rows[i,19][0] for i in range(12))>=restore-.3
+        blocked={19}
+    for i in range(12):
+        assert all(rows[i,h][0]<rows[i,h+1][0] for h in range(4,24))
     intervals={h:round(times[h]-times[h-1],4) for h in range(5,25)}
-    stable=[t for h,t in intervals.items() if h not in outages and h-1 not in outages]
+    stable=[t for h,t in intervals.items() if h not in blocked and h-1 not in blocked]
     result=dict(root=roots.pop(),history=histories.pop(),intervals=intervals,
                 ordinary_mean_s=round(statistics.mean(stable),4),ordinary_max_s=max(stable),
                 ordinary_min_s=min(stable),normal_count=len(stable),archives=sizes,
-                replays=sum(mode=='replay' for _,mode,_ in rows.values()),
-                quorum=quorum(12),blocks=len(times),signed_transfers=1+sum(h%3+1 for h in range(5,25)))
+                replays=sum(mode=='replay' for _,mode,*_ in rows.values()),
+                quorum=threshold,blocks=len(times),signed_transfers=1+sum(h%3+1 for h in range(5,25)))
     print(json.dumps(result,sort_keys=True))
     assert min(stable)>4 and max(stable)<6, 'ordinary completion interval outside staging gate'
     return result
 
 if __name__=='__main__':
-    check(sys.argv[1:])
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--threshold',type=int,choices=(8,9),default=9)
+    parser.add_argument('logs',nargs=3)
+    args=parser.parse_args()
+    check(args.logs,args.threshold)
