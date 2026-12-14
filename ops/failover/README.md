@@ -164,3 +164,13 @@ This harness is deliberately restricted to disposable chains and a bounded trans
 ### Inactive validator preparation
 
 The standby provisioning script creates four host-local key sets and returns public bytes only. It never enrolls a validator, starts a service, changes an active key or signs a transaction. Repeated use on an existing installation checks its start index and permissions. A separate public roster checker combines both public exports with the four original policies. The [roster digest](standby-roster.json) deliberately carries a null activation height. A public digest cannot restore a lost signer. Key recovery and a non-equivocating handover still require verification before activation.
+
+### Mixed transaction rehearsal
+
+To add three burns to a fresh transfer run, add `--instant` to the twelve-seat `--threshold 8 --fresh` builder. This modifies the disposable source tree to give each test account one simulated wGH0ST. In the staging ledger a single fixed test address and destination apply. The preloaded balance is a fixture and is never a valid deposit proof for the real chain. Follow the normal isolated host procedure. Keep the three complete logs in host order without truncating the public certificate lines. Run from the repository root with the original private build still available.
+
+```sh
+node bridge/robinhood/evm/epoch/replay-fleet.mjs "$base/fresh/ledger" "$host0" "$host1" "$host2"
+```
+
+The script checks the ordinary timing gate, outages, minority halt and replay counts. It verifies the three certificates using the test chain and roster, then simulates a guardian and eight disposable bridge signers binding the test epoch in a private EVM. It checks a separate payout for each burn, verifies both balances and rejects repeated payouts. Only the public aggregate results belong in Git.
