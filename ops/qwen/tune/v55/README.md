@@ -50,3 +50,7 @@ A separate fee reference in both web views lists the assets for the three networ
 python v55/verify_heldout.py "$TOKENIZER"
 python v55/check_ui.py "$CHROME_BINARY"
 ~~~
+
+## Staging record
+
+All [32 regular worker answers](evidence/committee.jsonl) passed the development checks. The ledger [replay report](evidence/report.json) records 42 inference slots, 126 concurrent test payments, 168 verified Category 5 vote pairs, 600 generated IDs and four matching state roots. Ten slots deferred inference on deadline, one on disagreement and one on worker unavailability. None missed the five-second slot budget. The separate new-wording failure still excludes this revision from promotion.
