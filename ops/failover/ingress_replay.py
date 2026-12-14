@@ -14,6 +14,7 @@ import threading
 import time
 
 import peer as p
+import dispatch
 from coordination import CHAIN, require
 from ingress import select
 
@@ -37,6 +38,8 @@ def worker(me, start):
     db.mkdir(parents=True)
     (p.home/'blocks').mkdir()
     Path('rounds').mkdir()
+    Path('bodies').mkdir()
+    Path('receipts').mkdir()
     Path('public').symlink_to('../input/public')
     for name in ('arq-local-validator','arq-node'):
         Path(name).symlink_to('../input/'+name)
@@ -49,14 +52,34 @@ def worker(me, start):
         for h in range(first,first+18):
             status=p.status()
             require(status['chain']==CHAIN.hex() and status['root']==parent and int(status['height'])==h-1)
-            archive=Path('../input')/str(h)
-            raw=archive.read_bytes()
-            require(raw[:19]==b'ARQ_LOCAL_COMMIT_V2' and int.from_bytes(raw[19:27],'little')==h)
-            body=raw[39:39+int.from_bytes(raw[35:39],'little')]
+            def execute(data):
+                with open('preview.tx','wb') as f:
+                    f.write(data)
+                fields=p.command(p.V,'preview-batch',db,'preview.tx')
+                return dict(chain=CHAIN.hex(),**dict(x.split('=',1) for x in fields.split()))
+            def payments(data,receipt):
+                require(data.startswith((b'ARQ_TRANSFER_BATCH_V1',b'ARQ_TRANSFER_BATCH_V2')))
+            def validate(data):
+                row=execute(data)
+                dispatch.check(status,h,data,row)
+                payments(data,row)
+            if me < 4:
+                raw=(Path('../input')/str(h)).read_bytes()
+                require(raw[:19]==b'ARQ_LOCAL_COMMIT_V2' and int.from_bytes(raw[19:27],'little')==h)
+                admission=raw[39:39+int.from_bytes(raw[35:39],'little')]
+                dispatch.enqueue('bodies',status,h,admission,execute(admission),payments)
+            def unavailable():
+                raise LookupError('waiting for admission')
+            def source(view):
+                return dispatch.source('bodies',h,lambda:p.pull(pool,h,'body',range(4)),
+                                       unavailable,validate)
             at=origin+(h-first)*5
-            result=select(root,db,p.V,me,h,bytes.fromhex(parent),at,lambda _:body,
+            result=select(root,db,p.V,me,h,bytes.fromhex(parent),at,source,
                           lambda n,k:p.pull(pool,n,k,p.others),p.fetch,lambda:False)
-            require(result is not None and result[1]==body)
+            require(result is not None)
+            body=result[1]
+            receipt=execute(body)
+            archive=Path('../input')/str(h)
             selected=time.monotonic()-at
             subprocess.run([p.V,'replay-round','.', '0',archive,'rounds/'+str(h)],
                            check=True,stdout=subprocess.DEVNULL,timeout=20)
@@ -64,8 +87,9 @@ def worker(me, start):
             require(int(tip['height'])==h)
             parent=tip['root']
             stored=p.home/'blocks'/str(h)
+            dispatch.publish('receipts',status,h,body,receipt,tip,stored)
             packed=subprocess.check_output(['zstd','-q','-3','-c',stored])
-            require(subprocess.check_output(['zstd','-q','-d','-c'],input=packed)==raw)
+            require(subprocess.check_output(['zstd','-q','-d','-c'],input=packed)==archive.read_bytes())
             print(json.dumps(dict(h=h,seat=me,root=parent,bytes=len(body),view=result[0],
                                   select_ms=round(selected*1000),total_ms=round((time.monotonic()-at)*1000),
                                   compressed=len(packed),voting=False)),flush=True)

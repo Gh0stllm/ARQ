@@ -327,3 +327,17 @@ The separate seal operation permanently retires a journal at a specific verified
 The peer identity script generates local TLS certificates and prints only the public certificates. The transport challenge checks the twelve expected certificate fingerprints in both directions. Transport identity provides no block authorization. Rust verifies the signed selection, precommit and Category 5 quorum independently. Keep peer endpoints, client keys and operational directories out of source control.
 
 The ingress replay harness uses temporary transport identities with no signing keys. It compares preselected mainnet transaction bodies against executed four-seat certificates. The separate signed drill runs an isolated roster and intentionally stops groups of four. Neither drill accepts public RPC submissions.
+
+### Verifying the shadow workers
+
+On the secondary hosts the observer follows the old signed feed. Each seat receives only a read-only mount of compressed blocks. Install the model and base drop-ins on the preflight template and the observer. The observer also uses replay-observer.conf to select the same validator executable in its private mount namespace. The observer and preflight workers require access to the local model sockets. No signing material goes into the replay tree.
+
+Capture the most recent 240 preflight journal messages on each secondary host in plain message format. Compare the two captures with a recent 50-block explorer response.
+
+```sh
+python3 -B ops/failover/compare_live.py blocks.json first.log second.log
+```
+
+The checker rejects gaps, stale workers relative to the sample, conflicting roots and claims that shadow processes are voting. It compares evidence from the captured interval. Independently verify a signed snapshot with anchor.mjs to check the current committee.
+
+The payment dispatch exercise stages each transaction only at the four admission peers. Other proposers fetch it over authenticated transport. Each seat executes the selected transaction, verifies the archived certificate and writes a local receipt only after checking the committed state. The immutable receipt writer requires a locally verified archive and a local execution result. It does not authenticate arbitrary input. This exercise uses archived payments and deliberately excludes wallet keys and live submission.

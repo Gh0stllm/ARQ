@@ -1,0 +1,22 @@
+{
+  "kind": "archived-mainnet-batches",
+  "first": 78185,
+  "last": 78202,
+  "heights": 18,
+  "seats": 12,
+  "hosts": 3,
+  "comparisons": 216,
+  "voting": false,
+  "matched": true,
+  "compressionRoundTrips": 216,
+  "maxSelectionMs": 162,
+  "maxTotalMs": 205,
+  "meanTotalMs": 145.5,
+  "maxView": 0,
+  "bodySizes": [
+    3499,
+    6976,
+    10453
+  ],
+  "finalRoot": "8dae3912bc89f4e6e7aa72b6bc7182a25d4ab1bfc68e56416506582179ae0334"
+}
