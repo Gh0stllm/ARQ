@@ -16,6 +16,7 @@ PENDING=HOME/'pending'
 WAITING=HOME/'waiting.json'
 LIMIT=8
 MAX_WAIT=600
+planner=None
 GUARD=Path('/run/arq-qwen-guard/health.json')
 def cmd(tool,*args):
     return subprocess.check_output([BIN/tool,*map(str,args)],text=True,timeout=4,stderr=subprocess.DEVNULL).strip()
@@ -50,7 +51,10 @@ def update():
         ACTIVE.unlink()
         return
     request=job['request']
+    limit=job.get('limit',120)
     cursor=len(job['tokens'])
+    if type(limit) is not int or limit not in range(20,121,20) or cursor>=limit or cursor%20:
+        raise ValueError('invalid signed length')
     step=VIEW/'inference'/f'{request}-{cursor}.json'
     if not step.exists():return
     index=json.loads(step.read_bytes())
@@ -69,13 +73,13 @@ def update():
         if (hashlib.sha3_256(raw).hexdigest()!=request or body[92:92+len(raw)]!=raw
             or int.from_bytes(raw[90:98],'little')!=job['fee']):
             raise ValueError('unexpected sponsor call')
-        if info['sponsor']!=ADDRESS or info['limit']!=120:raise ValueError('unexpected opening')
-        args,fee=public_call(info['prompt'],job['consent'])
+        if info['sponsor']!=ADDRESS or info['limit']!=limit:raise ValueError('unexpected opening')
+        args,fee=public_call(info['prompt'],job['consent'],limit)
         if fee!=job['fee'] or int(row['fee'])<fee:raise ValueError('wrong fee')
         budget.confirm(bytes.fromhex(job['id']),args,fee)
     job['heights'].append(h)
     job['tokens'].extend(info['tokens'])
-    if len(job['tokens'])==120:
+    if len(job['tokens'])==limit:
         job['state']='complete'
         save(target,job)
         PENDING.unlink(missing_ok=True)
@@ -107,8 +111,13 @@ def tick():
             save(result(key),dict(state='expired',id=key))
         else:keep.append(row)
     if keep!=rows:save(WAITING,keep)
-    if not keep or active:return
+    if not keep:return
     row=keep[0]
+    if planner is not None:
+        limit=planner.poll(row)
+        if limit is None:return
+        row=dict(row,limit=limit)
+    if active:return
     try:
         code,_=start(row)
     except (ValueError,sqlite3.IntegrityError):
@@ -139,8 +148,10 @@ def answer(req):
     client=req['client']
     if not isinstance(client,str) or not re.fullmatch('[0-9a-f]{64}',client):raise ValueError()
     if PENDING.exists() and not active:raise RuntimeError('unreconciled call')
-    if not active and not rows:return start(req)
-    if len(rows)>=LIMIT or sum(x['client']==client for x in rows)>=2:
+    if not active and not rows and planner is None:return start(req)
+    # The unsigned head occupies the active slot while its length is being checked.
+    tail=rows if active else rows[1:]
+    if len(rows)>=LIMIT or sum(x['client']==client for x in tail)>=2:
         return 429,dict(state='busy')
     if Path('/opt/arq-q20/testing').exists():return 503,dict(state='paused')
     row=dict(req,expires=int(time.time())+MAX_WAIT)
@@ -157,7 +168,9 @@ def start(req):
     if not (0<=time.time()-guard['published']<7 and healthy(guard)):
         raise RuntimeError('not fresh')
     tokens=req['tokens']
-    args,fee=public_call(tokens,req['consent'])
+    limit=req.get('limit',120)
+    if type(limit) is not int or limit not in range(20,121,20):raise ValueError('invalid limit')
+    args,fee=public_call(tokens,req['consent'],limit)
     if (not (Path('/opt/arq-q20/execute')).is_file()
         or not all(Path(f'/run/arq-q20/tuned-{i}').is_socket() for i in range(4))):
         return 503,dict(state='paused')
@@ -169,7 +182,8 @@ def start(req):
         if (tip.get('updated')!='11' or tip.get('active')=='true' or tip['parts']!='34' or int(acct['balance'])<fee
             or acct['policy']!='Some(Ml)' or cmd('arq-wallet','address',KEY)!=ADDRESS):
             return 503,dict(state='paused')
-        budget.reserve(bytes.fromhex(key),tokens,req['consent'])
+        if time.time()>=req.get('expires',float('inf')):return 503,dict(state='paused')
+        budget.reserve(bytes.fromhex(key),tokens,req['consent'],limit)
         dest=Path(d)/'call'
         cmd('arq-wallet','sign',KEY,CHAIN,ADDRESS,acct['nonce'],acct['version'],int(tip['height'])+120,
             fee,1,dest,'call',MODEL,0,args.hex())
@@ -179,7 +193,7 @@ def start(req):
             or int.from_bytes(raw[98:114],'little')!=1):
             raise ValueError('wrong transaction')
         job=dict(id=key,state='running',consent=req['consent'],request=hashlib.sha3_256(raw).hexdigest(),
-                 tokens=[],heights=[],fee=fee)
+                 tokens=[],heights=[],fee=fee,limit=limit)
         atomic(HOME/'opening.signed',raw)
         save(ACTIVE,job)
         atomic(PENDING,raw)
@@ -204,8 +218,11 @@ class Service(socketserver.UnixStreamServer):
     def handle_error(self,*args):pass
 if __name__=='__main__':
     if not __debug__:raise RuntimeError('checks required')
+    if Path('/opt/arq-q20/auto-length').is_file():
+        from length_hint import Planner
+        planner=Planner()
     budget=Budget(HOME/'sponsor.sqlite')
     SOCK.unlink(missing_ok=True)
     with Service(str(SOCK),Handler) as s:
         SOCK.chmod(0o660)
-        s.serve_forever(poll_interval=1)
+        s.serve_forever(poll_interval=.25)

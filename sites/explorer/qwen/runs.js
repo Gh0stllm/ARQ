@@ -65,7 +65,7 @@ function add(step){
   $('steps').append(article)
   parts[step.cursor/20].className='ok'
 }
-let id='',cursor=0,lastHeight=0
+let id='',cursor=0,lastHeight=0,limit=120
 async function refresh(){
   try{
     const hash=location.hash.slice(1)
@@ -83,30 +83,35 @@ async function refresh(){
       id=next
       cursor=lastHeight=0
       $('steps').replaceChildren()
-      parts.forEach(p=>p.className='')
+      limit=120
+      parts.forEach(p=>{p.className='';p.hidden=false})
       $('request').textContent='Request · '+id
       $('request').href='#'+id
     }
-    while(cursor<120){
+    while(cursor<limit){
       parts[cursor/20].className='waiting'
       const s=await read(id+'-'+cursor)
       if(!s)break
       const tokens=t=>Array.isArray(t)&&t.every(n=>Number.isInteger(n)&&n>=0&&n<151936)
       if(s.request!==id||s.cursor!==cursor||s.height<=lastHeight||s.count!==20||
           !tokens(s.tokens)||s.tokens.length!==20||
-          (cursor===0?s.kind!=='open'||s.limit!==120||!tokens(s.prompt):s.kind!=='continue'))throw Error()
+          (cursor===0?s.kind!=='open'||![20,40,60,80,100,120].includes(s.limit)||!tokens(s.prompt):s.kind!=='continue'))throw Error()
       await archive(s.model)
+      if(!cursor){
+        limit=s.limit
+        parts.forEach((p,i)=>{p.hidden=i*20>=limit})
+      }
       add(s)
       cursor+=s.count
       lastHeight=s.height
-      $('status').textContent=cursor+' / 120 tokens recorded'
+      $('status').textContent=cursor+' / '+limit+' tokens recorded'
     }
-    $('status').textContent=!cursor?'No opening block found yet':cursor+' / 120 tokens recorded · '+(cursor===120?'Complete':'Waiting for the next step')
-    if(valid(hash)&&cursor===120)return
+    $('status').textContent=!cursor?'No opening block found yet':cursor+' / '+limit+' tokens recorded · '+(cursor===limit?'Complete':'Waiting for the next step')
+    if(valid(hash)&&cursor===limit)return
   }catch{
     $('status').textContent='Unable to confirm the next record. Retrying…'
   }
-  setTimeout(refresh,cursor===120?10000:4500)
+  setTimeout(refresh,cursor===limit?10000:4500)
 }
 window.addEventListener('hashchange',()=>location.reload())
 refresh()

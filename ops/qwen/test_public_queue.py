@@ -119,3 +119,22 @@ class Queue(unittest.TestCase):
         self.assertEqual(len(self.started),1)
         self.assertEqual([r['id'] for r in service.waiting()],
                          [body['id'] for body in sorted((d for c,d in replies if c==202),key=lambda d:d['ahead'])])
+
+    def test_planned_burst(self):
+        self.finish()
+        plan=Mock()
+        plan.poll.return_value=None
+        with patch.object(service,'planner',plan):
+            for i in range(1,4):
+                code,res=service.answer(dict(question(i),client='a'*64))
+                self.assertEqual((code,res['ahead']),(202,i-1))
+            self.assertEqual(service.answer(dict(question(4),client='a'*64))[0],429)
+            service.tick()
+            self.assertFalse(service.ACTIVE.exists())
+            for i in range(1,4):
+                plan.poll.return_value=20*i
+                service.tick()
+                self.assertEqual(service.start.call_args.args[0]['limit'],20*i)
+                self.assertEqual(self.started[-1],question(i)['id'])
+                self.finish()
+        self.assertEqual(service.waiting(),[])
