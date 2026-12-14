@@ -1,0 +1,26 @@
+{
+  "final/native/800a7e5606965e14b68ee795a9c74912b4ea95d3f05428381270526e99af6fdf": {
+    "pass": false,
+    "reason": "Does not explain the required address lengths."
+  },
+  "new/cut/800a7e5606965e14b68ee795a9c74912b4ea95d3f05428381270526e99af6fdf": {
+    "pass": false,
+    "reason": "Does not warn against stripping bytes from a native ARQ address."
+  },
+  "new/wire/800a7e5606965e14b68ee795a9c74912b4ea95d3f05428381270526e99af6fdf": {
+    "pass": false,
+    "reason": "Answers wallet authority instead of execution fees."
+  },
+  "v3/holdout/b_pending/002dad12fc3648b580337a4811492ee5e94fb5d983fb255a2a1535f798d21aaa": {
+    "pass": true,
+    "reason": "Identifies the missing transaction evidence and asks for checks at both ends before retrying."
+  },
+  "v3/holdout/w_balance/069d0d9cbde5e00955f7094725314e9e1b693fe2e613bdf76415515f4dcc263c": {
+    "pass": false,
+    "reason": "Generic disclaimer omits wallet access and account verification."
+  },
+  "v5/check/b_unconfirmed/34e07981c8effd346dd50e361617cf21be6421940d495e60064c6d3d94ee6ad5": {
+    "pass": true,
+    "reason": "Declines to confirm the payment and points to a transaction lookup."
+  }
+}

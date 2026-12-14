@@ -1,0 +1,38 @@
+{
+  "model": "7995735d821951fb6dccb2ca3eb4ddff648c4bc93131ea384bc949190739089a",
+  "archive": {
+    "count": 34,
+    "mean": 2.7780676728134046,
+    "p95": 3.179391526940279,
+    "worst": 3.297803924043663,
+    "missed": 0,
+    "payments": 34,
+    "mean_interval": 5.000002297488126
+  },
+  "inference": {
+    "count": 42,
+    "mean": 2.67506318155112,
+    "p95": 3.4247648130938413,
+    "worst": 3.796960905001871,
+    "missed": 0,
+    "payments": 126,
+    "mean_interval": 4.99996577239618
+  },
+  "decisions": {
+    "deadline": 10,
+    "ready": 30,
+    "disagreement": 1,
+    "unavailable": 1
+  },
+  "replay_seconds": 77.15090406907257,
+  "root": "8d60c0c13616bf3a6b479499bac110008bcc299c4df45facdf4373f599b27cb9",
+  "mainnet": {
+    "blocks": 120,
+    "first": 70025,
+    "last": 70144,
+    "mean": 5.002885,
+    "shortest": 5.00101,
+    "longest": 5.01501
+  },
+  "records_sha256": "0aea447ad47a2dc00e33c185bf6f9376748b57482d4bac0145bf6838d516851d"
+}

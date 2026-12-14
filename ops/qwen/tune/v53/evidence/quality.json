@@ -1,0 +1,60 @@
+{
+  "routed/new": {
+    "correct": 14,
+    "total": 16,
+    "failures": [
+      "new/wire",
+      "new/cut"
+    ]
+  },
+  "routed/regression": {
+    "correct": 53,
+    "total": 54,
+    "failures": [
+      "v3/holdout/w_balance"
+    ]
+  },
+  "routed/final": {
+    "correct": 11,
+    "total": 12,
+    "failures": [
+      "final/native"
+    ]
+  },
+  "portable/new": {
+    "correct": 15,
+    "total": 16,
+    "failures": [
+      "new/cut"
+    ]
+  },
+  "portable/regression": {
+    "correct": 53,
+    "total": 54,
+    "failures": [
+      "v3/holdout/w_balance"
+    ]
+  },
+  "portable/final": {
+    "correct": 11,
+    "total": 12,
+    "failures": [
+      "final/native"
+    ]
+  },
+  "committee/new": {
+    "correct": 14,
+    "total": 16,
+    "failures": [
+      "new/wire",
+      "new/cut"
+    ]
+  },
+  "committee/regression": {
+    "correct": 12,
+    "total": 13,
+    "failures": [
+      "v3/holdout/w_balance"
+    ]
+  }
+}

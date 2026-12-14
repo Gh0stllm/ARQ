@@ -34,3 +34,7 @@ python v53/quality_wallet.py "$TOKENIZER" ../../../target/release/examples/ai-ce
 ~~~
 
 The signature tests deliberately corrupt copies of the evidence. The regular verifier expects rejection of a truncated certificate, a flipped signature byte and a modified answer. An unreviewed text variation or an incorrect answer blocks the quality check.
+
+## Rejection record
+
+The [quality gate](evidence/quality.json) rejected this checkpoint. Regular chat passed 78/82 locally and 26/29 on Contabo. Portable inference passed 79/82 locally. Remaining issues included address truncation, fee intent and balance visibility. A trial address-length heading still missed two length questions and was discarded. The [replay](evidence/report.json) covered 42 inference slots with 126 test payments and 168 verified vote pairs. Ten deadlines deferred inference. No late blocks were recorded.
