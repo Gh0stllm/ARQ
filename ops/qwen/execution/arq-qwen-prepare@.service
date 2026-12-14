@@ -1,0 +1,25 @@
+[Unit]
+Description=Prepare committed Qwen continuation on ARQ host group %i
+After=local-fs.target
+
+[Service]
+User=arq-member
+ExecStart=/usr/bin/python3 -IB /opt/arq-epoch12/warm_successor.py %i --seconds 0
+PrivateNetwork=yes
+ProtectSystem=strict
+PrivateDevices=yes
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+InaccessiblePaths=-/etc/arq-transport-v1 -/var/lib/arq-standby-v1 -/var/lib/arq-instant-standby-v1 -/run/credentials -/var/lib/arq-qwen-sponsor -/var/lib/arq-bridge
+LimitCORE=0
+MemoryMax=512M
+CPUQuota=60%
+Nice=10
+Restart=on-failure
+RestartSec=4
+
+[Install]
+WantedBy=multi-user.target
