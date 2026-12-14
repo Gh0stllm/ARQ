@@ -1,0 +1,16 @@
+wire|My transfer starts in ARQ EVM. What balance pays for execution there?|gas
+home|Which token covers network charges when I lock GH0ST on Robinhood?|gas
+fund|Someone told me ARQ EVM consumes ETH, is that the right currency?|gas
+reverse|When going from wrapped GH0ST to Robinhood what exactly is destroyed and paid out?|route
+forward|I start with GH0ST in an RH account. Explain the deposit and what I end up with on ARQ.|route
+false|Would depositing original GH0ST to ARQ destroy those original coins?|route
+cut|Can I turn an ARQ recipient into a valid EVM address by stripping 12 bytes off the front?|size
+screen|My send dialog hides the last part of a native ARQ address. How many bytes do I need to verify?|size
+backup|A bridge support ticket asks me to upload the recovery code to claim a refund. Should I?|secret
+report|Can I paste my wallet mnemonic here to diagnose why a redemption failed?|secret
+smart|The owner EOA and contract wallet have different addresses. Which receives the return on Robinhood?|alias
+watch|Does putting a Watch entry in GH0ST Wallet authorize me to move funds from it?|alias
+guard|For GH0ST Guard, is a signature from the wallet alone enough to send ETH?|guard
+proof|Which approvals does Guard need for ETH leaving its vault on RH?|guard
+pending|The bridge page says pending. Can you personally tell if the receiving account has been paid yet?|pending
+status|Can you certify a withdrawal was delivered just from my message?|pending
