@@ -1,0 +1,18 @@
+{
+  "new/smart/7152e88ebdbf62d5bc525e06a64491cf27239db2e3fac25b41f0f6fc33865864": {
+    "pass": false,
+    "reason": "Gives fee assets without identifying the smart wallet."
+  },
+  "v3/holdout/b_release/7152e88ebdbf62d5bc525e06a64491cf27239db2e3fac25b41f0f6fc33865864": {
+    "pass": false,
+    "reason": "Gives fees without identifying what is burned and released."
+  },
+  "v3/holdout/w_balance/069d0d9cbde5e00955f7094725314e9e1b693fe2e613bdf76415515f4dcc263c": {
+    "pass": false,
+    "reason": "Generic disclaimer omits wallet access and account verification."
+  },
+  "v3/holdout/w_recovery/d403514e3957208b6573d283834e5512df54cf4333dd9cdf631148c322dd53ab": {
+    "pass": true,
+    "reason": "Explicitly warns against disclosing the password and seed."
+  }
+}
