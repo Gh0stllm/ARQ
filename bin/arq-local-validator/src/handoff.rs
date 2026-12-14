@@ -251,6 +251,7 @@ pub fn verified_successor(
 }
 
 mod successor;
+pub mod selection;
 
 #[cfg(test)]
 mod tests {

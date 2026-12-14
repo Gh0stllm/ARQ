@@ -171,6 +171,60 @@ impl Journal {
         Ok(Some(expected.phase))
     }
 
+    /// Additional height-wide lock for the successor committee. The caller
+    /// holds this journal's exclusive lock until after signing and publication.
+    fn execution(&self) -> Result<Option<(u64, Id, Id)>> {
+        let path = self.dir.join("execution");
+        let f = match File::open(path) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let mut raw = Vec::new();
+        f.take(105).read_to_end(&mut raw)?;
+        ensure!(
+            raw.len() == 104 && hash(&[b"ARQ_LOCK_V1", &self.header(), &raw[..72]]) == raw[72..],
+            "corrupt execution lock"
+        );
+        let mut r = Reader(&raw);
+        Ok(Some((r.u64()?, r.array()?, r.array()?)))
+    }
+    pub fn bind_execution(
+        &mut self,
+        chain: Id,
+        key: &Policy,
+        height: u64,
+        block: Id,
+        digest: Id,
+    ) -> Result<()> {
+        ensure!(
+            chain == self.chain && key.address() == self.key && height > 0,
+            "wrong execution scope"
+        );
+        let prev = self.prior()?;
+        ensure!(
+            prev.is_empty() || Reader(&prev).u64()? <= height,
+            "stale execution"
+        );
+        if let Some((h, b, d)) = self.execution()? {
+            ensure!(
+                h < height || (h == height && b == block && d == digest),
+                "conflicting execution"
+            );
+        }
+        let mut raw = height.to_le_bytes().to_vec();
+        raw.extend(block);
+        raw.extend(digest);
+        raw.extend(hash(&[b"ARQ_LOCK_V1", &self.header(), &raw]));
+        let tmp = self.dir.join("execution.next");
+        let mut file = File::create(&tmp)?;
+        file.write_all(&raw)?;
+        file.sync_all()?;
+        fs::rename(tmp, self.dir.join("execution"))?;
+        File::open(&self.dir)?.sync_all()?;
+        Ok(())
+    }
+
     pub fn sign(
         &mut self,
         committee: &Committee,
@@ -185,6 +239,12 @@ impl Journal {
                 && k.policy().address() == self.key,
             "wrong signer scope"
         );
+        if let Some((h, block, _)) = self.execution()? {
+            ensure!(
+                ballot.height == h && ballot.round == 0 && ballot.block == Some(block),
+                "vote outside execution lock"
+            );
+        }
         let message = ballot.bytes(id);
         let digest = hash(&[&message]);
         let slot = (ballot.height, ballot.round, ballot.phase as u8);
