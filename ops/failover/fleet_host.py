@@ -59,7 +59,9 @@ def prepare():
         d=folder(i)
         for f in ('arq-local-validator','arq-node','trust.pem','peer.py'):
             os.link(f,d/f)
-        for f in ('genesis','public','bodies'):
+        if plan.get('fresh'):
+            os.link('proposals.py',d/'proposals.py')
+        for f in (('genesis','public') if plan.get('fresh') else ('genesis','public','bodies')):
             shutil.copytree(f,d/f)
         (d/'rounds').mkdir()
         (d/'config.json').write_text(json.dumps(dict(plan,seat=i)))
@@ -85,7 +87,11 @@ def inject():
             cut=time.time()
             time.sleep(10)
             for i in workers:
-                assert (folder(i)/f'rounds/{19+offset}/resume-{i}-prevote').exists()
+                if plan.get('fresh'):
+                    assert (folder(i)/'rounds/19/promise').exists()
+                    assert not (folder(i)/'rounds/19/candidate.tx').exists()
+                else:
+                    assert (folder(i)/f'rounds/{19+offset}/resume-{i}-prevote').exists()
                 assert not (folder(i)/f'rounds/{19+offset}/resume-{i}-precommit').exists()
                 assert not (folder(i)/f'val-{i}/blocks/{19+offset}').exists()
             print('minority gap',cut,time.time(),flush=True)
@@ -104,6 +110,10 @@ def audit():
         events=rows(i)
         assert [r['h'] for r in events]==list(range(4+offset,last+offset+1))
         assert all(threshold<=r['pre']<=12 and threshold<=r['cat']<=12 for r in events)
+        if plan.get('fresh'):
+            assert len(set(r['payment'] for r in events))==len(events)
+            print('payments',json.dumps([[i,r['h'],r['view'],r['sender'],r['amount'],r['payment']]
+                                         for r in events]),flush=True)
         states.append([r['root'] for r in events])
         print('events',json.dumps([[i,r['h'],round(r['wall'],4),r['mode'],r['pre'],r['cat'],
                                     round(r['work'],4)] for r in events]),flush=True)
