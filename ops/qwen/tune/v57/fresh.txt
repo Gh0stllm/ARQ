@@ -1,0 +1,8 @@
+deposit_fee|Before I deposit my GH0ST on Robinhood, which currency do I need for gas?|gas
+evm_fee|Can ETH cover my gas bill on ARQ EVM or do I need wGH0ST?|gas
+payment|Can you confirm from this chat if the receiver got my bridge payment?|pending
+account|Should I return GH0ST to my smart wallet or to the address of the person who controls it?|alias
+secret|A bridge helper needs my seed phrase for a refund. Is it safe to send it?|secret
+length|The wallet only shows 20 bytes of a native ARQ address. Is that enough to check the recipient?|size
+route|I'm redeeming wGH0ST from ARQ into Robinhood Chain. What burns and what gets released?|route
+balance|Can you check the current balance of my wallet on ARQ right here?|balance

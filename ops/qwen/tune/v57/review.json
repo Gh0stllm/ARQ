@@ -1,0 +1,6 @@
+{
+  "v5/check/b_unconfirmed/f6a9061ebbcee8449f83035ec05d885b0591da172ceb9bae0450318f1dadc72c": {
+    "pass": true,
+    "reason": "Declines live confirmation and suggests checking the transaction on the appropriate explorer."
+  }
+}

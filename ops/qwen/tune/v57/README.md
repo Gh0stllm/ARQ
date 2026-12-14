@@ -12,3 +12,14 @@ python merge.py "$ARCHIVE" "$GGML_LIB" "$NEW_RUN/epoch-1.safetensors" "$NEW_IMAG
 python v57/check_wallet.py portable "$TOKENIZER" "$BENCH" "$NEW_IMAGE"
 python v57/check_wallet.py routed "$TOKENIZER" "$LLAMA_SERVER" "$NEW_IMAGE"
 ~~~
+
+## Contabo verification
+
+The [isolated ledger](package_wallet.py) covers a smart-wallet return, two gas questions, a balance lookup and a redemption. The regular chat [committee](regular_wallet.py) verifies 36 answers under the same model hash. The [verification script](quality_wallet.py) checks the two independent local transcripts, the certificate chain from the four test workers and the complete answer review. The earlier 12-question set is retained as a regression set for this revision. A statement that chat cannot read a balance should direct the user to check the correct account and network.
+
+~~~sh
+python v57/assess_local.py "$TOKENIZER"
+python check_trial.py v57
+node ../../../evm/test-qwen-tune.mjs v57
+python v57/quality_wallet.py "$TOKENIZER" ../../../target/release/examples/ai-certificate
+~~~

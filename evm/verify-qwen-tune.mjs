@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto'
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url))
 const revision=process.argv[2]??'v2'
-assert(['v2','v3','v4','v5','v51','v52','v53','v55'].includes(revision))
+assert(['v2','v3','v4','v5','v51','v52','v53','v55','v57'].includes(revision))
 const dir = 'ops/qwen/tune/'+(revision==='v2'?'':revision+'/')
 const data = file => read(dir+'evidence/'+file)
 const rows = name => data(name+'.jsonl').toString().trim().split('\n').map(s=>JSON.parse(s))
@@ -25,8 +25,8 @@ const model=JSON.parse(read(dir+'candidate/manifest.json')).model
 const portable=name=>read('crates/state/src/portable/'+name+'.rs')
 const code=sha(data('chunks.txt'),portable('kernel'),portable('layout'))
 const uploads=rows('upload'), events=rows('slots')
-const cases=revision==='v55'?['new/smart','v4/unseen/b_gas','new/cut','new/wire','v3/holdout/b_release']:revision==='v53'?['new/smart','v4/unseen/b_gas','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision==='v52'?['v4/unseen/b_gas','v5/check/w_native','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision==='v51'?['v5/check/b_fee','v5/check/w_native','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision!=='v2'?['guard_eth','alias','inbound','destroy','g_planet']:['mode','privacy','security','deposit','return']
-const answers=rows(['v51','v52','v53','v55'].includes(revision)?'portable':revision==='v2'?'second':'probes')
+const cases=revision==='v57'?['new/smart','v4/unseen/b_gas','v3/holdout/w_balance','heldout/rh','v3/holdout/b_release']:revision==='v55'?['new/smart','v4/unseen/b_gas','new/cut','new/wire','v3/holdout/b_release']:revision==='v53'?['new/smart','v4/unseen/b_gas','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision==='v52'?['v4/unseen/b_gas','v5/check/w_native','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision==='v51'?['v5/check/b_fee','v5/check/w_native','v5/check/w_safe','v5/check/b_deposit','v5/check/b_redeem']:revision!=='v2'?['guard_eth','alias','inbound','destroy','g_planet']:['mode','privacy','security','deposit','return']
+const answers=rows(['v51','v52','v53','v55','v57'].includes(revision)?'portable':revision==='v2'?'second':'probes')
 const mac=rows('mac-full')
 const pinned={v2:'d9f1933072fb3c80adfd7727b9ef2f778085e951756392fdf6bca86923b1a5b1',
               v3:'6ef65305875ea8970794b82407fadf7fa2be875ee3517edbbacc3c9ac91ea191',
@@ -35,7 +35,8 @@ const pinned={v2:'d9f1933072fb3c80adfd7727b9ef2f778085e951756392fdf6bca86923b1a5
               v51:'23b07c60bc92fa418319a0911e997e56e5509122a231e45dbd676dd3b4b27376',
               v52:'0c61886d36bf9c0af5754fd911f8230330f092ecca23456f09681248f879f3a8',
               v53:'f2d84d73776020e84412d906031968c4a173fd5b6158204c6206209550d02b1f',
-              v55:'63987341b2a64d1803f992092e5cfb4ec404500e1a688123538f18278915a33c'}
+              v55:'63987341b2a64d1803f992092e5cfb4ec404500e1a688123538f18278915a33c',
+              v57:'e399441d042cff1f3002d2bda993e54b1db9433a672ee4b1c28d4d623fc826ba'}
 assert.equal(chainId,pinned[revision])
 assert.equal(uploads[0].chain,chainId)
 assert(uploads[0].chain!=='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f')
