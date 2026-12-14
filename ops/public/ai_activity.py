@@ -6,7 +6,7 @@ import re
 import secrets
 import tempfile
 
-MODELS = ('gemma','phi','qwen','huihui','dolphin','glm','glm-open')
+MODELS = ('gemma','phi','qwen','huihui','dolphin','glm','glm-open','opus-distill','kimi-distill','gpt-distill')
 META = Path('/var/lib/arq-qwen-receipts/events')
 HEX = re.compile('[0-9a-f]{64}')
 DOMAIN = b'ARQ_ACTIVITY_V1\0'

@@ -168,3 +168,9 @@ html[data-model=dolphin]{--accent:#86befb;--tint:84,166,255}
 html[data-model=glm]{--accent:#9dceff;--tint:117,181,255}
 html[data-model=glm-open]{--accent:#ffafda;--tint:255,147,199}
 #library{max-height:42dvh;overflow-y:auto}
+
+html[data-model=opus-distill]{--accent:#ffa386;--tint:255,163,134}
+html[data-model=gpt-distill]{--accent:#7de6bd;--tint:125,230,189}
+html[data-model=kimi-distill]{--accent:#b8adff;--tint:184,173,255}
+#library a+small{margin-top:15px}
+#library a{padding-block:9px}

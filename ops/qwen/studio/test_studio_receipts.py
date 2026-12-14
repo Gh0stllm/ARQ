@@ -46,3 +46,31 @@ class StudioReceiptTest(unittest.TestCase):
         self.assertEqual(len(other),8)
         self.assertEqual(set(keys + other),expected)
         self.assertEqual(chat.poll(other), [])
+
+    def test_worker_route_binding(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        for host, ports in chat.DISTILLS.items():
+            for slug in chat.LABELS:
+                with patch.object(chat, "available", return_value=True) as check:
+                    server = SimpleNamespace(model=host)
+                    handler = SimpleNamespace(server=server,path="/"+slug+"/status",reply=Mock())
+                    chat.Handler.do_GET(handler)
+                    if slug in ports:
+                        check.assert_called_once_with(ports[slug])
+                        handler.reply.assert_called_once_with(200,{"model":slug,"limit":384})
+                    else:
+                        check.assert_not_called()
+                        handler.reply.assert_called_once_with(404,{})
+                        handler.path="/"+slug+"/chat"
+                        handler.reply.reset_mock()
+                        chat.Handler.do_POST(handler)
+                        handler.reply.assert_called_once_with(404,{})
+
+    def test_distill_receipts_preserve_model(self):
+        for slug in chat.LABELS:
+            keys = [chat.activity(slug)["id"],chat.activity(slug,"Sample")["id"]]
+            rows = chat.poll([])
+            self.assertEqual([e["model"] for e in rows],[slug,slug])
+            self.assertEqual(list(map(ai_activity.commitment,rows)),keys)
+            self.assertEqual(chat.poll(keys),[])

@@ -11,6 +11,11 @@ EXTRA=threading.BoundedSemaphore(1)
 GLM=threading.BoundedSemaphore(1)
 FLAVORS={'gemma':'glm','phi':'glm-open'}
 EXTRAS={'gemma':'huihui','phi':'dolphin'}
+DISTILLS={'gemma':{'opus-distill':18469,'kimi-distill':18470},'phi':{'gpt-distill':18469}}
+LABELS={'opus-distill':'Qwen3.5 4B Heretic trained on Claude Opus 4.6 examples',
+        'kimi-distill':'Qwen3 4B trained on Kimi 2.5 examples',
+        'gpt-distill':'Qwen3 4B trained on GPT-5.2 High examples'}
+DISTILL_SLOTS={name:threading.BoundedSemaphore(1) for name in LABELS}
 LOCK=threading.Lock()
 QUEUE=None
 
@@ -116,6 +121,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        for model,port in DISTILLS[self.server.model].items():
+            if self.path=='/'+model+'/status':
+                return self.reply(200 if available(port) else 503,dict(model=model,limit=LIMIT))
         if self.path=='/glm/status':
             return self.reply(200 if available(18468) else 503,dict(model=FLAVORS[self.server.model],limit=LIMIT))
         if self.path=='/extra/status':
@@ -195,11 +203,13 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,RecursionError):
                 return self.reply(400,{})
             return self.reply(*sealed_chat.handle(self.path,body,self.server.model,SLOTS,self.private_answer))
-        if self.path not in ('/chat','/extra/chat','/glm/chat'):return self.reply(404,{})
+        ports=DISTILLS[self.server.model]
+        distill=next((key for key in ports if self.path=='/'+key+'/chat'),None)
+        if not distill and self.path not in ('/chat','/extra/chat','/glm/chat'):return self.reply(404,{})
         glm=self.path=='/glm/chat'
         extra=self.path!='/chat'
-        model=FLAVORS[self.server.model] if glm else EXTRAS[self.server.model] if extra else self.server.model
-        slots=GLM if glm else EXTRA if extra else SLOTS
+        model=distill if distill else FLAVORS[self.server.model] if glm else EXTRAS[self.server.model] if extra else self.server.model
+        slots=DISTILL_SLOTS[distill] if distill else GLM if glm else EXTRA if extra else SLOTS
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=32768 or self.headers.get_content_type()!='application/json':raise ValueError
@@ -207,22 +217,30 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError,RecursionError):
             return self.reply(400,dict(error='Check your message and try again.'))
         if not slots.acquire(blocking=False): return self.reply(429,dict(error='Model busy'))
-        # Four concurrent requests can each need a prompt and a reply row.
+        # Six concurrent requests can each need a prompt and a reply row.
         try:
             with LOCK:
-                if queue().execute("SELECT count(*) FROM pending").fetchone()[0]>4088:
+                if queue().execute("SELECT count(*) FROM pending").fetchone()[0]>4084:
                     slots.release()
                     return self.reply(503,{})
         except sqlite3.Error:
             slots.release()
             return self.reply(503,{})
-        c=http.client.HTTPConnection('127.0.0.1',18468 if glm else 18467 if extra else PORT,timeout=75 if glm else 45)
+        port=ports[distill] if distill else 18468 if glm else 18467 if extra else PORT
+        c=http.client.HTTPConnection('127.0.0.1',port,timeout=75 if glm or distill else 45)
         started=False
         try:
             if extra:
                 messages=[dict(role='assistant' if i%2 else 'user',content=t) for i,t in enumerate(turns)]
                 req=dict(messages=messages,max_tokens=LIMIT,temperature=.55,top_p=.91,stream=True,
                          stream_options=dict(include_usage=True))
+                if distill:
+                    messages.insert(0,dict(role='system',content=(
+                        'You are '+LABELS[distill]+'. You run on the ARQ execution layer. '
+                        'Identify yourself as a community Qwen derivative if asked about your identity. '
+                        'Regular chats publish activity commitments. The message text stays on the execution layer. '
+                        'Give a direct, concise answer.')))
+                    req.update(temperature=.6)
                 if glm:
                     req.update(chat_template_kwargs=dict(enable_thinking=False),temperature=.7)
                 url='/v1/chat/completions'
@@ -244,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
             started=True
             self.wfile.write(json.dumps({'text':'','begin':begin}).encode()+b'\n')
             answer=[]
-            deadline=time.monotonic()+(215 if glm else 150)
+            deadline=time.monotonic()+(215 if glm or distill else 150)
             while time.monotonic()<deadline:
                 line=r.readline(65536)
                 if not line:break

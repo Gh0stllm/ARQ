@@ -26,5 +26,26 @@
     "Huihui-GLM-4.7-Flash-abliterated.Q4_K_M.gguf",
     18132722048,
     "ca247d439725435ad5addc43926d311d0b0cd97cb65a32eb7d5b3ac479bf434d"
+  ],
+  "gpt-distill": [
+    "TeichAI/Qwen3-4B-Thinking-2507-GPT-5.2-High-Reasoning-Distill-GGUF",
+    "053e7f77142aeea5460d8aed2042ba04cca2bd79",
+    "Qwen3-4B-Thinking-2507-GPT-5.2-High-Reasoning-Distill.q4_k_m.gguf",
+    2497281056,
+    "bf84f588f417e30af53cdb4115675464fa23cc78878f14d891f9178174beb2d0"
+  ],
+  "opus-distill": [
+    "mradermacher/Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-heretic-GGUF",
+    "af39c6e127813da0e20fe84c8031833e674ed0f0",
+    "Qwen3.5-4B-Claude-4.6-Opus-Reasoning-Distilled-v2-heretic.Q5_K_M.gguf",
+    3074984576,
+    "c23aae854459ad3a345c03b7e9b2b62fa3be1ddf8a424ae76b93c93517da09bc"
+  ],
+  "kimi-distill": [
+    "khazarai/Qwen3-4B-Kimi2.5-Reasoning-Distilled-GGUF",
+    "d85db8ebe7b14a82c3d50fcff0c28841d883ee63",
+    "qwen3-4b-thinking-2507.Q6_K.gguf",
+    3306260704,
+    "63627f8180991a42d8673c57fe05e61850eaf5f1c976e00b6f3515ae07d2d7b6"
   ]
 }
