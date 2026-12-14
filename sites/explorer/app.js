@@ -1,5 +1,5 @@
 import {amount,readWindow,transactionCount,payloadRecords,isTransactionId} from './monitor.mjs'
-import {types,kindOf,feeUnit} from './kinds.mjs'
+import {types,kindOf,feeUnit,eventName} from './kinds.mjs'
 import {updateStage,gallery} from './motion.js'
 
 const $=id=>document.getElementById(id)
@@ -14,7 +14,7 @@ const link=(href,text,cls)=>{const a=node('a',text,cls);a.href=href;return a}
 const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
 let blocks=[],snapshot=[],target=5,held=false,paused=false,tip,proofHeight=0,connected=false,hint
 let failures=0,timer,generation=0,pending,seen=0,interval
-const label=b=>types[kindOf(b)][0]
+const label=b=>b.ai_activity?.length?eventName(b)+' · Activity':types[kindOf(b)][0]
 const timestamp=b=>Number.isFinite(b?.proposed_at_unix)?b.proposed_at_unix:null
 const delta=(b,prev)=>timestamp(b)&&timestamp(prev)?(timestamp(b)-timestamp(prev)).toFixed(2)+' s':'—'
 const theme=(n,b)=>{n.style.setProperty('--kind',types[kindOf(b)][1]);return n}
@@ -99,6 +99,11 @@ function payload(){
   if(tip.action==='gpt2-inference')panel.append(link('#ai/runs/'+tip.height,'Inspect GPT-2 run ↗','more'))
   const step=tip.qwen_execution
   if(step&&isTransactionId(step.request))panel.append(link('/qwen/runs.html#'+step.request,'Qwen · '+(step.cursor+step.count)+' tokens ↗','more'))
+  if(tip.model_archive)panel.append(link('/models/','Weight part '+(tip.model_archive.part+1)+' / '+tip.model_archive.parts+' ↗','more'))
+  if(tip.ai_activity?.length){
+    panel.append(link('/models/#'+tip.ai_activity[0].id,eventName(tip)+' · '+tip.ai_activity.length+' events ↗','more'))
+    return
+  }
   const root=tip.qwen?.receipts?.[0]
   if(isTransactionId(root))panel.append(link('/qwen/#receipt/'+root,'View receipt ↗','more'))
 }
@@ -134,7 +139,10 @@ function display(){
   if(!paused){snapshot=blocks;recent()}
   pauseLabel()
   for(const b of blocks){
-    if(b.qwen?.receipts?.length)latestProof(b.height,b.qwen.receipts[0])
+    if(b.qwen?.receipts?.length){
+      const id=b.qwen.receipts.find(id=>!b.ai_activity?.some(e=>e.id===id))
+      if(id)latestProof(b.height,id)
+    }
     if(b.action==='gpt2-inference'&&b.height>=61486){
       const a=document.querySelector('.run-link')
       a.href='#ai/runs/'+b.height;a.replaceChildren(node('i'),'GPT-2 · #'+b.height+' ↗')
@@ -201,7 +209,11 @@ $('search-form').addEventListener('submit',async event=>{
     const step=await rpc('/inference/'+query+'-0',controller.signal).catch(()=>null)
     if(step?.request===query&&!controller.signal.aborted){location.href='/qwen/runs.html#'+query;return}
     const proof=await rpc('/qwen/'+query,controller.signal)
-    if(proof.receipt===query&&!controller.signal.aborted){location.href='/qwen/#receipt/'+query;return}
+    if(proof.receipt===query&&!controller.signal.aborted){
+      const batch=await rpc('/blocks/'+proof.height,controller.signal)
+      if(!controller.signal.aborted)location.href=batch.ai_activity?.some(e=>e.id===query)?'/models/#'+query:'/qwen/#receipt/'+query
+      return
+    }
   }catch{if(controller.signal.aborted)return}
   let type='tx';
   try{await rpc('/transactions/'+query,controller.signal);}

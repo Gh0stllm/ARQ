@@ -12,5 +12,19 @@
     "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf",
     2497281312,
     "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7"
+  ],
+  "glm": [
+    "unsloth/GLM-4.7-Flash-GGUF",
+    "0d32489ecb9db6d2a4fc93bd27ef01519f95474d",
+    "GLM-4.7-Flash-Q4_K_M.gguf",
+    18312339808,
+    "29837ed2c0fc5f51981adf8ac8083fcf80743c598381f13e9f06cbad0498b174"
+  ],
+  "glm-open": [
+    "mradermacher/Huihui-GLM-4.7-Flash-abliterated-GGUF",
+    "2d925ab0fdaa279a87485f4786ca22661bf030b2",
+    "Huihui-GLM-4.7-Flash-abliterated.Q4_K_M.gguf",
+    18132722048,
+    "ca247d439725435ad5addc43926d311d0b0cd97cb65a32eb7d5b3ac479bf434d"
   ]
 }

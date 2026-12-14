@@ -10,29 +10,7 @@ const COMMITTEE = '7baf5dd8f4a7b9cd8489f1d157a13a0589343a01cb5b0adf84208a219de8c
 const GENESIS_ROOT = 'e8a0674cb042f00961a62cba51fd5ab5516fd811b176d5754082b2166b94c1b4';
 const isId = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
 
-// FIPS 202 SHA3-256, not Ethereum Keccak-256 (different suffix).
-// WebCrypto does not consistently provide SHA3-256 in browsers.
-const RC = '1 8082 800000000000808a 8000000080008000 808b 80000001 8000000080008081 8000000000008009 8a 88 80008009 8000000a 8000808b 800000000000008b 8000000000008089 8000000000008003 8000000000008002 8000000000000080 800a 800000008000000a 8000000080008081 8000000000008080 80000001 8000000080008008'.split(' ').map(x => BigInt('0x'+x));
-const ROT = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14].map(BigInt);
-const rot = (v,r) => BigInt.asUintN(64,(v << r) | (v >> (64n-r)));
-function sha3(bytes) {
-  const padded = new Uint8Array(Math.ceil((bytes.length + 1) / 136) * 136);
-  padded.set(bytes); padded[bytes.length] = 6; padded[padded.length-1] |= 128;
-  const a = Array(25).fill(0n), c = [], b = [];
-  for (let start=0; start<padded.length; start+=136) {
-    for (let i=0;i<136;i++) a[i>>3] ^= BigInt(padded[start+i]) << BigInt(8*(i%8));
-    for (const rc of RC) {
-      for (let x=0;x<5;x++) c[x] = a[x]^a[x+5]^a[x+10]^a[x+15]^a[x+20];
-      for (let y=0;y<5;y++) for (let x=0;x<5;x++) {
-        const i = x+5*y;
-        b[y+5*((2*x+3*y)%5)] = rot(a[i]^c[(x+4)%5]^rot(c[(x+1)%5],1n),ROT[i]);
-      }
-      for (let y=0;y<25;y+=5) for (let x=0;x<5;x++) a[y+x] = b[y+x] ^ (~b[y+(x+1)%5] & b[y+(x+2)%5]);
-      a[0] ^= rc;
-    }
-  }
-  return Array.from({length:32},(_,i) => ((a[i>>3] >> BigInt(8*(i%8))) & 255n).toString(16).padStart(2,'0')).join('');
-}
+import {sha3} from './models/sha3.mjs'
 // Same inputs/order as bin/arq-local-validator/src/archive.rs::block_id.
 export function deriveBlockId(block, previous) {
   const parent = block.height === 1 ? GENESIS_ROOT : previous?.height === block.height-1 && previous.chain === block.chain ? previous.root : null;
@@ -246,14 +224,23 @@ function renderBlock(view,b,signal) {
       field(q,'Output IDs',execution.tokens.join(' '))
     }
   }
+  if(b.model_archive){
+    const w=b.model_archive,part=group(view,w.name==='gemma'?'Gemma 3 4B · Weights':'Phi-4 Mini · Weights')
+    field(part,'Part',(w.part+1)+' of '+w.parts)
+    field(part,'Bytes',String(w.size))
+    field(part,'Part SHA-256',identifier(w.sha256,'Part digest'))
+    field(part,'Merkle root',identifier(w.merkle_root,'Weight tree'))
+    field(part,'Archive',link('Track both models ↗','/models/'))
+  }
   if(b.qwen && isId(b.qwen.root)){
-    const q=group(view,'Qwen · Receipt batch');
+    const q=group(view,b.ai_activity?.length?'ARQ execution layer · Receipts':'Qwen · Receipt batch');
     field(q,'Receipts',String(b.qwen.count));
     field(q,'Merkle root',identifier(b.qwen.root,'Qwen Merkle root'));
     for(const [i,id] of (b.qwen.receipts||[]).entries()){
-      if(isId(id))field(q,'Receipt '+(i+1),link('Verify '+id.slice(0,12)+'… ↗','/qwen/#receipt/'+id));
+      const e=b.ai_activity?.find(e=>e.id===id)
+      if(isId(id))field(q,e?e.model+' · '+e.phase:'Receipt '+(i+1),link('Verify '+id.slice(0,12)+'… ↗',(e?'/models/#':'/qwen/#receipt/')+id));
     }
-    field(q,'Verification',link('Open a signed Qwen answer ↗','/qwen/'));
+    if(!b.ai_activity?.length)field(q,'Verification',link('Open a signed Qwen answer ↗','/qwen/'));
   }
   if(b.action==='gpt2-inference'){
     field(list,'GPT-2',link('Inspect the confirmed run ↗','#ai/runs/'+b.height));

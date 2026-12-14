@@ -87,13 +87,13 @@ export function createLattice(canvas){
           alpha=.47+hot*.68
           break
         }
-        case 'qwen-model':{
+        case 'gemma-weights': case 'phi-weights': case 'qwen-model':{
           const slab=Math.round((z+1)*8)
           hot=exp(-.9*pow(slab-t*3%20+2,2))
           X*=.9+.27*hot;Y*=.9+.27*hot;Z=(slab-8)*.16
           break
         }
-        case 'qwen':{
+        case 'model-events': case 'qwen':{
           const b=phase%TAU+t*1.3+y*3+(u>.5?Math.PI:0)
           const blend=.32+.19*sin(y*4+t*2)
           X=x*(1-blend)+1.22*cos(b)*blend;Z=z*(1-blend)+1.22*sin(b)*blend

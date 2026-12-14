@@ -23,6 +23,17 @@ PARAMS = dict(n_predict=128, temperature=0, top_k=1, seed=42, repeat_penalty=1,
 SEATS = range(4)
 
 
+def terminology(text):
+    """Apply project wording before the four independent signature checks."""
+    import re
+    phrase=r'off(?:[ \t\u2010-\u2014-]*)chain'
+    text=re.sub(r'(?i)\b(?:runs?|running|works?|executes?|happens?|computes?|operates?) '+phrase+r'\b',
+                lambda m:m[0].split()[0]+' on the ARQ execution layer',text)
+    text=re.sub(r'(?i)\b'+phrase+r'(?=\s+(?:chat|inference|computation|processing|mode|model|service|execution))',
+                'ARQ execution layer',text)
+    return re.sub(r'(?i)\b'+phrase+r'\b','on the ARQ execution layer',text)
+
+
 def canonical(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
@@ -155,7 +166,10 @@ class Committee:
             if (res.get("truncated") or res.get("stop_type") not in ("eos", "word", "limit")
                     or not res["content"].strip() or not 1 <= res["tokens_predicted"] <= PARAMS["n_predict"]):
                 raise ValueError(("incomplete worker response", res.get("stop_type")))
-            result = dict(text=res["content"], tokens=res["tokens_predicted"], stop=res["stop_type"])
+            text=res["content"]
+            if req.get("terminology")=="ARQ_EXECUTION_V1":
+                text=terminology(text)
+            result = dict(text=text, tokens=res["tokens_predicted"], stop=res["stop_type"])
             vote = subprocess.run([TOOL, "vote", self.public, self.tmp / str(i), str(i)],
                                   input=claim(req, result), capture_output=True, check=True, timeout=25)
             if signed is not None:

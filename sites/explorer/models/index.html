@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARQ · Model activity</title>
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="/assets/arq-icon.png"><link rel="stylesheet" href="style.css">
+<script type="module" src="live.js"></script></head>
+<body><main>
+<header><a href="/"><img width="36" height="36" alt="" src="/assets/arq-icon.png">ARQ <span>/ Explorer</span></a><a href="https://docs.arq.fyi/#ai">How it works ↗</a></header>
+<section class="hero"><small id="head">Reading mainnet</small><h1>Model activity<span>.</span></h1>
+<p>Chats run on the ARQ execution layer. Each regular prompt and completed reply queues a receipt. A pulse marks the block that included it.</p></section>
+<div id="focus" hidden></div><section id="models" aria-label="Model activity in the last 100 blocks"></section>
+<section class="archive"><h2>Weight archive</h2><p>Each part carries up to 1 MiB of model data and a Merkle proof alongside payments. The chat servers use a verified copy while the archive fills.</p><div id="archives"></div></section>
+<section><h2>Receipts <span> / last 100 blocks</span></h2><div id="feed" aria-live="polite">Reading recent blocks…</div></section>
+<footer><p>Prompt receipts use fresh random IDs. Reply receipts commit to a salted digest. Neither includes your message text. Inclusion proves a commitment was recorded. It does not establish how the answer was generated. Private chats have no public activity receipts.</p>
+<a href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat/ops/models">Archive tools ↗</a> · <a href="/qwen/runs.html#model">Qwen weights ↗</a> · <a href="/#ai/runs">GPT-2 ↗</a></footer>
+</main></body></html>

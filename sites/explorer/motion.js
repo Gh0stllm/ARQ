@@ -1,6 +1,6 @@
 import {createBoard} from './participation.js'
 import {constellation} from './constellation.js'
-import {types,kindOf,color,cat5} from './kinds.mjs'
+import {types,kindOf,color,cat5,eventName} from './kinds.mjs'
 import {roster} from './network/roster.mjs'
 import {createLattice} from './lattice.js'
 import {transactionCount} from './monitor.mjs'
@@ -27,10 +27,10 @@ function paint(now){
   const age=now-arrived,progress=still?1:Math.min(1,(now-started)/duration)
   const phase=pending?.kind==='gpt2'?'gpt2':pending?.kind
   const current=phase||kind
-  const signal=$('ai-signal'),isAI=kind.startsWith('qwen')||kind==='gpt2-inference'
+  const signal=$('ai-signal'),isAI=kind==='model-events'||kind.endsWith('-weights')||kind.startsWith('qwen')||kind==='gpt2-inference'
   signal.hidden=!(phase||isAI&&block&&active&&age<2300)
   if(!signal.hidden){
-    set('ai-signal',(current==='gpt2'?'GPT-2 inference':types[current][0])+' · #'+(pending?.height||block.height)+(phase?' · Voting':' · Confirmed'))
+    set('ai-signal',(current==='gpt2'?'GPT-2 inference':current==='model-events'?eventName(block):types[current][0])+' · #'+(pending?.height||block.height)+(phase?' · Voting':' · Confirmed'))
   }
   stage.style.setProperty('--tone',color(current==='gpt2'?'gpt2-inference':current))
   set('formation-state',!block?'Loading history':phase?'':!active?'Last confirmed':age<1050?'Confirmed · #'+block.height:progress<1?'Forming · #'+(block.height+1):'Awaiting block')

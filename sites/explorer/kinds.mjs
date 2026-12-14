@@ -1,5 +1,10 @@
 // Color, motion and caption are shared by live, historical and preview views.
+export const modelNames={gemma:'Gemma',phi:'Phi',qwen:'Qwen',huihui:'Huihui',dolphin:'Dolphin',glm:'GLM Flash','glm-open':'GLM Open'}
+export const eventName=b=>[...new Set((b.ai_activity||[]).map(e=>modelNames[e.model]).filter(x=>typeof x==='string'))].join(' + ')
 export const types = {
+  'model-events':['Model activity','#ffc875','ai','The receipt batch binds prompts and replies to this block without publishing the messages.'],
+  'gemma-weights':['Gemma weights','#c9a4fa','ai','A chunk of the Gemma 3 4B image and its Merkle proof share this block with payments.'],
+  'phi-weights':['Phi weights','#78eed5','ai','A chunk of the Phi-4 Mini image and its Merkle proof share this block with payments.'],
   'transfer-batch':['Transfer batch','#ffb25f','payment','Multiple signed transfers settle together.'],
   transfer:['Transfer','#ffc276','payment','A native ARQ payment moves between two addresses.'],
   'qwen-step':['Qwen inference','#68f7c3','ai','Each validator computes the next token IDs from the committed prefix. The block records a step alongside payments.'],
@@ -22,7 +27,7 @@ export const types = {
   empty:['Empty block','#98a9c8','other','Validators advance the ledger with no transactions.'],
   block:['Block','#b0b4c6','other','The ledger records a new block.']
 }
-export const kindOf=b=>b?.qwen_execution?(b.qwen_execution.kind==='archive'?'qwen-model':'qwen-step'):b?.qwen?'qwen':Object.hasOwn(types,b?.action)?b.action:'block'
+export const kindOf=b=>b?.ai_activity?.length?'model-events':b?.model_archive?.name==='gemma'?'gemma-weights':b?.model_archive?.name==='phi'?'phi-weights':b?.qwen_execution?(b.qwen_execution.kind==='archive'?'qwen-model':'qwen-step'):b?.qwen?'qwen':Object.hasOwn(types,b?.action)?b.action:'block'
 export const color=k=>types[k][1]
 export const cat5=b=>b?.profile==='ARQ_CAT5_BLOCK_V1'
 export function feeUnit(b){

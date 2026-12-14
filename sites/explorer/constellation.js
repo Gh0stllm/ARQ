@@ -27,7 +27,7 @@ export function constellation(canvas){
   c.setTransform(dpr,0,0,dpr,w*dpr*.5,h*dpr*.51)
   c.clearRect(-w,-h,w*2,h*2)
   ax+=(dx-ax)*.065;ay+=(dy-ay)*.065
-  const tone=color(kind),isAI=kind.startsWith('qwen')||kind.startsWith('gpt')
+  const tone=color(kind),isAI=kind==='model-events'||kind.endsWith('-weights')||kind.startsWith('qwen')||kind.startsWith('gpt')
   const dot=(x,y,r,alpha,ink=tone)=>{
    c.fillStyle=ink;c.globalAlpha=clamp(alpha);c.fillRect(x-r*.5,y-r*.5,r,r)
   }

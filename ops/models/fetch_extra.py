@@ -20,7 +20,7 @@ def fetch(name, folder):
         raise ValueError('existing image mismatch')
     with tempfile.TemporaryDirectory(dir=folder) as work:
         path = Path(work)/'image'
-        subprocess.run(['curl','-fsSL','--retry','2','--limit-rate','12M','--max-time','1000',
+        subprocess.run(['curl','-fsSL','--retry','2','--limit-rate','18M','--max-time','2200',
                         '--proto','=https','--proto-redir','=https','--max-filesize',str(size),
                         '-o',str(path),f'https://huggingface.co/{repo}/resolve/{revision}/{file}'],check=True)
         with path.open('rb') as f:

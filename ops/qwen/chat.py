@@ -19,7 +19,7 @@ ORIGIN = "https://qwen.arq.fyi"
 HEALTH = Path("/run/arq-qwen-guard/health.json")
 CAPACITY = 6
 TTL = 300
-SYSTEM = ("You are Qwen, an AI model hosted on ARQ’s dedicated AI layer. Answer directly in one or two sentences, "
+SYSTEM = ("You are Qwen, an AI model hosted on the ARQ execution layer. Answer directly in one or two sentences, "
           "within 70 words. If unsure, say so. You cannot read live data, accounts or wallets.")
 
 
@@ -30,6 +30,10 @@ def instructions(turns, block=None):
                 "ARQ archives their weight bytes in mainnet blocks. Check explorer.arq.fyi/models/ for current progress. "
                 "Regular chat publishes anonymous activity receipts. Prompt and reply text stay out of receipts. "
                 "A receipt confirms inclusion only. Private chats have no public receipts.")
+    if re.search(r"regular chat|execution layer|activity receipts?|prompt receipts?",turns[-1],re.I):
+        return ("Quote this exact ARQ deployment note in your answer. Four AI workers on the ARQ execution layer "
+                "generate regular answers. Mainnet validators record anonymous prompt and reply receipts. "
+                "The message text stays out of the ledger.")
     if topics and topics[0] == "deployment":
         return ("Explain this deployment in first person. This is regular Qwen chat hosted on ARQ. "
                 "This chat runs on the ARQ execution layer. ARQ mainnet records anonymous activity receipts for prompts and completed replies. The text stays on the execution layer. "
@@ -76,8 +80,9 @@ def format_chat(turns, block=None, *, private=False):
     topics = knowledge.topics_for(turns)
     # Preserve the same general question template as the public tokenizer.
     # Project instructions belong only on questions about the project.
-    system = instructions(turns, block) if topics else ""
-    if private and (set(topics) & {"deployment","privacy","ai","proof","model","sponsor","steps"}):
+    system = instructions(turns, block) if topics or re.search(
+        r"regular chat|execution layer|(?:gemma|phi|huihui|dolphin).*arq|activity receipts?", turns[-1],re.I) else ""
+    if private and (set(topics) & {"deployment","privacy","ai","proof","model","sponsor","steps"} or "regular" in system.lower()):
         system = ("You are Qwen hosted on ARQ. This is private chat. This chat runs on the ARQ execution layer. "
                   "The browser encrypts messages and the model host reads them to answer. "
                   "There is no saved chat, receipt or on-chain proof for this question.")
@@ -144,7 +149,7 @@ class Chat:
         if len(layer.post(0, "/tokenize", dict(content=prompt, add_special=True,
                                               parse_special=True))["tokens"]) > 880:
             raise ValueError
-        return layer.post(0, "/completion", dict(layer.PARAMS, prompt=prompt))["content"]
+        return layer.terminology(layer.post(0, "/completion", dict(layer.PARAMS, prompt=prompt))["content"])
 
     def activity(self, text=None):
         if os.environ.get("ARQ_QWEN_ATTACH") == "1":
@@ -178,7 +183,7 @@ class Chat:
         req = dict(session=c.session, index=c.index, parent=c.parent, prompt=prompt,
                    model_sha256=layer.MODEL, runtime_sha256=layer.RUNTIME, parameters=layer.PARAMS)
         _, sources = knowledge.reference(turns, block)
-        req.update(anchor=anchor, sources=sources, nonce=secrets.token_hex(32))
+        req.update(anchor=anchor, sources=sources, nonce=secrets.token_hex(32), terminology="ARQ_EXECUTION_V1")
         trace = dict(anchor=anchor, inputTokens=count,
                      requestHash=layer.digest(b"ARQ_QWEN_REQUEST_V1", req).hex())
         with self.cv:

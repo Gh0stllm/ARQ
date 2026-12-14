@@ -160,16 +160,19 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
   <table><caption>Model storage and execution</caption>
    <thead><tr><th scope="col">Model</th><th scope="col">Where the weights live</th><th scope="col">Public runs</th></tr></thead>
    <tbody><tr><td>Qwen3</td><td><a href="https://explorer.arq.fyi/qwen/runs.html#model">ARQ mainnet</a></td><td>Mainnet validators</td></tr>
-   <tr><td>Gemma 3</td><td>Gemma staging chain</td><td>Recorded staging runs only</td></tr>
-   <tr><td>Phi-4 Mini</td><td>Phi staging chain</td><td>Recorded staging runs only</td></tr>
+   <tr><td>Gemma 3 4B</td><td><a href="https://explorer.arq.fyi/models/">Mainnet archive progress</a></td><td>Execution layer receipts</td></tr>
+   <tr><td>Phi-4 Mini</td><td><a href="https://explorer.arq.fyi/models/">Mainnet archive progress</a></td><td>Execution layer receipts</td></tr>
+   <tr><td>Huihui Qwen3 and Dolphin Mistral</td><td>Execution servers</td><td>Execution layer receipts</td></tr>
    <tr><td>GPT-2</td><td>ARQ mainnet archive</td><td>Staging validators for new stories</td></tr></tbody>
   </table>
   <p><a href="https://qwen.arq.fyi/">Qwen chat ↗</a> runs on ARQ’s execution layer using the same weights as public Qwen on mainnet. Four AI workers on one server generate and sign matching replies. The service submits the signed receipt’s hash for inclusion in a mainnet block. Your messages stay out of the public ledger. Check the receipt with the <a href="https://explorer.arq.fyi/qwen/">receipt checker</a>.</p>
   <p><a href="https://qwen.arq.fyi/public.html">On-chain Qwen ↗</a> starts a new public question. Validators compute up to 20 tokens per eligible mainnet block. The sponsor pays while funding lasts. <strong>Your question and answer are permanent.</strong> The <a href="https://explorer.arq.fyi/qwen/runs.html">run timeline</a> links each set of token IDs to its block.</p>
   <p><a href="https://gpt2.arq.fyi/">GPT-2 staging ↗</a> continues short text on a separate public test ledger. Start with a few words. The staging validators run the model. Your browser receives token IDs and displays the text. Leave out private information.</p>
-  <p>Chat with <a href="https://phi.arq.fyi/">Phi-4 Mini ↗</a> or <a href="https://gemma.arq.fyi/">Gemma 3 4B ↗</a>. Their weights were archived on separate staging ledgers. Regular chat runs on the ARQ execution layer using a verified copy of each model. Replies stream to your tab without a fee, public transaction or validator certificate.</p>
-  <p>Public mainnet inference is available for <a href="https://qwen.arq.fyi/public.html">Qwen</a>. The Gemma and Phi links below open recorded experiments.</p>
-  <p><a href="https://explorer.arq.fyi/phi/">Phi-4 Mini</a> and <a href="https://explorer.arq.fyi/gemma/">Gemma 3 4B</a> each ran on a separate four-seat staging chain. The replays show six 20-token steps per answer, three payments per block, and the roots checked after restarting. Select a block to inspect its token IDs. No prompt is submitted by replaying a run.</p>
+  <h3>What a receipt proves</h3>
+  <p>When <a href="https://gemma.arq.fyi/">Gemma</a> or <a href="https://phi.arq.fyi/">Phi</a> accepts a prompt, the server creates a random ID. After the reply streams, it hashes the answer with a fresh salt. Each event commits to its model name, event type and ID or digest. A payment block can carry one Merkle root for up to 32 receipts. The same flow covers regular Qwen, <a href="https://gemma.arq.fyi/huihui/">Huihui Qwen3</a> and <a href="https://phi.arq.fyi/dolphin/">Dolphin Mistral</a>.</p>
+  <p>The <a href="https://explorer.arq.fyi/models/">activity explorer</a> recomputes each event digest and the batch root. A receipt proves inclusion. It cannot independently prove which software generated the answer. Observers can see timing and model usage. Private chats skip this queue.</p>
+  <h3>Where the model bytes go</h3>
+  <p>Gemma and Phi use exact Q4_K_M copies on the ARQ execution layer. Their mainnet archives begin at <a href="https://explorer.arq.fyi/#block/80580">#80,580</a> and <a href="https://explorer.arq.fyi/#block/80582">#80,582</a>. Each part contains up to 1 MiB and a SHA3-256 Merkle path. The <a href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat/ops/models">recovery tools</a> verify the Category 5 certificate, order and final file digest. The browser only needs the chat stream.</p>
   <p>To inspect an earlier publisher call, open <a href="https://explorer.arq.fyi/#ai/runs">GPT-2 mainnet replays</a>. Each replay shows exactly what that block recorded.</p>
 </section>
 <section id="reference" aria-labelledby="reference-title">
