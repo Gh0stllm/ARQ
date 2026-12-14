@@ -46,17 +46,47 @@ Each Contabo host holds four seats. The three hosts share an administrative doma
 
 ## Admission and fees
 
-The sponsor runs one public question at a time. Up to eight other questions can wait in order, with two waiting places per salted client address. The waiting list contains token IDs for explicitly public questions only. Unsigned entries expire after ten minutes. Browser status checks use an opaque request ID. Reloading a tab resumes polling without requesting another signature. The sponsor reserves the fee when a question starts. A waiting place guarantees neither funds nor completion.
+The sponsor runs one public question at a time. Up to eight other questions can wait in order, with two waiting places per salted client address. The waiting list contains token IDs for explicitly public questions only. Unsigned entries expire after ten minutes. Browser status checks use an opaque request ID. Reloading a tab resumes polling without requesting another signature. The sponsor reserves the fee for the selected length immediately before signing. A waiting place guarantees neither funds nor completion.
 
 The [scheduler](race.py) compares the first reported slice digest with results from distinct workers. Before proposing a step it requires eight matching reports, including the scheduled first proposer and all four local preview workers. Each remote host reports only for its four seats over a pinned private connection. Continuations use a digest of the expected prefix and count. Workers reconstruct the prefix from committed state. Reports expire after 18 seconds and are isolated by request and cursor. A conflict observed before selection defers the step.
 
-Readiness only schedules a local preview. Each voting validator still executes independently and only a verified Category 5 certificate advances public progress. At 20 tokens per eligible block, a 120-token answer uses six blocks. The best sustained rate is two full answers per minute at five seconds per block. Cold starts and skipped steps lower that rate.
+Readiness only schedules a local preview. Each voting validator still executes independently and only a verified Category 5 certificate advances public progress. At 20 tokens per eligible block, a 120-token answer uses six blocks. The best sustained rate for full-length answers is two per minute at five seconds per block. Short answers can finish in fewer blocks. Cold starts and skipped steps lower that rate.
 
 The activity account needs search permission on the parent of the local preparation socket, including after a reboot. The socket forwards to the private model listeners only. Do not route the preparation endpoint through public sites.
 
+## Adaptive public answers
+
+A separate, low-priority worker uses the pinned tuned kernel to look for the same end markers as the chat display. The [length check](length_hint.py) rounds up to a whole 20-token step. The sponsor signs for 20, 40, 60, 80, 100 or 120 tokens. Missing markers, a worker error or a timeout default to 120. The worker can preview the next waiting question while the current answer is running. It has no vote or signing key access. The validators compute the signed number of tokens independently. Anyone can inspect all the generated IDs, including the tail after the first end marker.
+
+The sponsor reads the opt-in flag `/opt/arq-q20/auto-length` on startup. Keep the variable-length confirmation code installed when disabling new previews so in-flight short jobs can finish. Earlier requests with no stored length use the original 120-token limit.
+
+### Simultaneous submissions on mainnet
+
+The [measurements](public-burst.json) cover two batches of three concurrent HTTP submissions. Each batch used three distinct prompts and all three submissions began before any returned. The public queue serialized execution. The client polled for completion and submitted each question once.
+
+| Batch | Time until all three finished | Answers per minute | Paid by sponsor |
+| --- | ---: | ---: | ---: |
+| 1 | 44.323 s | 4.06 | 0.01282 ARQ |
+| 2 | 39.647 s | 4.54 | 0.01274 ARQ |
+
+Total elapsed time including the gap between batches was 93.829 seconds, or 3.84 short answers per minute. All six reached an end marker within the first 20 tokens. This small test measures short answers and includes HTTP polling latency. Longer replies still need more steps.
+
+| Block | Public question | Displayed output | End marker position |
+| --- | --- | --- | ---: |
+| [#80122](https://explorer.arq.fyi/qwen/runs.html#07d1ed9134d7c9df93555b7d2f17d1f99613af03840ecabdb24ddb17256a0a65) | What is 7 plus 5? Reply with just the number. | 7 + 5 = 12 | 9 |
+| [#80124](https://explorer.arq.fyi/qwen/runs.html#b458a306bf3911ef4d86ad58bd72452b5881789d620f8f03a86bd6bcfb3eb195) | What is the capital of Japan? One word. | Tokyo | 3 |
+| [#80127](https://explorer.arq.fyi/qwen/runs.html#4f45ec8ace708f07020a684f659b27c165cc92c7a260d541c1c91fe1b4034ee3) | What is 9 times 3? Reply with just the number. | 27 | 3 |
+| [#80133](https://explorer.arq.fyi/qwen/runs.html#4f626660efa25aadb2cc4cf820035e086ee7a2da6fe4f6ef10adb89983298680) | What is the chemical symbol for gold? Just the symbol. | Au | 3 |
+| [#80135](https://explorer.arq.fyi/qwen/runs.html#040b934de74ef76279650a8d25f5cf9c66f4734b2563b40a96a77b74aa034109) | What is 8 times 6? Reply with just the number. | 48 | 3 |
+| [#80137](https://explorer.arq.fyi/qwen/runs.html#9a468f88ea86511ee80fc98cd8be2d6431bad8c0845ec9eac42b4df04f68e944) | Which planet is called the Red Planet? One word. | The Red Planet is Mars. | 7 |
+
+The 12 baseline intervals between blocks 80,106 and 80,118 averaged 5.00034 seconds. The 19 intervals from 80,118 through 80,137 averaged 4.99995 seconds and ranged from 4.982 to 5.025 seconds. All 34 archived blocks from 80,106 through 80,139 passed the Category 5 certificate check, with at least eight signatures each and all twelve seats participating across the sample.
+
+Run `python3 ops/qwen/execution/check_burst.py` to check the saved numbers. On a host with the archive, installed verifier, roster and Python modules on the import path, add `--archive` to check the blocks, certificates, signed fees, output counts and end markers. The API display strings and client timings are observations. The ledger records token IDs.
+
 ## Sponsor policy
 
-The public form permits 512 UTF-8 bytes, subject to an 80-token limit including the template. The cost in base units is `100000 + 80000 × input IDs + 110000 × 120`, at most 0.0197 ARQ. The rolling 24-hour limit is 1,000 ARQ and there are no automatic top-ups. The available balance can be much smaller. Public access is first come, first served. Rate limits cannot prevent a determined caller from exhausting that balance.
+The public form permits 512 UTF-8 bytes, subject to an 80-token limit including the template. The cost in base units is `100000 + 80000 × input IDs + 110000 × signed output limit`, at most 0.0197 ARQ. The rolling 24-hour limit is 1,000 ARQ and there are no automatic top-ups. The available balance can be much smaller. Public access is first come, first served. Rate limits cannot prevent a determined caller from exhausting that balance.
 
 The Unix socket accepts fixed public requests. The web user cannot read the hot key. The chain service account and server administrators are trusted. The budget is a service policy, so anyone controlling the key can bypass it. Service configuration, keys, signed pending requests and the reservation database must be kept off the public site. Keep the ledger across restarts. Never sign a replacement for a pending request without reconciling its on-chain status. Suspend admission by stopping the sponsor service. Keep validators, workers and the model available to finish committed jobs and replay history. Downgrading to pre-execution software cannot replay the archive.
 

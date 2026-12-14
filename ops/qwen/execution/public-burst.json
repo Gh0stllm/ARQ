@@ -1,0 +1,661 @@
+{
+  "source": "ARQ mainnet, two batches of three public questions. Seconds relative to the first client start. Completion includes polling latency.",
+  "model": "b8d5af9b02158c6ac88eb414523d054f6d0a7fa7288c5731a44406f359a1e7ea",
+  "batches": [
+    {
+      "start": 0.0,
+      "end": 44.322882,
+      "parent": 80118,
+      "head": 80127,
+      "questions": [
+        {
+          "prompt": "What is 7 plus 5? Reply with just the number.",
+          "text": "7 + 5 = 12",
+          "input_tokens": 26,
+          "end_marker": 9,
+          "fee": 4380000,
+          "limit": 20,
+          "heights": [
+            80122
+          ],
+          "request": "07d1ed9134d7c9df93555b7d2f17d1f99613af03840ecabdb24ddb17256a0a65",
+          "submitted": 0.004476,
+          "accepted": 0.931552,
+          "done": 22.619358
+        },
+        {
+          "prompt": "What is the capital of Japan? One word.",
+          "text": "Tokyo",
+          "input_tokens": 22,
+          "end_marker": 3,
+          "fee": 4060000,
+          "limit": 20,
+          "heights": [
+            80124
+          ],
+          "request": "b458a306bf3911ef4d86ad58bd72452b5881789d620f8f03a86bd6bcfb3eb195",
+          "submitted": 0.004496,
+          "accepted": 1.13635,
+          "done": 30.595135
+        },
+        {
+          "prompt": "What is 9 times 3? Reply with just the number.",
+          "text": "27",
+          "input_tokens": 26,
+          "end_marker": 3,
+          "fee": 4380000,
+          "limit": 20,
+          "heights": [
+            80127
+          ],
+          "request": "4f45ec8ace708f07020a684f659b27c165cc92c7a260d541c1c91fe1b4034ee3",
+          "submitted": 0.004444,
+          "accepted": 1.869134,
+          "done": 44.321037
+        }
+      ]
+    },
+    {
+      "start": 54.181883,
+      "end": 93.828864,
+      "parent": 80129,
+      "head": 80137,
+      "questions": [
+        {
+          "prompt": "Which planet is called the Red Planet? One word.",
+          "text": "The Red Planet is Mars.",
+          "input_tokens": 23,
+          "end_marker": 7,
+          "fee": 4140000,
+          "limit": 20,
+          "heights": [
+            80137
+          ],
+          "request": "9a468f88ea86511ee80fc98cd8be2d6431bad8c0845ec9eac42b4df04f68e944",
+          "submitted": 54.18655,
+          "accepted": 55.076317,
+          "done": 93.827267
+        },
+        {
+          "prompt": "What is 8 times 6? Reply with just the number.",
+          "text": "48",
+          "input_tokens": 26,
+          "end_marker": 3,
+          "fee": 4380000,
+          "limit": 20,
+          "heights": [
+            80135
+          ],
+          "request": "040b934de74ef76279650a8d25f5cf9c66f4734b2563b40a96a77b74aa034109",
+          "submitted": 54.18657,
+          "accepted": 55.056922,
+          "done": 83.655619
+        },
+        {
+          "prompt": "What is the chemical symbol for gold? Just the symbol.",
+          "text": "Au\n\n",
+          "input_tokens": 24,
+          "end_marker": 3,
+          "fee": 4220000,
+          "limit": 20,
+          "heights": [
+            80133
+          ],
+          "request": "4f626660efa25aadb2cc4cf820035e086ee7a2da6fe4f6ef10adb89983298680",
+          "submitted": 54.186517,
+          "accepted": 55.050566,
+          "done": 76.728658
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "height": 80106,
+      "proposed": 1797268575.431855,
+      "seats": [
+        0,
+        2,
+        3,
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "c312f73447e2af67f532b69b250bc55f8a174efdb3a580f5cff90e1fd73b90f9",
+      "transactions": 1
+    },
+    {
+      "height": 80107,
+      "proposed": 1797268580.4328566,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        8,
+        9,
+        11
+      ],
+      "archive_sha256": "e56cea68b64698ce0a8e4db7e2c33e0f6c25b15b66ba225313f0548331b24ebe",
+      "transactions": 3
+    },
+    {
+      "height": 80108,
+      "proposed": 1797268585.4328585,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "archive_sha256": "44765ff7c7a1beb4171345d3d9484ed706df06ee37f7fb245cd5e0b5760be9fe",
+      "transactions": 1
+    },
+    {
+      "height": 80109,
+      "proposed": 1797268590.4418604,
+      "seats": [
+        0,
+        2,
+        3,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "0c971852679ce9ccaefa34c12ef99324cf48ca1a60e4bcab891be122b0c8268b",
+      "transactions": 2
+    },
+    {
+      "height": 80110,
+      "proposed": 1797268595.4408624,
+      "seats": [
+        0,
+        1,
+        3,
+        5,
+        6,
+        7,
+        9,
+        11
+      ],
+      "archive_sha256": "0725d62bf86e75b8a9c761bec00a9bbd6e0329eba7186d8cb87c2ada5750dc5c",
+      "transactions": 1
+    },
+    {
+      "height": 80111,
+      "proposed": 1797268600.4358644,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11
+      ],
+      "archive_sha256": "00faa1a60934249f49f409205dc16328b6bf892012d40d558fdbe01c883d4abe",
+      "transactions": 3
+    },
+    {
+      "height": 80112,
+      "proposed": 1797268605.4348664,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        10
+      ],
+      "archive_sha256": "b1d9c1ca94185abf345b53c0642a571a0eb77a4b0b86992e8569f7b3c3ed0f22",
+      "transactions": 2
+    },
+    {
+      "height": 80113,
+      "proposed": 1797268610.4318688,
+      "seats": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "archive_sha256": "7f8e8e32d6e1ef13e657d7af06df477bc1abcce99aea48107b28dbf5a8d3e348",
+      "transactions": 2
+    },
+    {
+      "height": 80114,
+      "proposed": 1797268615.4398708,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        10
+      ],
+      "archive_sha256": "f83d0bf76786fc838051e2a2f561ff60e334cfa611581d021b676a09b65d08ba",
+      "transactions": 1
+    },
+    {
+      "height": 80115,
+      "proposed": 1797268620.4358733,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9
+      ],
+      "archive_sha256": "4f411bacde97beb17017ed3b59be391d751505b261f5104b2bfde2fbb1920be5",
+      "transactions": 3
+    },
+    {
+      "height": 80116,
+      "proposed": 1797268625.4368756,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        9,
+        11
+      ],
+      "archive_sha256": "a1175e8674ae834b7718656838915c92c8307f425cb90f743c726bfef3ca6f9f",
+      "transactions": 1
+    },
+    {
+      "height": 80117,
+      "proposed": 1797268630.4538782,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "archive_sha256": "d5964cc7c22fe7549d8ff5b1d4fb413483f61c732abe66d06abf2ad91a92ec4e",
+      "transactions": 3
+    },
+    {
+      "height": 80118,
+      "proposed": 1797268635.4358807,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "archive_sha256": "66854781fe7f4cae26834e0b3ca1920c1f3c0dd1468b010681a184b83a29516c",
+      "transactions": 1
+    },
+    {
+      "height": 80119,
+      "proposed": 1797268640.4528832,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        8,
+        9,
+        10
+      ],
+      "archive_sha256": "2e5ef6384c4eb2516ad391cbe097095f7e1d2857681d0f6c56c6dde5428ce51a",
+      "transactions": 1
+    },
+    {
+      "height": 80120,
+      "proposed": 1797268645.4448857,
+      "seats": [
+        0,
+        2,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "7a159a14f0ab099ccb34d45aea10b1ecfdf32351241c70ebf932e64d328f0eed",
+      "transactions": 3
+    },
+    {
+      "height": 80121,
+      "proposed": 1797268650.4318886,
+      "seats": [
+        0,
+        1,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "archive_sha256": "2a932f2fe842134aa19a651550e58539627b92f32db188858e6442d1f843e229",
+      "transactions": 1
+    },
+    {
+      "height": 80122,
+      "proposed": 1797268655.4338913,
+      "seats": [
+        0,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        11
+      ],
+      "archive_sha256": "386ff0799d25c161cc221a8df9b09acf2febcd8b401e9b6fb8ac13940de1dfd4",
+      "transactions": 2
+    },
+    {
+      "height": 80123,
+      "proposed": 1797268660.431894,
+      "seats": [
+        0,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "b0ab5a145ff1a687b4e0575ae155d3cb3bd5e1359057c4a879ffc65b524bcc3a",
+      "transactions": 1
+    },
+    {
+      "height": 80124,
+      "proposed": 1797268665.453897,
+      "seats": [
+        0,
+        2,
+        3,
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "ea404ca1ad9790d75c47b48f62f98c0522f866153b8d4309c47bb69882a90013",
+      "transactions": 1
+    },
+    {
+      "height": 80125,
+      "proposed": 1797268670.4399,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "f58a31adb63410e79d8e391fbcd3702f371371909896bfe64275d0731c5fa2f8",
+      "transactions": 3
+    },
+    {
+      "height": 80126,
+      "proposed": 1797268675.4419029,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "1f2e0c23271e2f0341e3e1034c0a21bbbb35a1f6f297ff7bc77b83d9932c28a3",
+      "transactions": 2
+    },
+    {
+      "height": 80127,
+      "proposed": 1797268680.432906,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        7,
+        9,
+        10
+      ],
+      "archive_sha256": "a8163a68ae2d36f4de1e498ff94ae84ad1e493f876ec4efdac08c5a4bce20c40",
+      "transactions": 3
+    },
+    {
+      "height": 80128,
+      "proposed": 1797268685.437909,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "271aa4d71e82e9383a0c960a8b948e69066c29725cb3d073f6257e9b8d909cc1",
+      "transactions": 1
+    },
+    {
+      "height": 80129,
+      "proposed": 1797268690.4419122,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "archive_sha256": "12aa54d0f5fd397e550624dfb5df7f7a63b115437f0f183539e0f9754f2f7447",
+      "transactions": 2
+    },
+    {
+      "height": 80130,
+      "proposed": 1797268695.4329154,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "archive_sha256": "3a4d4747066ad7744153cbc74cb05b167530a3e5e5cf3b14dacf4c0ae801d717",
+      "transactions": 1
+    },
+    {
+      "height": 80131,
+      "proposed": 1797268700.4579186,
+      "seats": [
+        0,
+        1,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "archive_sha256": "8e64401178e14ce1f3cedfec60bc1b62e8d9e3df3ec978f144aad7c6c1c72c51",
+      "transactions": 1
+    },
+    {
+      "height": 80132,
+      "proposed": 1797268705.439922,
+      "seats": [
+        0,
+        2,
+        3,
+        5,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "4b58fc2a3db377602d638034b69f9bbfb3d082c93f8222519d46044306be4c7e",
+      "transactions": 3
+    },
+    {
+      "height": 80133,
+      "proposed": 1797268710.4389255,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "archive_sha256": "9d7808c444ab8a1193f93aa4bcf73e731ea28f8c5226713bc08487dc552404a8",
+      "transactions": 1
+    },
+    {
+      "height": 80134,
+      "proposed": 1797268715.4499288,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "archive_sha256": "a9f45f606f501313ebdbd066f5ed053bd978a57d83b9bfd92d2bcbe85875d67c",
+      "transactions": 1
+    },
+    {
+      "height": 80135,
+      "proposed": 1797268720.4399323,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "943d55178d6398a14a7f14ffc086b894a078f07c78b7c4eaf1714d36aff00f75",
+      "transactions": 1
+    },
+    {
+      "height": 80136,
+      "proposed": 1797268725.441936,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        7,
+        8,
+        10,
+        11
+      ],
+      "archive_sha256": "5606ed388682d291b520d513c05590f27cd13a840e1c19bf90852c88c46d66aa",
+      "transactions": 3
+    },
+    {
+      "height": 80137,
+      "proposed": 1797268730.4349396,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "archive_sha256": "40170e00b2b4ac2b9ed03a0b6a153ca1b5aa58876a7d3fe4a966e91740712702",
+      "transactions": 2
+    },
+    {
+      "height": 80138,
+      "proposed": 1797268735.432943,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        7,
+        8,
+        9,
+        11
+      ],
+      "archive_sha256": "8f0334af698d0bfaa58d4f23c4fa017477feb385e0cb0ee46a09139cb84fcaae",
+      "transactions": 0
+    },
+    {
+      "height": 80139,
+      "proposed": 1797268740.4379468,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        9,
+        10,
+        11
+      ],
+      "archive_sha256": "32184f6ae89d2c8c8cf07fb54da77794eeed3530cfef167daef503ff83d2c61c",
+      "transactions": 3
+    }
+  ]
+}
