@@ -122,3 +122,23 @@ python3 -B test_quorum_model.py
 Each server stops all four staging processes in turn for 11.5 seconds. The other eight must certify two heights during each outage. Returning seats must replay the missed blocks. After height 18, five seats stop together. The seven remaining seats must produce prevotes but no precommits or certified blocks until recovery. The checker measures time at the eighth local completion, including the single-host outages. It excludes the deliberately blocked height and first recovery interval from the ordinary timing statistics.
 
 **Safety limit.** With one silent host, the remaining eight seats can keep voting. If one host controls four signing keys and signs conflicting proposals, its votes plus either of the two honest groups can meet the eight-vote rule. For example, groups A+B and A+C share only A. Category 5 signatures authenticate each vote. They cannot prevent an operator from using its own keys twice. This rehearsal uses a fixed proposal sequence and measures availability under process loss. It cannot establish safety against a malicious host or prove production readiness.
+
+### Signed checkpoint replay
+
+Start with a fresh eight-vote fixture and an empty private output directory path. The checkpoint export contains only a public ledger snapshot at `val-0/db/snapshot`, the four public ML-DSA voting policies at `public/vote-0` through `public/vote-3` and the 22 certified archives under `certs/<height>`. Use the snapshot height and 21 consecutive successors containing ordinary signed payment batches. Keep the export outside source control.
+
+```sh
+node checkpoint.mjs "$checkpoint" "$base/eight/ledger/net"
+python3 -B build_shadow.py "$base/eight/ledger" "$checkpoint" "$base/replay"
+python3 -B fleet_pack.py "$base/replay" /private/location/hosts.json "$base/replay-bundles"
+```
+
+Use the same isolated launchers and eight-vote log checker as above. The first receipt must match the copied snapshot. The compiled replay worker checks each original body, its parent and its result. The temporary replay build extends Qwen seat indexing to twelve for replay and audit initialization. This workload exercises payments only. It provides no Qwen execution throughput measurement. Never use the replay binaries or fixture keys for production.
+
+Run the optional client and bridge checks from the project root with dependencies installed in `evm` and `bridge/robinhood`.
+
+```sh
+node --test evm/epoch-certificate.test.mjs
+node bridge/robinhood/evm/epoch/test.mjs
+(cd ops/public && PYTHONPATH=../contabo python3 -B -m unittest discover)
+```
