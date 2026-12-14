@@ -17,7 +17,7 @@ export function delivery(box,receipt,v){
   const transfers=receipt.logs.filter(l=>same(l.address,token)).map(l=>transfer.parseLog(l))
     .filter(l=>l?.name==='Transfer'&&same(l.args.from,box.target)&&same(l.args.to,v.recipient)&&l.args.value===r.tokenAmount)
   assert.equal(transfers.length,1,'missing exact transfer')
-  return {burn:v.burnId,recipient:v.recipient,units:String(v.units),hash:receipt.hash,block:receipt.blockNumber}
+  return {escrow:box.target,burn:v.burnId.slice(2),recipient:v.recipient,units:String(v.units),hash:receipt.hash,block:receipt.blockNumber}
 }
 
 export async function relay({box,verifier,seats,request,signatures,fromBlock,submit}){
