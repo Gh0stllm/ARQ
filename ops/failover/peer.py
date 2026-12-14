@@ -5,7 +5,7 @@ from pathlib import Path
 
 V = './arq-local-validator'
 PHASES = ('prevote','precommit','cat5','archive','body')
-LIMIT = 240000
+LIMIT = 600000
 
 def atomic(path, data):
     tmp = path.with_suffix('.part')
@@ -60,39 +60,51 @@ def readn(conn, n):
 class Handler(socketserver.BaseRequestHandler):
     def handle(self):
         try:
-            self.request.settimeout(1)
+            self.request.settimeout(8)
+            self.request.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
             with server_ctx.wrap_socket(self.request,server_side=True) as conn:
                 peer = identity(conn)
-                h, code = struct.unpack('!QB',readn(conn,9))
-                if not allowed(peer) or code >= len(PHASES) or str(h) not in schedule:
-                    return
-                p = location(h,PHASES[code],me)
-                data = p.read_bytes() if p.is_file() else b''
-                if len(data) <= LIMIT:
-                    conn.sendall(struct.pack('!I',len(data))+data)
+                while True:
+                    h, code = struct.unpack('!QB',readn(conn,9))
+                    if not allowed(peer) or code >= len(PHASES) or str(h) not in schedule:
+                        return
+                    p = location(h,PHASES[code],me)
+                    data = p.read_bytes() if p.is_file() else b''
+                    if len(data) <= LIMIT:
+                        conn.sendall(struct.pack('!I',len(data))+data)
         except (OSError, EOFError, ValueError):
             pass
 
 class Listener(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 64
 
 def fetch(peer, h, kind):
-    try:
-        if not allowed(peer):
-            return None
+    if not allowed(peer):
+        return None
+    with locks[peer]:
         if config.get('delay_ms'):
             time.sleep(config['delay_ms']/1000)
-        with socket.create_connection(tuple(config['endpoints'][peer]),timeout=.45) as sock:
-            with client_ctx.wrap_socket(sock) as conn:
+        try:
+            if peer not in links:
+                with socket.create_connection(tuple(config['endpoints'][peer]),timeout=.45) as sock:
+                    sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+                    conn=client_ctx.wrap_socket(sock)
                 if identity(conn) != peer:
+                    conn.close()
                     return None
-                conn.sendall(struct.pack('!QB',h,PHASES.index(kind)))
-                n, = struct.unpack('!I',readn(conn,4))
-                if 0 < n <= LIMIT:
-                    return readn(conn,n)
-    except (OSError, EOFError, ValueError):
-        pass
+                links[peer]=conn
+            conn=links[peer]
+            conn.sendall(struct.pack('!QB',h,PHASES.index(kind)))
+            n, = struct.unpack('!I',readn(conn,4))
+            if n>LIMIT:
+                raise ValueError("frame exceeds limit")
+            return readn(conn,n) if n else None
+        except (OSError, EOFError, ValueError):
+            stale=links.pop(peer,None)
+            if stale is not None:
+                stale.close()
     return None
 
 def command(*args):
@@ -190,12 +202,14 @@ def run(pool):
                 # replace the local one. Refresh peer copies on every retry.
                 received = 0
                 for i,data in pull(pool,h,phase,others):
-                    atomic(location(h,phase,i),data)
+                    path=location(h,phase,i)
+                    if not path.exists() or path.read_bytes()!=data:
+                        atomic(path,data)
                     received += 1
-                    if received >= 2 and previous_phase != phase:
+                    if received >= quorum-1 and previous_phase != phase:
                         break
                 previous_phase = phase
-                if received < 2:
+                if received < quorum-1:
                     time.sleep(.07)
         end = time.monotonic()
         state = status()
@@ -207,10 +221,10 @@ def run(pool):
         n = 39+int.from_bytes(archive[35:39],'little')
         pre = archive[n]
         cat = archive[n+1+3312*pre]
-        if min(pre,cat)<3 or max(pre,cat)>4:
+        if min(pre,cat)<quorum or max(pre,cat)>count:
             raise RuntimeError('missing quorum')
         entry = dict(h=h,seat=me,mode=mode,begin=begin,end=end,wall=time.time(),
-                     root=state['root'],pre=pre,cat=cat,bytes=len(archive))
+                     root=state['root'],pre=pre,cat=cat,bytes=len(archive),work=end-begin)
         print(json.dumps(entry),flush=True)
         if mode=='vote':
             next_slot = next_boundary(origin,end)
@@ -222,14 +236,20 @@ if __name__ == '__main__':
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     config = json.loads(Path('config.json').read_text())
     me = config['seat']
-    others = [i for i in range(4) if i != me]
+    count=len(config['pins'])
+    if count not in (4,12,13) or len(set(config['pins']))!=count or len(config['endpoints'])!=count:
+        raise ValueError("invalid roster")
+    quorum=2*count//3+1
+    others = [i for i in range(count) if i != me]
+    links={}
+    locks={i:threading.Lock() for i in others}
     schedule = config['schedule']
     home = Path(f'val-{me}')
     os.environ['CREDENTIALS_DIRECTORY'] = os.getcwd()
     client_ctx,server_ctx = tls(ssl.PROTOCOL_TLS_CLIENT),tls(ssl.PROTOCOL_TLS_SERVER)
     with Listener(tuple(config['endpoints'][me]),Handler) as listener:
         threading.Thread(target=listener.serve_forever,daemon=True).start()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(6,count-1)) as pool:
             run(pool)
         # Stay available for slower peers until the harness stops the seat.
         threading.Event().wait()
