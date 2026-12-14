@@ -1,0 +1,55 @@
+--- a/src/hub.js
++++ b/src/hub.js
+@@ -186,6 +186,7 @@
+  const b=button('Copy address',async()=>{try{await navigator.clipboard.writeText(a);b.textContent='Copied'}catch{text('error','Select and copy the full address above.')}})
+  if(bridge){
+   note('The bridge opens separately. For withdrawals, use a compatible signer such as GH0ST Wallet for Chrome with this account restored.')
++  anchor(fields,'Instant escrow · preview ↗','https://bridge.arq.fyi/?route=instant')
+   anchor(fields,'Open GH0ST Bridge ↗','https://bridge.arq.fyi/')
+  }
+ }
+--- a/src/direct.js
++++ b/src/direct.js
+@@ -1,5 +1,5 @@
+ import {receivingAddress,signEnvelope} from '../vendor/arq-native.mjs'
+-import {chain,box,check,fmt,valid,wallet,burnFee,registration} from '../../arq-chain/bridge/web/route.js'
++import {chain,escrowFor,routeAccount,check,fmt,valid,wallet,burnFee,registration} from '../../arq-chain/bridge/web/route.js'
+ import {parse,unlock,selectedId,vaultId} from './vault.js'
+ import {exclusive,unused,reserve,limitedJSON} from './guard.js'
+ const $=id=>document.getElementById(id)
+@@ -27,14 +27,15 @@
+  current()
+ }
+ function validate(q){
+- check(q&&q.chain===chain&&q.escrow===box&&typeof q.sender==='string'&&valid(q.sender)&&typeof q.recipient==='string'&&wallet(q.recipient)===q.recipient&&
++ check(q&&q.chain===chain&&q.escrow===escrowFor(q)&&typeof q.sender==='string'&&valid(q.sender)&&typeof q.recipient==='string'&&wallet(q.recipient)===q.recipient&&
+   typeof q.amount==='string'&&/^[1-9][0-9]{0,38}$/.test(q.amount)&&BigInt(q.amount)<2n**128n&&
+   typeof q.register==='boolean'&&typeof q.nonce==='string'&&/^\d{1,20}$/.test(q.nonce),'Invalid withdrawal request.')
+ }
+ async function state(q){
++ const box=escrowFor(q)
+  const r=await fetch('https://vmi3773799.contaboserver.net/v1/accounts/'+q.sender,{cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(12000)})
+  check(r.ok,'ARQ account unavailable.')
+- const a=await limitedJSON(r)
++ const a=routeAccount(await limitedJSON(r),box)
+  check(a.chain===chain&&a.address===q.sender&&a.version==='0'&&a.registered===!q.register&&a.nonce===q.nonce&&
+   a.wrapped_escrow===box.slice(2).toLowerCase()&&Number.isSafeInteger(a.height)&&a.height>=4&&typeof a.wrapped_balance==='string'&&/^[0-9]{1,39}$/.test(a.wrapped_balance),'Account changed. Refresh the bridge.')
+  const b=BigInt(a.wrapped_balance)-(q.register?registration:0n)
+@@ -59,7 +60,7 @@
+     const nonce=String(BigInt(ac.nonce)+BigInt(i))
+     unused(address,nonce,ac.height)
+     const {wire,id}=signEnvelope({keyFile,chain,sender:address,nonce,expiry:String(expiry),
+-     recipient:q.recipient,amount:q.amount,register:false,wrapped:{action,escrow:box,returnWallet:q.recipient}})
++     recipient:q.recipient,amount:q.amount,register:false,wrapped:{action,escrow:escrowFor(q),returnWallet:q.recipient}})
+     logs.push({nonce,tx:id,expiry,register:action==='register',status:'Signed',label:action==='register'?'Registration':'Bridge '+fmt(q.amount)+' wGH0ST'})
+     return btoa(String.fromCharCode(...wire))
+    })
+@@ -85,7 +86,7 @@
+   check(job.method==='arq_signWithdrawal','Unknown request.')
+   const q=job.request;validate(q)
+   $('title').textContent='Receive '+fmt(q.amount)+' GH0ST'
+-  $('details').textContent='Robinhood recipient\n'+q.recipient+'\n\nBurn '+fmt(q.amount)+' wGH0ST on ARQ'+(q.register?' and register the account':'')+'.\nFee '+fmt(burnFee+(q.register?registration:0n))+' wGH0ST · Max '+(q.register?'0.00014':'0.00007')+'\nNonce '+q.nonce+' · Burns are final. Payout can be delayed.'
++  $('details').textContent='Escrow\n'+q.escrow+'\n\nRobinhood recipient\n'+q.recipient+'\n\nBurn '+fmt(q.amount)+' wGH0ST on ARQ'+(q.register?' and register the account':'')+'.\nFee '+fmt(burnFee+(q.register?registration:0n))+' wGH0ST · Max '+(q.register?'0.00014':'0.00007')+'\nNonce '+q.nonce+' · Burns are final. Payout can be delayed.'
+   $('accept').textContent=q.register?'Register and bridge':'Confirm withdrawal'
+  }
+  selected=current()
