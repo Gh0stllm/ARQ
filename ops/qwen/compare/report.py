@@ -90,8 +90,30 @@ def follow(base,i,r):
              short_trial=dict(slot_s=[a['seconds'],b['seconds']],question=question['question'],
                               request=last['request'],tokens=8,answer=last['answer'],root=b['root'],
                               height=b['height'],payments=6,work_under_5s=max(a['seconds'],b['seconds'])<5))
+def continuous(base,i,r):
+    data=[json.loads(l) for l in (base/f'series{i}.jsonl').read_text().splitlines()]
+    assert [d['event'] for d in data]==['reconstructed','prompt']+['slot']*6+['audit','series']
+    prompt=data[1]
+    slots=data[2:8]
+    audit,last=data[-2:]
+    assert prompt['parent']==r['short_trial']['root']
+    assert data[0]['model']==last['model']==r['sha256'] and last['chain']==r['chain']
+    assert [s['cursor'] for s in slots]==[4*n for n in range(6)]
+    assert [s['phase'] for s in slots]==['open']+['resume']*5
+    assert all(s['height']==r['short_trial']['height']+j+1 and s['votes']==4 and s['count']==4
+               and len(s['tokens'])==4 and s['payments']==3 for j,s in enumerate(slots))
+    assert audit['roots']==[last['root']]*4 and last['root']==slots[-1]['root']
+    assert last['height']==audit['height']==slots[-1]['height'] and last['tokens']==24
+    times=[s['seconds'] for s in slots]
+    gaps=[b['started']-a['started'] for a,b in zip(slots,slots[1:])]
+    r['series']=dict(question=prompt['question'],prompt_ids=prompt['ids'],answer=last['answer'],
+        slot_ids=[s['tx'] for s in slots],output_ids=[t for s in slots for t in s['tokens']],
+        payments=18,height=last['height'],request=last['request'],root=last['root'],
+        work_s=times,start_gaps_s=gaps,misses=sum(t>=5 for t in times))
+
 if __name__=='__main__':
     records=[digest(Path(sys.argv[1])/f'test{i}.jsonl',i) for i in range(4)]
     assert len({r['chain'] for r in records})==4 and len({r['roster'] for r in records})==4
     for i,r in enumerate(records):follow(Path(sys.argv[1]),i,r)
+    for i,r in enumerate(records):continuous(Path(sys.argv[1]),i,r)
     print(json.dumps(records,indent=2))
