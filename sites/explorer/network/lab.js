@@ -71,15 +71,15 @@ new IntersectionObserver(([v])=>{visible=v.isIntersecting;sync()}).observe(c)
 function map(){
   panel.innerHTML=`<section class="band"><div class="bar"><div><span class="label">Mainnet · Latest certificate</span><h2 id="height" aria-live="polite">Reading votes…</h2></div><a class="tag" id="proof" hidden>Certificate ↓</a></div>
     <div class="live" id="active"></div><p id="network"></p></section>
-    <section class="band"><div class="bar"><div><span class="label">Staging · Outage simulator</span><h2 id="state"></h2></div><button id="reset">Reset hosts</button></div>
-    <p>Toggle a host to take its four seats offline. Eight votes can finalize a staging block. Seven must wait.</p>
+    <section class="band"><div class="bar"><div><span class="label">Outage simulator</span><h2 id="state"></h2></div><button id="reset">Reset hosts</button></div>
+    <p>Toggle a host to take its four seats offline. Eight votes can finalize a block. Seven must wait.</p>
     <div id="hosts" class="hosts"></div><p class="note">Each group shares one machine. The test stops validator processes and keeps the server running. If one group signs two conflicting blocks, either other group can supply the four votes needed to complete a quorum.</p></section>
     <section class="band"><span class="label">Contabo rehearsal · 14 Dec 2026</span><h2>Four validators offline at a time</h2>
     <p>All twelve histories agreed after 21 blocks and 26 catch-up replays. The 18 ordinary intervals averaged 5.000 seconds. The deliberate seven-vote stop and recovery produced intervals of 12.68 and 7.32 seconds. The repeat also averaged 5.000 seconds over 18 ordinary intervals, ranging from 4.601 to 5.402 seconds. All twelve histories matched again after 31 catch-up replays. Each host recovered its compressed archive from every pair of four fragments.</p>
     <div class="tabs"><a class="tag" href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/failover">Test records ↗</a><a href="https://docs.arq.fyi/#finality">Consensus guide ↗</a></div></section>`
   function update(){
     const votes=hosts.filter(Boolean).length*4
-    stats([['Staging seats','12'],['Hosts online',hosts.filter(Boolean).length+' / 3'],['Votes needed',8]])
+    stats([['Validator seats','12'],['Simulated hosts online',hosts.filter(Boolean).length+' / 3'],['Votes needed',8]])
     $('state').textContent=votes+' available · '+(votes>=8?'Quorum met':'Waiting for votes')
     note('Simulation / '+votes+' of 12 seats')
     for(let i=0;i<3;i++){
@@ -109,9 +109,9 @@ function map(){
       $('active').replaceChildren(...Array.from({length:r.count},(_,i)=>{
         const s=document.createElement('span'),ok=r.seats.includes(i)
         s.className=ok?'on':'';s.textContent='V'+i
-        const m=document.createElement('small');m.textContent=ok?'Signed':'No vote recorded';s.append(m);return s
+        const m=document.createElement('small');m.textContent=ok?'Signed':'Outside certificate';s.append(m);return s
       }))
-      $('network').textContent='Mainnet uses four seats on one host. Three votes are required. The explorer displays reported signatures. Download the certificate for independent verification.'
+      $('network').textContent='The lights show Category 5 signatures included in this certificate. A dark seat may also have voted. Download the certificate to check the signed record.'
       $('proof').href='/v1/blocks/'+b.height+'/finality/certificate.bin';$('proof').hidden=false
     }catch{
       prev=0;$('height').textContent='Live votes unavailable';$('active').replaceChildren();$('proof').hidden=true

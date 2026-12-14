@@ -39,22 +39,22 @@ for(const fig of document.querySelectorAll('.instrument')){
  top.append(title,indicator);const controls=el('div','','switches');controls.setAttribute('role','group');controls.setAttribute('aria-label',label);
  const screen=el('div','','screen'),head=el('div','','screen-head'),nodes=el('div','','nodes'),explain=el('figcaption');
  const desc=el('span'),state=el('strong');head.append(desc,state);screen.append(head,nodes);fig.append(top,controls,screen,explain);
- let index=0;const seats=new Set([0,1,2]);const buttons=(quorum?['Seat 0','Seat 1','Seat 2','Seat 3']:m.tabs).map((t,i)=>{const b=el('button',t);b.type='button';controls.append(b);b.onclick=()=>{if(quorum){seats.has(i)?seats.delete(i):seats.add(i)}else index=i;render()};return b});
+ let index=0;const seats=new Set(Array.from({length:8},(_,i)=>i));const buttons=(quorum?Array.from({length:12},(_,i)=>'Seat '+i):m.tabs).map((t,i)=>{const b=el('button',t);b.type='button';controls.append(b);b.onclick=()=>{if(quorum){seats.has(i)?seats.delete(i):seats.add(i)}else index=i;render()};return b});
  function render(){const row=quorum?null:m.rows[index];desc.textContent=quorum?'CATEGORY 5 · EXAMPLE':row[0];
- state.textContent=quorum?(seats.size>=3?'Quorum reached':'Below quorum'):m.tabs[index];nodes.replaceChildren();
- const labels=quorum?['V0','V1','V2','V3']:row.slice(1,4);
+ state.textContent=quorum?(seats.size>=8?'Quorum reached':'Below quorum'):m.tabs[index];nodes.replaceChildren();
+ const labels=quorum?Array.from({length:12},(_,i)=>'V'+i):row.slice(1,4);
  labels.forEach((l,i)=>{const item=el('div','','node'+(quorum&&!seats.has(i)?' vacant':''));item.style.setProperty('--delay',i*100+'ms');item.append(el('i','','optic'),el('b',l));if(quorum)item.append(el('small',seats.has(i)?'Signed':'Absent'));nodes.append(item)});
  screen.querySelector('.special')?.remove();
  const extra=el('div','','special');
  if(id==='supply'){extra.classList.add('allocation');const ring=el('i');ring.style.setProperty('--share',[99.6,.4,100][index]+'%');extra.append(ring,el('span',['99.6% of genesis','0.4% of genesis','100% of genesis'][index]));}
  if(id==='assets'){const power=index===1?18:9;const label=el('label','Convert '+m.tabs[index]+' to base units ');const input=el('input');input.type='text';input.inputMode='decimal';input.value='1';const output=el('output');
  const update=()=>{const [n='',f='']=input.value.split('.');output.value=/^\d+(?:\.\d*)?$/.test(input.value)&&f.length<=power&&input.value.length<55?(BigInt(n)*10n**BigInt(power)+BigInt(f.padEnd(power,'0'))).toString()+' units':'Enter up to '+power+' decimal places';};label.append(input);input.oninput=update;update();extra.append(label,output);}
- if(id==='quorum'){extra.classList.add('crypto');extra.append(el('span','ML-DSA-87'),el('b','+'),el('span','SLH-DSA-SHAKE-256s'),el('strong',seats.size+' / 4')); }
+ if(id==='quorum'){extra.classList.add('crypto');extra.append(el('span','ML-DSA-87'),el('b','+'),el('span','SLH-DSA-SHAKE-256s'),el('strong',seats.size+' / 12')); }
  if(id==='life'){extra.classList.add('layers');for(let n=0;n<4;n++){const layer=el('i');layer.classList.toggle('complete',n<=index);extra.append(layer)}extra.append(el('span',(index+1)+' / 4 stages'));}
  if(id==='payment'){extra.classList.add('ticket');extra.append(el('span',['Unsigned transaction','Local signing key','Signed envelope','Block certificate'][index]),el('b',['Review','Authorize','Broadcast','Verify'][index]));}
  screen.append(extra);
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(quorum?seats.has(i):index===i)));
- explain.textContent=quorum?seats.size+' of 4 example seats signed. A Category 5 quorum needs three distinct seats, each with valid ML-DSA-87 and SLH-DSA-SHAKE-256s signatures. The legacy precommit quorum is also required.':row[4];
+ explain.textContent=quorum?seats.size+' of 12 example seats signed. A Category 5 quorum needs eight distinct seats, each with valid ML-DSA-87 and SLH-DSA-SHAKE-256s signatures. The legacy precommit quorum is also required.':row[4];
  }explain.setAttribute('aria-live','polite');render()
 }
 const chapters=[...document.querySelectorAll('.handbook>section')];

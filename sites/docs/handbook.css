@@ -141,3 +141,7 @@ th,td,caption{text-align:left;padding:12px 8px;border-bottom:1px solid var(--lin
 .evm-path li{flex:1 1 145px;border-top:1px dotted #eac18a;padding:1rem 0;position:relative}
 .evm-path li:before{content:"";position:absolute;top:-3px;left:0;width:5px;height:5px;background:#eac18a;border-radius:50%}
 @media(prefers-reduced-motion:no-preference){.in-view .evm-path li:before{animation:relay-dot 5s infinite ease-in-out}.evm-path li:nth-child(2):before{animation-delay:1.5s}.evm-path li:nth-child(3):before{animation-delay:3s}@keyframes relay-dot{0%{opacity:1;left:0}32%{opacity:1;left:97%}33%,100%{opacity:0;left:97%}}}
+
+[data-model="quorum"] .nodes{display:grid;grid-template-columns:repeat(4,1fr);row-gap:24px}
+[data-model="quorum"] .node{font-size:13px}
+[data-model="quorum"] .optic{width:26px;height:26px}

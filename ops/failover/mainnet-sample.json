@@ -1,0 +1,515 @@
+{
+  "source": "https://explorer.arq.fyi/v1/blocks",
+  "summary": {
+    "first": 79125,
+    "last": 79151,
+    "handoverSeconds": 89.23017,
+    "normalIntervals": 26,
+    "meanSeconds": 5.000702,
+    "minSeconds": 4.979009,
+    "maxSeconds": 5.020009,
+    "transactions": 62,
+    "category5Seats": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  "blocks": [
+    {
+      "height": 79125,
+      "root": "964eebfae2c967164f78aea2710f537a150aa7e9ebd64f589a6162d52bbdb357",
+      "archive_sha256": "f602509db4042e6181dbb294ea8520a1406afb0764e33b7b10ba06f53f65c4d8",
+      "proposed_at_unix": 1797263670.4324954,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        8,
+        10
+      ],
+      "transaction_count": 0
+    },
+    {
+      "height": 79126,
+      "root": "aed323d538037b4d0f0fd8172e37e73933cb880ff89d346952037bc257294848",
+      "archive_sha256": "df062c953822731db2edfc64a0a92ad409d7f7ee5e973ced0421fea675e3ec3e",
+      "proposed_at_unix": 1797263675.4365048,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        9
+      ],
+      "transaction_count": 0
+    },
+    {
+      "height": 79127,
+      "root": "99ae531f6cbade97dc362c4cdaa82ffd7090bee9437b3960f7e398fbf2e0b6a8",
+      "archive_sha256": "a41d8de910bf62b93916c5e393196874b805a007d8b4eeac3b5af486b3d7ae20",
+      "proposed_at_unix": 1797263680.4385142,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        3,
+        6,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79128,
+      "root": "5e6f81dbcb831543259068761fb81d04b2e89248f8b7eff74d85f9425e3b2c7c",
+      "archive_sha256": "df2f076706a2daa45c66ce170f8c3149541d3497540b7f025c63769dde6c0cd3",
+      "proposed_at_unix": 1797263685.4375236,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        10
+      ],
+      "transaction_count": 1
+    },
+    {
+      "height": 79129,
+      "root": "0779304f7cf8cd6e874f59a483082434cdd98b0ba125ffa7b7311acb16100c6d",
+      "archive_sha256": "262aeef05c2d732ebdac5dfef5a3fc7b3364595e599aad23e0a0a51da0502a1e",
+      "proposed_at_unix": 1797263690.443533,
+      "votes": 8,
+      "seats": [
+        0,
+        2,
+        3,
+        6,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79130,
+      "root": "4634f63dcd3a66b0084ff3e050ee2e3e801335e9afffb8c2c6318669e9f50071",
+      "archive_sha256": "86825c4269a06b0e2511c2dd4211d33f56a1d0ffc1525a5fdbd706d639970d3e",
+      "proposed_at_unix": 1797263695.4315424,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79131,
+      "root": "a155b6310a22895de8f63e7d7e9cc745a064684891ffb710a4d91bcd340a38b1",
+      "archive_sha256": "bdd83a7f0cd95821b41a4b3a17baaf5c99c006a16b54b4edc9ba20216636f07d",
+      "proposed_at_unix": 1797263700.4515517,
+      "votes": 8,
+      "seats": [
+        0,
+        2,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79132,
+      "root": "88457b1ab44a5d97272330ba1c0298e0d83f3677fb56ad6ba2b2d9ade31901e7",
+      "archive_sha256": "f6ce733f4faa4e3a2b4df85425ab75b1592620b353875dd1fd88a8ed98376a74",
+      "proposed_at_unix": 1797263705.430561,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79133,
+      "root": "49590dcee51b5ab8ebfc15e8debccb064bf24d4e1d651d79897838fafadb5ee8",
+      "archive_sha256": "9784500719ba317ea61302425b92daafbd0c4bc662c20a41e167eca273b29f9f",
+      "proposed_at_unix": 1797263710.4305706,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        4,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79134,
+      "root": "f0b504d76384e801f4addabc523a27d2796bdc0b5bbcb34b603fa22c5254ed34",
+      "archive_sha256": "f3e9127c9c24bc4ad0be160a7853bf9a07f7579ce739909ba04c710e5db2c624",
+      "proposed_at_unix": 1797263715.44658,
+      "votes": 11,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79135,
+      "root": "a824bbb7353bcd09e2abc300e60cd34ff8449ec16e997ccb830c905ae9c4cd83",
+      "archive_sha256": "6628a2a2e5adab32db69229898475d99a61f4bc84a75de20e5c0d48abfa5f2ff",
+      "proposed_at_unix": 1797263720.4435892,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        8,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79136,
+      "root": "1c4a165a31abd87bf7a424775e064f4b4296b267b586d0358b2cb6c6261903e1",
+      "archive_sha256": "998b291b1cb894d437067bd8417f1dc5f98789a793fa8a0d2e1ad63ee3ef80b8",
+      "proposed_at_unix": 1797263725.4355986,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79137,
+      "root": "9fef161c4c6a44e18c2f646ab244b6633d28a204bb85ecb481b43933bf4564e7",
+      "archive_sha256": "ee6b6eb1c683eed56a63c7ae3dd0bec6eedaa01cd1e705b6a0918d24673c4757",
+      "proposed_at_unix": 1797263730.430608,
+      "votes": 9,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79138,
+      "root": "204b813a6c3d48f0d727ae207cc07d5c93d8be209977511a7fa47d4136bb45a6",
+      "archive_sha256": "aebb0ab7ecff7c317c72d04288d539f38abaaa60560f8e86f7b2f0131c5862ff",
+      "proposed_at_unix": 1797263735.4366174,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79139,
+      "root": "6006d53ce68f60cd71d3ff917e6974a784cdb493f288ede1e9b5fcc5a57fed40",
+      "archive_sha256": "0d38d29a8d716a0ec519c774be7470d9cc18ce10bb94c6bf7cacdf5ec77971dd",
+      "proposed_at_unix": 1797263740.4306269,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79140,
+      "root": "68ced060f58b5ed3853a473e51c386dc1425adb43842dc9a415dc87218dd693a",
+      "archive_sha256": "8df6954624f1f52baa5cc7e6b2f8d2b3a5b7f91dc4c673b619d294498842541e",
+      "proposed_at_unix": 1797263745.4296362,
+      "votes": 8,
+      "seats": [
+        0,
+        2,
+        3,
+        6,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79141,
+      "root": "fe1bbc52ecfa42faf6575c41e09038b468d8d85fdb9c91d806b9fde726ba6c81",
+      "archive_sha256": "d81da8744970dfae14c9b73af9d88fd66ab96e7ce6e4a215b8650f84a87e5d44",
+      "proposed_at_unix": 1797263750.4316456,
+      "votes": 10,
+      "seats": [
+        0,
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79142,
+      "root": "5186dd81ecdc2694e548d0ecfdac60557c9c60b6597dfdcea3257ba7024f458e",
+      "archive_sha256": "9939c269631eafed80a99d1f397b548d52db2cd58c57a56816443a5f5b5c3246",
+      "proposed_at_unix": 1797263755.449655,
+      "votes": 9,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79143,
+      "root": "74158c1b8cf1c0039b61fcded41111749b7ff0c44224e28d4fd3fd3d86cd1900",
+      "archive_sha256": "c390badf2a7398fdac5848da00f1bd488a8480f844f308466663961b0ca5dcaa",
+      "proposed_at_unix": 1797263760.4316645,
+      "votes": 12,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        8,
+        9,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79144,
+      "root": "7f5e9b9fe43eab348443cd4f772c1ed60461e05064fbfe7f50038fc0ab5df065",
+      "archive_sha256": "a5e2bc95ce82e482d13835f66aadd9639a683f7a62c9de8a8b66fd3d666b22c7",
+      "proposed_at_unix": 1797263765.4376738,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        10
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79145,
+      "root": "569a87189781135038f0b95a6e2597b1b510078baf01046108ebb3e357bfaa9c",
+      "archive_sha256": "234a491264a0fae0ce1cba6c726009b8872285266c5bac67520fe3016b4017cf",
+      "proposed_at_unix": 1797263770.444683,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    },
+    {
+      "height": 79146,
+      "root": "90d9bb9f245b560681072e5d9b682cd9943c9796c460a8a0de74a31f823bb94b",
+      "archive_sha256": "df6a4fcc0cfb6d813f3e331e2d09aa426c959dad60dabd7a1695925b80700ed1",
+      "proposed_at_unix": 1797263775.4336925,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 1
+    },
+    {
+      "height": 79147,
+      "root": "59bbd03dc49f6af62d542db7d08013e646c599b9efceec019657c7c2bf381347",
+      "archive_sha256": "72250a52ba1ae877654b53469de9f3b86a9f53e33192fdf879e35ff2e41b8602",
+      "proposed_at_unix": 1797263780.442702,
+      "votes": 11,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79148,
+      "root": "680f81525d70802991e2d00288462032b4a451eb1f8fe192ffaebd748689f7f4",
+      "archive_sha256": "ec93283677df9ce068a9136082e968056ccad8133267cf6e0288024257c3ce1d",
+      "proposed_at_unix": 1797263785.4327114,
+      "votes": 10,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79149,
+      "root": "265bb38f7ebe3696eac1ba6a1ebda4569385552973b724f32358046ad9a89b1b",
+      "archive_sha256": "f143ae6dafbfa94028a45503d4d2b00d0588bb3497134ec9bd8f334019c0ca92",
+      "proposed_at_unix": 1797263790.4437208,
+      "votes": 11,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 2
+    },
+    {
+      "height": 79150,
+      "root": "9682a92e15e72d253075287e6d512d85b7e689c524997e2743ff85b7432a2699",
+      "archive_sha256": "36b2172f1f604c511d31a7e2a052e4c757b232bcfb8f3de7d4aca924d621ee29",
+      "proposed_at_unix": 1797263795.4367301,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 1
+    },
+    {
+      "height": 79151,
+      "root": "a677432a4cddac5510eb7d65a2af82871e47f0c557f96c62bfb6305ba592f004",
+      "archive_sha256": "413c08f740ef25288f080339f36416e99f76e18135419068fa4f739a33f7d4de",
+      "proposed_at_unix": 1797263800.4507396,
+      "votes": 8,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "transaction_count": 3
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {roster} from './roster.mjs'
 import {sculpture,model} from './sculpture.js'
 const $=id=>document.getElementById(id)
 const all=s=>Array.from(document.querySelectorAll(s))
@@ -76,13 +77,13 @@ function select(n){
   b.setAttribute('aria-expanded',String(i===n));$('ex'+i).hidden=i!==n
  })
  $('modelCaption').textContent=['ML-DSA-87','SLH-DSA-SHAKE-256s','Quorum model'][n]
- $('modelHint').textContent=['Drag to rotate','Trace a hash path',proof.seats.filter(Boolean).length+' of 4 votes'][n]
+ $('modelHint').textContent=['Drag to rotate','Trace a hash path',proof.seats.filter(Boolean).length+' of 12 votes'][n]
  switches.hidden=n!==2
  proof.select(n);update()
 }
-for(let i=0;i<4;i++){
+for(let i=0;i<12;i++){
  const b=document.createElement('button')
- b.textContent='V'+(i+1);b.setAttribute('aria-label','Simulated validator '+(i+1));b.setAttribute('aria-pressed','true')
+ b.textContent='V'+i;b.setAttribute('aria-label','Simulated validator '+i);b.setAttribute('aria-pressed','true')
  b.onclick=()=>{proof.seats[i]=!proof.seats[i];b.setAttribute('aria-pressed',String(proof.seats[i]));select(2)}
  switches.append(b)
 }
@@ -107,7 +108,7 @@ function row(block){
  const a=document.createElement('a')
  a.className='grid';a.href='https://explorer.arq.fyi/#block/'+block.height;a.dataset.time=block.proposed_at_unix
  a.innerHTML='<strong></strong><small></small><span></span><span></span><small></small><svg><use href="#ne"/></svg>'
- const fields=['#'+block.height.toLocaleString('en-US'),block.root.slice(0,7)+'…'+block.root.slice(-6),block.transaction_count,block.votes+' / 4',age(block.proposed_at_unix)]
+ const fields=['#'+block.height.toLocaleString('en-US'),block.root.slice(0,7)+'…'+block.root.slice(-6),block.transaction_count,roster(block).seats.length+' / '+roster(block).count,age(block.proposed_at_unix)]
  fields.forEach((v,i)=>a.children[i].textContent=v)
  return a
 }
@@ -119,7 +120,7 @@ async function load(){
   if(!result.ok)throw Error()
   const {blocks}=await result.json()
   if(!blocks?.length||!blocks.every((b,i)=>b.chain===chain&&b.profile==='ARQ_CAT5_BLOCK_V1'&&Number.isSafeInteger(b.height)&&
-    b.height===blocks[0].height-i&&/^[0-9a-f]{64}$/.test(b.root)&&[3,4].includes(b.votes)&&Number.isFinite(b.proposed_at_unix)))throw Error()
+    b.height===blocks[0].height-i&&/^[0-9a-f]{64}$/.test(b.root)&&roster(b)&&Number.isFinite(b.proposed_at_unix)))throw Error()
   const latest=blocks[0]
   if(latest.height<tip)throw Error()
   stamp=latest.proposed_at_unix

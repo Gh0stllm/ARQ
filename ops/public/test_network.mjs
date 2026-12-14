@@ -19,3 +19,12 @@ test('Reject conflicting or malformed vote reports',()=>{
   for(const change of [{roster:''},{quorum:7},{seats:[0,1,2,3,4,5,6,6]},{votes:7,seats:[0,1,2,3,4,5,6]}])
     assert.equal(roster({...next,...change},100),null)
 })
+
+test('The production boundary accepts different precommit and Category 5 counts',()=>{
+  const first={...next,height:79125,votes:10}
+  assert.deepEqual(recordedSeats(first),next.seats)
+  assert.deepEqual(recordedSeats({...first,height:79124}),[])
+  assert.deepEqual(recordedSeats({...b,height:79125}),[])
+  for(const votes of [7,13,'8',null,8.5]) assert.equal(roster({...first,votes}),null)
+  assert.equal(roster({...first,seats:first.seats.slice(0,7)}),null)
+})

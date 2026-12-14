@@ -184,3 +184,6 @@ footer a:not(.brand){font-size:14px;color:var(--sub)}
 #universe.fallback{background:url(assets/arq-icon.png) 78% center / 24% auto no-repeat}
 #proof{touch-action:pan-y}
 @media(max-width:760px){#universe.fallback{background-position:center 81%;background-size:165px}}
+
+.switches:not([hidden]){display:grid;grid-template-columns:repeat(6,1fr);gap:5px;bottom:3%;left:5%;width:90%}
+.switches button{padding:6px 0;min-width:0}

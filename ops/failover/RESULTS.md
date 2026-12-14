@@ -1,6 +1,16 @@
-# Contabo staging results · 14 December 2026
+# Mainnet activation and Contabo tests · 14 December 2026
 
-## Scope
+## Mainnet activation
+
+At height 79,124 all four original validators agreed on the checkpoint. Four release endorsements and twelve acceptance endorsements passed verification. The first eight-of-twelve block was 79,125. Its Category 5 certificate includes seats 0, 1, 2, 3, 5, 6, 8 and 10. The Node.js verifier independently checked the public certificates for 79,124 through 79,126 and the signed handover.
+
+All twelve services ran across three hosts, four per host. At 79,151 all reported the same state root with zero service restarts. Archive checks verified the first compressed certificate on each of the eight secondary seats. The original server continued archive deduplication. The Qwen monitor checked twelve consecutive intervals before signing service resumed.
+
+The [explorer sample](mainnet-sample.json) includes 27 blocks from 79,125 through 79,151, with 62 transactions and all twelve seats represented across the reported Category 5 signer lists. The 26 intervals between published block timestamps averaged 5.000702 seconds and ranged from 4.979009 to 5.020009 seconds. The planned changeover interval was 89.23017 seconds and is reported separately. These timestamps are local receipt observations. A host outage was deliberately exercised only in staging.
+
+The public bridge remains paused. No escrow change, bridge settlement or validator key export was part of activation. Historical results and pre-activation status statements below describe earlier builds.
+
+## Initial staging scope
 
 One machine, four worker processes, four private ledger directories, four mutually authenticated peer endpoints and a disposable validator roster. This is a crash and partition test. It does not establish tolerance of a physical host outage or Byzantine liveness under competing proposals.
 

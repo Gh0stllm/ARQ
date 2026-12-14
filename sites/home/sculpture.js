@@ -228,7 +228,7 @@ export async function sculpture(canvas,drag){
 }
 export function model(canvas){
  let v,kind=0,dx=0,dy=0
- const seats=[true,true,true,true]
+ const seats=Array(12).fill(true)
  const resize=()=>{v=surface(canvas)}
  resize()
  canvas.addEventListener('pointermove',e=>{
@@ -275,9 +275,9 @@ export function model(canvas){
    }
   }else{
    const count=seats.filter(Boolean).length
-   const ink=count>=3?'#ffbf6a':'#d6c7bc'
+   const ink=count>=8?'#ffbf6a':'#d6c7bc'
    seats.forEach((on,i)=>{
-    const x=(i-1.5)*113
+    const x=(i-5.5)*39
     for(const sign of [-1,1]){
      const path=[]
      for(let n=0;n<=65;n++){
@@ -287,11 +287,11 @@ export function model(canvas){
      line(c,path,on?(sign===1?'#ffa448':'#ffdfb2'):'#504239',1.4)
      if(on){const p=path[floor((t*.53+i*.16)%1*65)];flare(c,...p,3)}
     }
-    c.fillStyle=on?'#ffb45c':'#b5aaa2';c.textAlign='center';c.font='16px Plex';c.fillText(on?'2 / 2':'—',x,88)
+    c.fillStyle=on?'#ffb45c':'#b5aaa2';c.textAlign='center';c.font='14px Plex';c.fillText(on?'V'+i:'—',x,88)
    })
    glow(c,0,-74,52,'#ff8c2043')
    c.fillStyle=ink;c.fillRect(-9,-83,18,18)
-   c.font='20px Space';c.textAlign='center';c.fillText(count>=3?'Quorum reached':'Waiting for votes',0,-114)
+   c.font='20px Space';c.textAlign='center';c.fillText(count>=8?'Quorum reached':'Waiting for votes',0,-114)
   }
   c.restore()
  }

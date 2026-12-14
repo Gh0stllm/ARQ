@@ -79,7 +79,7 @@
   <a class="status" href="#network"><i></i><span id="health">Connecting</span></a>
   <a href="#network" class="stat"><svg><use href="#cube"/></svg><span><small>Latest block</small><strong id="tip">—</strong></span></a>
   <a href="#network" class="stat"><svg><use href="#clock"/></svg><span><small>Block target</small><strong>5 seconds</strong></span></a>
-  <a href="#protocol" class="stat" data-step="2"><svg><use href="#quorum"/></svg><span><small>Validator quorum</small><strong>3 of 4</strong></span></a>
+  <a href="#protocol" class="stat" data-step="2"><svg><use href="#quorum"/></svg><span><small>Validator quorum</small><strong>8 of 12</strong></span></a>
   <a href="#protocol" class="stat" data-step="0"><svg><use href="#shield"/></svg><span><small>Signature security</small><strong>Category 5</strong></span></a>
  </div>
 </section>
@@ -98,7 +98,7 @@
    <article><h3><button aria-expanded="false" aria-controls="ex1"><span>02</span>Hash-based signature<i></i></button></h3>
     <div id="ex1" hidden><p>The same validator signs the same block again with SLH-DSA-SHAKE-256s. This time, verification follows a tree of hashes. Both signatures must pass for the vote to count.</p></div></article>
    <article><h3><button aria-expanded="false" aria-controls="ex2"><span>03</span>Validator quorum<i></i></button></h3>
-    <div id="ex2" hidden><p>Three of four validators must agree on the same result. Switch off a validator in the model, then a second. With only two votes, the block waits.</p></div></article>
+    <div id="ex2" hidden><p>Each server hosts four validators. Switch off any four seats and eight can still agree on a block. Switch off a fifth and the block waits.</p></div></article>
    <a class="textLink" href="https://docs.arq.fyi/">Read the protocol docs <svg><use href="#ne"/></svg></a>
   </div>
  </div>
@@ -121,7 +121,7 @@
  <h2>Step into <em>ARQ.</em></h2>
  <div class="paths">
   <a href="https://wallet.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M26 10H6a3 3 0 0 1 0-6h17v6M3 7v18a3 3 0 0 0 3 3h20V10m2 6h-8v6h8z"/></svg></span><h3>GH0ST Wallet</h3><p>Set up your ARQ address and manage wGH0ST.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://bridge.arq.fyi/"><span class="badge"><img src="/assets/gh0st-mark.svg" alt=""></span><h3>GH0ST Bridge</h3><p>Deposits and returns are paused for the validator upgrade.</p><svg><use href="#ne"/></svg></a>
+  <a href="https://bridge.arq.fyi/"><span class="badge"><img src="/assets/gh0st-mark.svg" alt=""></span><h3>GH0ST Bridge</h3><p>Deposits and returns are paused while the new bridge is verified.</p><svg><use href="#ne"/></svg></a>
   <a href="https://explorer.arq.fyi/"><span class="badge"><svg><use href="#cube"/></svg></span><h3>Explorer</h3><p>Look up a transaction, account or block.</p><svg><use href="#ne"/></svg></a>
   <a href="https://docs.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M16 8Q9 4 2 6v20q7-2 14 2 7-4 14-2V6q-7-2-14 2v20"/></svg></span><h3>Docs</h3><p>Learn about wallets, fees and finality.</p><svg><use href="#ne"/></svg></a>
   <a href="https://qwen.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M5 5h22v16H15l-7 6v-6H5zM10 11h12M10 15h7"/></svg></span><h3>Qwen</h3><p>Mainnet stores Qwen. ARQ’s execution layer runs chat off-chain.</p><svg><use href="#ne"/></svg></a>

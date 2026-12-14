@@ -1,4 +1,23 @@
-# Independent validator failover experiment
+# ARQ mainnet validator handover
+
+The [release](mainnet-release.json) took effect at [block 79,125](https://explorer.arq.fyi/#block/79125) on 14 December 2026. All four original seats released the state at height 79,124. All twelve successor seats accepted it. The network requires at least eight distinct precommits and eight distinct Category 5 votes per block. Each Category 5 vote includes ML-DSA-87 and SLH-DSA-SHAKE-256s signatures. The first four seats kept their original public keys.
+
+Three servers each hold four seats. A server outage leaves eight seats available. A malicious server could sign conflicting messages with four keys, enough to overlap two eight-seat quorums. The staging tests covered outages and recovery. They provide no guarantee against compromise of a host. The original server still serves wallet admission and public API traffic. Bridge deposits and withdrawals remain paused.
+
+## Independent check
+
+Use the [signed public bundle](transition.bin) and trusted release file from the same revision. Run these commands from the repository root with Node.js and the locked EVM dependencies installed.
+
+```sh
+npm ci --ignore-scripts --prefix evm
+curl -fsS https://explorer.arq.fyi/v1/blocks/79124/finality/certificate.bin -o 79124.commit
+curl -fsS https://explorer.arq.fyi/v1/blocks/79125/finality/certificate.bin -o 79125.commit
+node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79125.commit
+```
+
+The verifier checks the bundle digest, public keys, role-specific endorsements, both certificates and the parent link. Append consecutive certificate paths to verify additional blocks. This checks signatures and continuity. Full state verification requires executing the transactions. See the [activation sample](mainnet-sample.json) and [test results](RESULTS.md).
+
+## Historical four-seat failover experiment
 
 Staging only. This directory leaves the mainnet validator and its signing policy unchanged. Do not install these binaries on a production seat or copy any live keys into this test.
 
@@ -348,7 +367,7 @@ Each resident successor worker stores a receipt under its own val-N/receipts/HEI
 
 For isolated successor tests the admission service accepts an explicit `--successor` option. It requires a pinned epoch in proof_archive and access to the dispatch, coordination and fleet modules. The default service invocation remains unchanged. The bodies, pending and receipts directories belong to the admission account. The four ingress peers read the same bodies directory. The admission process reads the committed files of its local verifier. It must never consume remote receipts. The receipt reader checks the signed fields and relies on Rust for signature verification and VM execution.
 
-A production handover still needs the continuously running consensus scheduler with authenticated dispatch, live slot pacing and catch-up. Test the packaged system with ordinary wallet requests, EVM submissions, model workloads, bridge maintenance, recovery and proof publication before sealing any current mainnet journal. Synthetic receipt tests only exercise parsing and routing.
+The production handover used the continuous scheduler after the distributed staging runs. The results distinguish wallet integration in staging, local EVM replay and live observations.
 
 ### Continuous scheduler integration
 
@@ -356,4 +375,4 @@ The scheduler module shares finalization and the five-second clock with the sign
 
 The maintenance policy checks proposals during selection, including values inherited from an earlier ballot. It keeps deposits and withdrawals disabled. Do not enable a bridge through this scheduler until witness verification and funding are established for the new route.
 
-The continuous entry point is for integration tests pending packaged end-to-end validation. It is separate from the finite outage controller. Its tests cover release mismatches, clock boundaries, parent-bound empty blocks, a simulated restart and bridge maintenance. Running an outage controller with temporary identities does not activate or rehearse the full production release.
+The continuous entry point runs separately from the finite outage controller. Its tests cover release mismatches, clock boundaries, parent-bound empty blocks, a simulated restart and bridge maintenance.
