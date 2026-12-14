@@ -117,8 +117,19 @@ impl Ledger {
             Action::WrappedBurn { escrow, .. } => (escrow, 400),
             _ => bail!("invalid wrapped action"),
         };
+        let instant = self.instant.as_ref().is_some_and(|r| r.asset.escrow == *escrow);
         let fast = *escrow == deposit::FAST_ESCROW;
-        let state = if fast { self.fast.as_ref().map(|f| &f.asset) } else { self.wrapped.as_ref() }.context("unknown wrapped route")?;
+        let state = if instant {
+            ensure!(deposit::instant_allowed(self.chain, height, *escrow), "inactive instant escrow");
+            if let Action::WrappedTransfer { to, .. } = &t.action {
+                ensure!(!to.starts_with(b"ARQ-EVM-0001"), "native recipient required");
+            }
+            if let Action::WrappedBurn { units, recipient, .. } = &t.action {
+                ensure!(*units <= deposit::SINGLE && recipient != escrow && bytes.len() == 3481
+                    && bytes[171] == 1, "unsupported instant withdrawal");
+            }
+            self.instant.as_ref().map(|r| &r.asset)
+        } else if fast { self.fast.as_ref().map(|f| &f.asset) } else { self.wrapped.as_ref() }.context("unknown wrapped route")?;
         ensure!(escrow == &state.escrow, "wrong Robinhood escrow");
         let mut sender = self.accounts.get(&t.sender).cloned().unwrap_or_default();
         ensure!(
@@ -186,7 +197,7 @@ impl Ledger {
                 recipient, units, ..
             } => {
                 ensure!(
-                    (if fast { *recipient != [0;20] } else { *recipient == state.destination }) && *units > 0 && *units <= remainder,
+                    (if fast || instant { *recipient != [0;20] } else { *recipient == state.destination }) && *units > 0 && *units <= remainder,
                     "invalid wrapped burn or destination"
                 );
                 remainder -= units;
@@ -203,7 +214,7 @@ impl Ledger {
             .checked_sub(burned)
             .context("wrapped supply underflow")?;
         sender.nonce = sender.nonce.checked_add(1).context("nonce exhausted")?;
-        let state = if fast { self.fast.as_mut().map(|f| &mut f.asset) } else { self.wrapped.as_mut() }.expect("checked active");
+        let state = if instant { self.instant.as_mut().map(|r| &mut r.asset) } else if fast { self.fast.as_mut().map(|f| &mut f.asset) } else { self.wrapped.as_mut() }.expect("checked active");
         state.supply = supply;
         state.fees = fees;
         if remainder == 0 {
@@ -364,7 +375,10 @@ pub(super) struct FastReserve {
 
 impl FastReserve {
     pub(super) fn new() -> Self {
-        Self { asset: Wrapped { escrow: deposit::FAST_ESCROW, destination: deposit::FAST_ESCROW,
+        Self::for_escrow(deposit::FAST_ESCROW)
+    }
+    pub(super) fn for_escrow(escrow: [u8;20]) -> Self {
+        Self { asset: Wrapped { escrow, destination: escrow,
             deposit_id: [1;32], supply:0, fees:0, balances:BTreeMap::new() }, deposits: Default::default() }
     }
     pub(super) fn credit(&mut self,id:Id,receiver:Id,units:u128) -> Result<()> {
@@ -385,9 +399,12 @@ impl FastReserve {
         out
     }
     pub(super) fn read(r:&mut Reader<'_>)->Result<Self>{
+        Self::read_route(r, deposit::FAST_ESCROW)
+    }
+    pub(super) fn read_route(r: &mut Reader<'_>, escrow: [u8;20]) -> Result<Self> {
         ensure!(r.take(19)?==b"ARQ_FAST_RESERVE_V1","invalid reserve extension");
         let asset=Wrapped::read(r,true)?;
-        ensure!(asset.escrow==deposit::FAST_ESCROW,"wrong reserve route");
+        ensure!(asset.escrow==escrow,"wrong reserve route");
         let count=u64::from_le_bytes(r.array()?);
         ensure!(count>0 && count<=r.0.len() as u64/32,"invalid deposit count");
         let mut deposits=std::collections::BTreeSet::new();
