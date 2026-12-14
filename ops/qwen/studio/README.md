@@ -1,13 +1,62 @@
 # ARQ Studio
 
-| Model | Regular server chat | Public staging |
-| --- | --- | --- |
-| Gemma 3 4B IT | [Chat](https://gemma.arq.fyi/) | [Publish a question](https://gemma.arq.fyi/onchain.html) |
-| Phi-4 Mini Instruct | [Chat](https://phi.arq.fyi/) | [Publish a question](https://phi.arq.fyi/onchain.html) |
+| ARQ execution layer | Image source | Slots |
+| --- | --- | ---: |
+| [Gemma 3 4B IT](https://gemma.arq.fyi/) | [Archive manifest](../../models/manifest.json) | 2 |
+| [Phi-4 Mini Instruct](https://phi.arq.fyi/) | [Archive manifest](../../models/manifest.json) | 2 |
+| [GLM-4.7 Flash](https://gemma.arq.fyi/glm/) | [Unsloth GGUF](https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF) | 1 |
+| [Huihui GLM-4.7 Flash](https://phi.arq.fyi/glm-open/) | [Huihui community variant](https://huggingface.co/mradermacher/Huihui-GLM-4.7-Flash-abliterated-GGUF) | 1 |
+| [Huihui Qwen3 4B](https://gemma.arq.fyi/huihui/) | [Huihui GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF) | 1 |
+| [Dolphin Mistral 7B](https://phi.arq.fyi/dolphin/) | [Dolphin GGUF](https://huggingface.co/bartowski/dolphin-2.9.3-mistral-7B-32k-GGUF) | 1 |
 
-Each model has a separate host, public staging ledger and chat history. The user interface lives in [sites/studio](../../../sites/studio). Regular chat runs on one CPU model with two concurrent slots, a four-core quota and 384 output tokens per turn. It streams through the ARQ web proxy over TLS. The gateway limits message sizes and permits up to four prior exchanges. The browser keeps up to 20 chats in session storage. Closing a tab may leave a copy in browser session restoration. Clear history before leaving a shared browser.
+Gemma and Phi have mainnet archive jobs. The other four images live on
+the execution servers. [Revision, byte length and SHA-256 pins](../../models/execution-images.json)
+identify each file. GLM uses two CPU cores per host, a 24 GiB memory
+limit, one slot per variant and a 3,072-token context. The regular chat
+gateway accepts up to four prior exchanges and requests up to 384 output
+tokens. Long turns can exceed the context or reach the time limit.
+The two GLM variants share the [Z.ai base](https://huggingface.co/zai-org/GLM-4.7-Flash).
+[Huihui](https://huggingface.co/huihui-ai/Huihui-GLM-4.7-Flash-abliterated)
+changes refusal behavior. Check model answers before relying on them.
 
-## Consent and scope
+### Activity receipts
+
+Regular chat sends text to the model server over TLS. The [browser](../../../sites/studio)
+keeps up to 20 chats per model in tab storage. Clear them on shared devices.
+Private chat on Gemma and Phi skips activity publication. The server still
+sees text during inference.
+
+For each accepted regular turn the gateway queues a random prompt marker.
+The final reply gets a SHA-256 commitment to the trimmed UTF-8 answer with a
+fresh secret nonce held by the browser. The model ID and phase are public.
+Neither the text nor the nonce goes into the activity batch. Timing can
+link events. An interrupted request may have only a prompt receipt.
+
+The collector acknowledges events after spooling. A bounded SQLite queue on each
+execution server retains commitments through normal restarts. If the
+collector falls behind and space runs low, the gateway stops accepting
+regular turns until the backlog clears. Disk loss can still lose pending
+receipts. Existing services require the CacheDirectory settings in install.sh. Check inclusion using
+[Model Activity](https://explorer.arq.fyi/models/). A batch of up to 32
+receipts shares a Merkle root in a payment block. Inclusion demonstrates
+that ARQ recorded the commitment. It does not establish which weights
+produced the answer or whether it was correct.
+
+### Mainnet check at [block 80,913](https://explorer.arq.fyi/#block/80913)
+
+Both GLM routes returned “Forty-two” to the same multiplication question.
+The two prompt markers and two salted reply commitments shared a block
+with eight validator signatures. The release check recomputed the answer
+commitments in memory and verified all four paths against the signed body.
+The links below let you inspect the public inclusion records.
+
+- GLM-4.7 Flash · [Prompt](https://explorer.arq.fyi/models/#1dab65cb6f2535187efd818d6cdc77c038dc5410f5dfa986f026ab543801bf9c) · [Reply](https://explorer.arq.fyi/models/#c6f839a536d23011c8adcffde02a8a3776d48ac4f860fb73fc28e11f37c4895e)
+- Huihui GLM-4.7 Flash · [Prompt](https://explorer.arq.fyi/models/#d349f80a87a9b5a3caec41744387061c9b242cfc4e0dabb55786961ee425adbe) · [Reply](https://explorer.arq.fyi/models/#d34476dc02b161491f375bb0c5120d82bfcb06751e93a35f4dabf8044f0f01fb)
+
+### Historical public test ledgers
+
+The following measurements and setup notes describe the earlier comparison
+experiment. They are separate from current regular chat and mainnet receipts.
 
 The separate staging form starts blank. The user must explicitly agree to publish a question. The browser sends only that question, a fresh 128-bit request identifier, the intended staging chain and consent version. It saves the identifier in tab storage to resume observation after reload. Anyone who has the identifier can retrieve the run. Anyone can download numbered public certificates. Prompts and token IDs are public. Treat publication as permanent even if a test ledger is retired.
 
