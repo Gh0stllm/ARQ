@@ -185,8 +185,8 @@ def application(environ, start_response):
                 return _err(start_response, 404, "not found")
             return _json(start_response, 200, data)
 
-        proof = re.fullmatch(r'/v1/finality/([0-9a-f]{64})/(receipt\.json|envelope\.bin|certificate\.bin|[0-3]\.vote)', path)
-        block_proof = re.fullmatch(r'/v1/blocks/(\d{1,15})/finality/(receipt\.json|envelope\.bin|certificate\.bin|[0-3]\.vote)', path)
+        proof = re.fullmatch(r'/v1/finality/([0-9a-f]{64})/(receipt\.json|envelope\.bin|certificate\.bin|(?:[0-9]|1[01])\.vote)', path)
+        block_proof = re.fullmatch(r'/v1/blocks/(\d{1,15})/finality/(receipt\.json|envelope\.bin|certificate\.bin|(?:[0-9]|1[01])\.vote)', path)
         if method == "GET" and (proof or block_proof):
             if block_proof:
                 height, name = block_proof.groups()
