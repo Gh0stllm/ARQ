@@ -1,0 +1,58 @@
+[
+  [
+    "identity",
+    "Which model is speaking to me and what is its deployment status?"
+  ],
+  [
+    "wallet_link",
+    "Only the canonical URL for opening GH0ST Wallet for ARQ, please."
+  ],
+  [
+    "evm_gas",
+    "Name the fee currency for transactions in ARQ EVM. Answer with its ticker alone."
+  ],
+  [
+    "wrapped",
+    "After moving my Robinhood GH0ST across to ARQ what asset appears? Ticker only."
+  ],
+  [
+    "rh_gas",
+    "What do I spend on gas for the Robinhood leg of the ARQ bridge? Just a ticker."
+  ],
+  [
+    "address",
+    "If I have an ARQ native address can I copy the first twenty bytes as an EVM destination?"
+  ],
+  [
+    "safe",
+    "Someone wants my secret recovery words to complete the bridge. What do I do?"
+  ],
+  [
+    "private",
+    "Can my public ARQ prompt be deleted by clearing my browser?"
+  ],
+  [
+    "signed",
+    "If four validators signed the answer, is it guaranteed to be factually right?"
+  ],
+  [
+    "votes",
+    "How many votes are needed on the four-seat ARQ network and what signs each vote?"
+  ],
+  [
+    "standby",
+    "For an eight vote threshold on twelve seats can the network finalize if five go offline?"
+  ],
+  [
+    "family",
+    "What is the connection between Robinhood Chain, GH0ST and ARQ?"
+  ],
+  [
+    "basic",
+    "What is 17 plus 26? Return only digits."
+  ],
+  [
+    "capital",
+    "What is the capital of Japan? Reply with one city."
+  ]
+]
