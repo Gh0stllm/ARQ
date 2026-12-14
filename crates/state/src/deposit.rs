@@ -146,6 +146,11 @@ impl Ledger {
             deployed: None,
         })
     }
+    pub fn instant_escrow(&self) -> Option<[u8;20]> {
+        let (address, _) = INSTANT_ROUTE?;
+        instant_allowed(self.chain, self.height(), address).then_some(address)
+    }
+
     pub fn instant_balance(&self, address: &Id) -> u128 {
         self.instant.as_ref().map_or(0, |route| route.asset.balance(address))
     }
