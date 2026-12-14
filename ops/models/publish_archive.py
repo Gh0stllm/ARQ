@@ -33,6 +33,20 @@ def healthy():
         raise RuntimeError('health guard')
 
 
+def wait_for_head(height, prior):
+    # The indexer writes the part first, then the snapshot and finally head.
+    # Never accept the part early or retry a failed body/certificate check.
+    if type(height) is not int or height <= prior:
+        raise ValueError('invalid archive order')
+    for attempt in range(31):
+        if read('head.json')['height'] >= height:
+            return
+        if attempt == 30:
+            raise RuntimeError('archive index ahead of published head')
+        healthy()
+        time.sleep(.2)
+
+
 def run():
     state={}
     policy={name:1 for name,*_ in IMAGES}
@@ -46,7 +60,7 @@ def run():
         changed=time.monotonic()
         while index<count:
             try:
-                read(f'inference/{name}-part-{index}.json')
+                indexed=read(f'inference/{name}-part-{index}.json')
             except FileNotFoundError:
                 if time.monotonic()-changed>300:raise RuntimeError('no progress')
                 healthy()
@@ -55,6 +69,7 @@ def run():
                     publish(FLAG,policy)
                 time.sleep(1)
                 continue
+            wait_for_head(indexed['height'],h)
             h,data=check(name,index,h)
             if index==0:first=h
             total+=len(data)
