@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/motion.css">
 <link rel="stylesheet" href="./walkthrough.css">
-<link rel="stylesheet" href="../formation-wallet.css"></head>
+<link rel="stylesheet" href="../formation-wallet.css"><link rel="stylesheet" href="/modes.css">
+</head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
   <a class="brand" href="https://explorer.arq.fyi/" aria-label="ARQ Explorer home"><img src="/assets/arq-icon.png" width="32" height="32" alt=""><b>ARQ</b><span>Explorer</span></a>
@@ -43,7 +44,8 @@
       <div class="demo-controls"><button id="demo-play" type="button">Play walkthrough</button><button id="demo-replay" type="button">Replay from start</button><button id="demo-prev" type="button">Previous step</button><button id="demo-next" type="button">Next step</button><span id="demo-step" role="status">Step 1 of 6</span></div>
     </div>
   </section>
-  <footer><a href="https://arq.fyi/">ARQ home ↗</a><a href="https://explorer.arq.fyi/">Open explorer ↗</a></footer>
+  <h2>AI on ARQ</h2><div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
+<footer><a href="https://arq.fyi/">ARQ home ↗</a><a href="https://explorer.arq.fyi/">Open explorer ↗</a></footer>
 </main>
 <script type="module" src="./walkthrough.js"></script>
 </body>

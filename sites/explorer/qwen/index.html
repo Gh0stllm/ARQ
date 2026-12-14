@@ -9,6 +9,7 @@
 <link rel="icon" href="../assets/arq-icon.png">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="./proof.css">
+<link rel="stylesheet" href="/modes.css">
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
@@ -19,7 +20,8 @@
   <div class="intro"><p class="eyebrow">ARQ &nbsp; / &nbsp; AI &nbsp; / &nbsp; QWEN 3</p>
     <h1>Check a receipt</h1>
     <p>ARQ mainnet stores Qwen’s weights. ARQ’s execution layer generates regular replies off-chain and submits a receipt hash for inclusion on mainnet. Open a signed JSON receipt to check it locally.</p>
-    <div class="buttons"><label class="pick">Open receipt <span>↑</span><input type="file" id="file" accept=".json,application/json"></label><button id="sample">Try a test receipt</button></div>
+    <div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public <small>Mainnet</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
+<div class="buttons"><label class="pick">Open receipt <span>↑</span><input type="file" id="file" accept=".json,application/json"></label><button id="sample">Try a test receipt</button></div>
   </div>
   <section class="trace" aria-label="Verification result">
     <div class="map" aria-hidden="true"><canvas id="c"></canvas></div>

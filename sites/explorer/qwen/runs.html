@@ -9,6 +9,7 @@
 <link rel="icon" href="/assets/arq-icon.png">
 <link rel="stylesheet" href="runs.css">
 <script type="module" src="runs.js"></script>
+<link rel="stylesheet" href="/modes.css">
 </head>
 <body>
 <header><a href="/"><img src="/assets/arq-icon.png" height="32" width="32" alt="">ARQ <span>Explorer</span></a><a href="/qwen/">Receipt checker ↗</a></header>
@@ -16,6 +17,7 @@
 <nav><a href="/qwen/runs.html">Latest run</a><a href="#model">Model</a><a href="https://qwen.arq.fyi/public.html">Ask on-chain ↗</a></nav>
 <p class="label">QWEN3 &nbsp; / &nbsp; 1.7B &nbsp; / &nbsp; MAINNET</p>
 <h1>On-chain inference</h1>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div aria-current="true"><dt>Public <small>Mainnet</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
 <p>ARQ mainnet stores Qwen’s weights. Regular chat uses ARQ’s off-chain execution layer. For these public runs, mainnet validators compute and record the next token IDs in each block. Open a block to inspect its payments, state root and finality certificate.</p>
 <section>
 <div id="status" role="status">Reading mainnet…</div>

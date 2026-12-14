@@ -131,3 +131,23 @@ footer{font-size:11px}
 .talking .model-note{font-size:12px;margin-bottom:9px}
 @media(max-width:520px),(max-height:730px){.model-note,.talking .model-note{font-size:11.5px;margin-bottom:10px}#intro{margin-bottom:10px}}
 @media(max-height:420px){.talking .model-note{display:none}}
+/* ARQ inference modes */
+.ai-modes{container-type:inline-size;display:block;width:100%;margin:16px auto;text-align:left;grid-column:1/-1;box-sizing:border-box}
+.ai-modes dl{margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ai-modes dl>div{min-width:0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding:8px 4px 3px}
+.ai-modes dl dt,.ai-modes dl dd{margin:0;letter-spacing:normal;text-transform:none;font:500 13px/1.4 system-ui,sans-serif;color:inherit;text-align:left}
+.ai-modes dl dt{font-weight:700}
+.ai-modes dl dd{opacity:.83;margin-top:4px;text-wrap:pretty}
+.ai-modes dl dt small{font:500 11px/1.3 system-ui,sans-serif;letter-spacing:normal;text-transform:none;opacity:.84;display:inline-block;color:inherit}
+.ai-modes dl>div[aria-current]{border-color:var(--gold,#ffbd75)}
+.ai-modes [aria-current] dt{color:var(--gold,#ffbd75)}
+@container(max-width:540px){
+ .ai-modes dl{grid-template-columns:1fr;gap:0}
+ .ai-modes dl>div{display:grid;grid-template-columns:33% 1fr;gap:4px;padding:6px 0;align-items:center}
+ .ai-modes dl dt,.ai-modes dl dd{font-size:12px;margin:0}
+ .ai-modes dl dt small{display:block}
+}
+.ai-modes{margin:5px auto 12px;max-width:710px}
+.ai-modes dl dt,.ai-modes dl dd{font-size:12px}
+.talking .ai-modes{display:none}
+@media(max-height:730px){#pet,#ghost,#sculpt{max-height:14dvh}.ai-modes dl>div{padding-block:3px}.ai-modes{margin-bottom:7px}}

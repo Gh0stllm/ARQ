@@ -9,6 +9,7 @@
 <link rel="icon" href="/assets/arq-icon.png">
 <link rel="preload" href="/assets/editorial.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./handbook.css"><script type="module" src="./handbook.js"></script>
+<link rel="stylesheet" href="/modes.css">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to documentation</a>
@@ -108,6 +109,7 @@
 <section id="finality" aria-labelledby="finality-title">
   <h2 id="finality-title">What finalizes a block</h2>
   <p><a href="https://explorer.arq.fyi/validators/">Open the validator map ↗</a> to see the current votes and try a separate 12-seat simulation.</p>
+  <p><strong>Two additional mainnet observers.</strong> Each replays finalized blocks and checks the state root. They do not vote. If the host with all four voting seats goes offline, block production stops.</p>
   <p><strong>Staging on three servers.</strong> Each host holds four test seats. Eight votes let the other two hosts keep producing blocks during an outage. If a host signs conflicting blocks, its four votes can overlap two different quorums. The signatures prove who voted. A safe transition also needs a signed checkpoint, replay of existing balances, and bridge support for the new roster.</p>
   <p>The deployed network has four equal-weight, fixed seats. The BFT threshold is strictly more than two-thirds of voting power: <strong>three distinct seats out of four</strong>. The runner validates a proposal, re-executes the body and runs legacy ML-DSA-65 prevote/precommit. From height 4 it also needs the matching Category 5 certificate before writing a commit. Two votes, duplicate seats or one valid signature in a dual-signature vote do not suffice.</p>
   <figure class="instrument" data-model="quorum"></figure>
@@ -164,6 +166,8 @@ cargo run --locked --release -p arq-burn-verifier --example check_commit -- 5853
 </section>
 <section id="ai" aria-labelledby="ai-title">
   <h2 id="ai-title">AI on ARQ</h2>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
+  <p>Regular chat is available for Qwen, Gemma and Phi. The server can read your messages. Private mode is still in development. Public prompts and replies are visible to everyone. Qwen runs publicly on mainnet. Gemma, Phi and GPT-2 use staging for new public runs. GPT-2 offers Public only.</p>
   <p><strong>What does “off-chain” mean?</strong> It describes where the answer is computed. The model’s weights, the files that define how it generates text, remain in ARQ block history. For regular chat, ARQ’s execution layer loads a verified copy and generates your reply outside block production. In on-chain mode, validators compute the answer as part of the block and record the token IDs.</p>
   <table><caption>Model storage and execution</caption>
    <thead><tr><th scope="col">Model</th><th scope="col">Where the weights live</th><th scope="col">Who computes a public answer</th></tr></thead>

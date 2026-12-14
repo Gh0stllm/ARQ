@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/arq-icon.png">
 <link rel="stylesheet" href="/chat.css?v=4">
 <link rel="stylesheet" href="/activity.css">
-<link rel="stylesheet" href="/model.css">
+<link rel="stylesheet" href="/model.css?v=modes1">
 <link rel="stylesheet" href="/public.css">
 <script src="/public.js?v=4" type="module"></script>
 </head>
@@ -60,6 +60,7 @@
 <h1>Ask <em>on-chain.</em></h1>
 </div>
 <div id="writer">
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div aria-current="true"><dt>Public <small>Mainnet</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
 <p class="model-note">ARQ mainnet stores Qwen’s weights. Mainnet validators compute and record each reply. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="notice" role="status" hidden></div>
 <form autocomplete="off" id="composer">

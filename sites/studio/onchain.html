@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101011">
 <title>@NAME@ · On-chain staging · ARQ</title>
 <link rel="icon" href="./assets/arq-icon.png">
-<link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./studio.css?v=modes1">
 <link rel="stylesheet" href="./onchain.css">
 <script type="module" src="./onchain.js"></script>
 </head>
@@ -43,6 +43,7 @@
 <label><input type="checkbox" required id="consent" autocomplete="off"><span>I agree to publish this question and reply. <b>Anyone can read or copy them permanently.</b> No regular chat history is included.</span></label>
 <button id="send" disabled>Publish to staging ↑</button>
 </form>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div aria-current="true"><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
 <div class="foot"><a href="https://explorer.arq.fyi/@MODEL@/">Earlier signed runs ↗</a><a href="https://docs.arq.fyi/#ai">ARQ docs ↗</a></div>
 </section>
 </main>

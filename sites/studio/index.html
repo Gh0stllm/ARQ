@@ -7,7 +7,7 @@
 <title>@NAME@ · ARQ</title>
 <meta name="description" content="ARQ stores @NAME@ on its staging chain. ARQ’s execution layer runs regular chat off-chain.">
 <link rel="icon" href="./assets/arq-icon.png">
-<link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./studio.css?v=modes1">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -52,6 +52,7 @@
 <h1>@HEAD@ <em>@ITALIC@</em></h1>
 </div>
 <div id="write">
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div aria-current="true"><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
 <p class="model-note">ARQ stores @SHORT@’s weights on its staging chain. ARQ’s execution layer generates replies off-chain. <a href="https://docs.arq.fyi/#ai" target="_blank" rel="noopener">How it works ↗</a></p>
 <div id="problem" role="alert" hidden></div>
 <form id="form">

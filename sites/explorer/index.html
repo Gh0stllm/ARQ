@@ -15,6 +15,7 @@
 <script type="module" src="./app.js"></script>
 <script type="module" src="./details.js"></script>
 <script type="module" src="./ai/studio.js"></script>
+<link rel="stylesheet" href="/modes.css">
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
@@ -41,6 +42,7 @@
   </div>
   <p>ARQ mainnet stores GPT-2 and Qwen. Gemma and Phi each have a staging archive. Regular chats run on ARQ’s off-chain execution layer.</p>
   <div class="proof-shelf"><a href="https://phi.arq.fyi/">Chat with Phi ↗</a><a href="https://gemma.arq.fyi/">Chat with Gemma ↗</a><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://docs.arq.fyi/#ai">AI guide ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
+  <div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular <small>Unavailable</small></dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
@@ -92,7 +94,7 @@
   </div>
 </section>
 <nav class="pulse-links" aria-label="Validator and AI lab">
-<a href="/validators/"><b>01</b><span>Validator map<small>Live votes · 12-seat test</small></span>↗</a>
+<a href="/validators/"><b>01</b><span>Validator map<small>4 on mainnet · 12 in staging</small></span>↗</a>
 <a href="/phi/"><b>02</b><span>Phi-4 Mini<small>Staging replay · 20 tokens</small></span>↗</a>
 <a href="/gemma/"><b>03</b><span>Gemma 3 4B<small>Staging replay · 20 tokens</small></span>↗</a>
 </nav>
@@ -108,6 +110,7 @@
   <section class="payload"><div class="heading"><h2>Transactions</h2><button id="hold" aria-pressed="false">Hold</button></div>
   <div id="payload-content"></div></section>
   <section class="proof-shelf"><div class="heading"><h2>AI on ARQ</h2></div>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
    <p>ARQ’s execution layer runs regular chats off-chain. Qwen’s weights live on mainnet. Gemma and Phi use their own staging chains.</p>
    <a class="last-qwen" href="/qwen/"><i></i> Qwen receipt verifier ↗</a>
    <a class="run-link" href="#ai/runs/61486"><i></i> GPT-2 · #61486 ↗</a>
