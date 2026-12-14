@@ -2,13 +2,30 @@
 from hashlib import sha256
 from pathlib import Path
 import struct
+import re
 
 MAGIC = b"ARQ_LOCAL_COMMIT_V2"
 DOMAIN = b"ARQ_CAT5_BLOCK_V1"
 MESSAGE_SIZE = len(DOMAIN) + 5 * 32 + 3 * 8 + 2
 VOTE_SIZE = MESSAGE_SIZE + 4627 + 29792
 MAX_BODY = 36_000_000
-MAX_ARCHIVE = MAX_BODY + 20000 + 1 + 4 * VOTE_SIZE
+MAX_ARCHIVE = MAX_BODY + 41 + 12 * (3312 + VOTE_SIZE)
+ORIGINAL = "f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a"
+# Only a trusted release may supply (first_height, parent_root, category5_roster).
+# Database rows and endpoint callers have no authority to change the epoch.
+ACTIVATION = None
+
+
+def profile(height):
+    if ACTIVATION is not None:
+        first, parent, roster = ACTIVATION
+        if (type(first) is not int or first <= 4 or roster == ORIGINAL
+                or not all(re.fullmatch(r"[0-9a-f]{64}", x) and int(x, 16)
+                           for x in (parent, roster))):
+            raise ValueError("Invalid activation pins")
+        if height >= first:
+            return 12, 8, roster, parent if height == first else None
+    return 4, 3, ORIGINAL, None
 
 
 def read_cert(path):
@@ -32,28 +49,44 @@ def unpack(cert, expected_height):
              and cert[start+87:start+88]==b'\x02')
     if body_size > 60000 and not model and not chunk and not cert.startswith(b'ARQ_TRANSFER_BATCH_V2',start):
         raise ValueError('Unexpected large record')
+    seats, minimum, roster, parent = profile(height)
     legacy = cert[end]
     pos = end + 1 + legacy * 3312
-    if not 3 <= legacy <= 4 or pos >= len(cert):
+    if not minimum <= legacy <= seats or pos >= len(cert):
         raise ValueError("Invalid legacy quorum")
+    if seats == 12:
+        labels = [int.from_bytes(cert[p:p+2], 'little') for p in range(end+1, pos, 3312)]
+        if len(set(labels)) != legacy or max(labels) >= seats:
+            raise ValueError("Invalid precommit seats")
     count = cert[pos]
     pos += 1
-    if not 3 <= count <= 4 or len(cert) != pos + count * VOTE_SIZE:
+    if not minimum <= count <= seats or len(cert) != pos + count * VOTE_SIZE:
         raise ValueError("Invalid Category 5 certificate size")
     votes = {}
     for i in range(count):
         off = pos + i * VOTE_SIZE
         vote = cert[off:off+VOTE_SIZE]
         seat = vote[MESSAGE_SIZE-1]
-        if seat >= 4 or seat in votes or not vote.startswith(DOMAIN):
+        if seat >= seats or seat in votes or not vote.startswith(DOMAIN):
             raise ValueError("Invalid Category 5 signer")
+        if seats == 12 and (vote[49:81].hex() != roster
+                            or (parent and vote[97:129].hex() != parent)
+                            or vote[81:97] != struct.pack("<QQ", height, rnd)
+                            or vote[:202] != cert[pos:pos+202]):
+            raise ValueError("Unexpected signing epoch")
         votes[seat] = vote
     return cert[start:end], votes
 
 
 def proof_part(view, info, name):
     height = info["height"]
+    seats = profile(height)[0]
+    if name not in ("receipt.json", "envelope.bin", "certificate.bin"):
+        if name not in {f"{i}.vote" for i in range(seats)}:
+            raise FileNotFoundError("Unknown vote file")
     if "archive_sha256" not in info:
+        if seats == 12:
+            raise ValueError("Missing distributed archive digest")
         tid = info["tx"] or info["body_id"]
         return (view/"finality"/tid/name).read_bytes()
     cert = read_cert(view/"archives"/f"{height}.commit")
@@ -66,7 +99,7 @@ def proof_part(view, info, name):
         return (view/"blocks"/f"{height}.json").read_bytes()
     if name == "envelope.bin":
         return body
-    seat = int(name[0])
+    seat = int(name.split(".")[0])
     if seat not in votes:
         raise FileNotFoundError("Seat did not sign")
     return votes[seat]
