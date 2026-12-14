@@ -1,3 +1,4 @@
+import {createBoard} from '../participation.js'
 import {roster} from './roster.mjs'
 const $=id=>document.getElementById(id),view=document.body.dataset.view
 const main=view==='validators',phi=view==='phi',panel=$('content')
@@ -63,14 +64,13 @@ function sync(){
   $('motion').setAttribute('aria-label',paused?'Play motion':'Pause motion')
   paint();animate(performance.now())
 }
-$('motion').onclick=()=>{paused=!paused;if(paused)advance?.(false);sync()}
+$('motion').onclick=()=>{paused=!paused;document.body.classList.toggle('motion-off',paused);if(paused)advance?.(false);sync()}
 motion.onchange=()=>{paused=motion.matches;if(paused)advance?.(false);sync()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)advance?.(false);sync()})
 new ResizeObserver(paint).observe(c)
 new IntersectionObserver(([v])=>{visible=v.isIntersecting;sync()}).observe(c)
 function map(){
-  panel.innerHTML=`<section class="band"><div class="bar"><div><span class="label">Mainnet · Latest certificate</span><h2 id="height" aria-live="polite">Reading votes…</h2></div><a class="tag" id="proof" hidden>Certificate ↓</a></div>
-    <div class="live" id="active"></div><p id="network"></p></section>
+  panel.innerHTML=`<div id="recent-votes"></div>
     <section class="band"><div class="bar"><div><span class="label">Outage simulator</span><h2 id="state"></h2></div><button id="reset">Reset hosts</button></div>
     <p>Toggle a host to take its four seats offline. Eight votes can finalize a block. Seven must wait.</p>
     <div id="hosts" class="hosts"></div><p class="note">Each group shares one machine. The test stops validator processes and keeps the server running. If one group signs two conflicting blocks, either other group can supply the four votes needed to complete a quorum.</p></section>
@@ -95,30 +95,24 @@ function map(){
     b.onclick=()=>{hosts[i]=!hosts[i];update()};$('hosts').append(b)
   }
   $('reset').onclick=()=>{hosts.fill(true);update()};update()
+  const showVotes=createBoard($('recent-votes'),{history:true})
   let prev=0
   async function live(){
     if(document.hidden)return
     try{
-      const res=await fetch('/v1/blocks?limit=1',{cache:'no-store',signal:AbortSignal.timeout(4200)})
+      const res=await fetch('/v1/blocks?limit=20',{cache:'no-store',signal:AbortSignal.timeout(4200)})
       if(!res.ok)throw Error()
-      const {blocks:[b]}=await res.json(),r=roster(b),age=Date.now()/1000-b.proposed_at_unix
+      const {blocks}=await res.json(),b=blocks[0],r=roster(b),age=Date.now()/1000-b.proposed_at_unix
       if(!r||!Number.isFinite(age)||age>40||age< -15||b.height<prev)throw Error()
       if(b.height===prev)return
       prev=b.height
-      $('height').textContent='#'+b.height.toLocaleString('en-US')+' · '+r.seats.length+' of '+r.count+' signed'
-      $('active').replaceChildren(...Array.from({length:r.count},(_,i)=>{
-        const s=document.createElement('span'),ok=r.seats.includes(i)
-        s.className=ok?'on':'';s.textContent='V'+i
-        const m=document.createElement('small');m.textContent=ok?'Signed':'Outside certificate';s.append(m);return s
-      }))
-      $('network').textContent='The lights show Category 5 signatures included in this certificate. A dark seat may also have voted. Download the certificate to check the signed record.'
-      $('proof').href='/v1/blocks/'+b.height+'/finality/certificate.bin';$('proof').hidden=false
+      showVotes(b,blocks)
+      $('recent-votes').classList.remove('delayed')
     }catch{
-      prev=0;$('height').textContent='Live votes unavailable';$('active').replaceChildren();$('proof').hidden=true
-      $('network').textContent='Waiting for a fresh block with the expected validator roster.'
+      prev=0;$('recent-votes').classList.add('delayed')
     }
   }
-  live();setInterval(live,5000);document.addEventListener('visibilitychange',live)
+  live();setInterval(live,2350);document.addEventListener('visibilitychange',live)
 }
 async function replay(){
   const response=await fetch('/network/'+view+'.json')

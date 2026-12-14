@@ -1,3 +1,5 @@
+import {createBoard} from './participation.js'
+import {constellation} from './constellation.js'
 import {types,kindOf,color,cat5} from './kinds.mjs'
 import {roster} from './network/roster.mjs'
 import {createLattice} from './lattice.js'
@@ -6,30 +8,11 @@ import {transactionCount} from './monitor.mjs'
 const $=id=>document.getElementById(id)
 const visual=$('lattice'),stage=$('live-stage'),dialog=$('catalog'),toggle=$('motion-toggle')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-const draw=createLattice(visual),preview=createLattice($('demo'))
+const draw=constellation(visual),preview=createLattice($('demo'))
 let paused=reduce.matches,block,kind='block',pending=null,arrived=0,started=0,elapsed=0
 let active=false,duration=5000,example='transfer-batch',lastPaint=0,request=0,visible=true
-const seats=[]
-function layout(count){
-  if(seats.length===count)return
-  $('seat-lights').replaceChildren()
-  seats.length=0
-  $('seat-lights').classList.toggle('expanded',count===12)
-  for(let i=0;i<count;i++){
-  const s=document.createElement('span')
-  s.textContent='V'+i;$('seat-lights').append(s)
-  seats.push(s)
-  }
-}
+const showVotes=createBoard($('ballots'),{map:true})
 const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
-const drawSeats=(age)=>{
-  const signed=roster(block)?.seats??[]
-  for(let i=0;i<seats.length;i++){
-    const ix=signed.indexOf(i)
-    seats[i].classList.toggle('lit',ix>=0&&(paused||age>180+ix*125))
-    seats[i].title=ix>=0?'Signature recorded':'Signature unavailable'
-  }
-}
 function paint(now){
   request=0
   if(document.hidden)return
@@ -51,9 +34,9 @@ function paint(now){
   }
   stage.style.setProperty('--tone',color(current==='gpt2'?'gpt2-inference':current))
   set('formation-state',!block?'Loading history':phase?'':!active?'Last confirmed':age<1050?'Confirmed · #'+block.height:progress<1?'Forming · #'+(block.height+1):'Awaiting block')
-  drawSeats(age)
+
   $('sweep').style.transform='scaleX('+progress+')'
-  if(visible)draw(current==='gpt2'?'gpt2-inference':current,still?1:now/1000,still||age<1100?1:Math.min(1,.18+progress*.91),still?0:Math.max(0,1-age/1150),block?transactionCount(block):1,roster(block)?.seats??[])
+  if(visible)draw(current==='gpt2'?'gpt2-inference':current,still?1:now/1000,still||age<530?1:progress,still?0:Math.max(0,1-age/1150),block?transactionCount(block):1,roster(block)?.seats??[])
 }
 function refresh(){
   cancelAnimationFrame(request);lastPaint=-100;paint(performance.now())
@@ -64,11 +47,12 @@ export function updateStage(b,hint,target,live){
   if(b&&b.height!==block?.height){
     const now=performance.now()
     arrived=block?now:now-3000
-    started=now
+    started=now-Math.max(0,Math.min(duration,Date.now()-1000*(b.proposed_at_unix??Date.now()/1000)))
     block=b;kind=kindOf(b)
     const r=roster(b)
-    layout(r?.count??0)
-    set('proof-line',r?'Category 5 · '+r.seats.length+' of '+r.count+' signed':'Vote details unavailable')
+    showVotes(b)
+    if(!paused)$('tip').animate([{opacity:.46,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:390})
+    set('proof-line',r?'Category 5 · '+r.seats.length+' signatures':'Vote details unavailable')
     $('certificate').href='/v1/blocks/'+b.height+'/finality/certificate.bin'
     $('certificate').hidden=!cat5(b)
   }

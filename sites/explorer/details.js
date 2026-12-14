@@ -1,3 +1,4 @@
+import {createBoard} from './participation.js'
 import {gallery} from './motion.js'
 import {kindOf,types,feeUnit} from './kinds.mjs'
 import {payloadRecords, recordedSeats, transactionCount} from './monitor.mjs';
@@ -37,7 +38,8 @@ export function deriveBlockId(block, previous) {
   const parent = block.height === 1 ? GENESIS_ROOT : previous?.height === block.height-1 && previous.chain === block.chain ? previous.root : null;
   const body = block.tx ?? block.body_id;
   if (block.chain !== MAINNET || ![parent, body, block.root].every(isId)) return null;
-  const hex = COMMITTEE + parent + body + block.root;
+  const committee = block.height>=79125 ? 'ce120466255faff8830f3c03f1552696af1ebe42fce8b3016d89e60eb2a09101' : COMMITTEE;
+  const hex = committee + parent + body + block.root;
   return sha3([...new TextEncoder().encode('ARQ_LOCAL_BLOCK_V1'), ...hex.match(/../g).map(v => parseInt(v,16))]);
 }
 
@@ -72,11 +74,11 @@ function identifier(value, label, route) {
 }
 function evidence(view,b) {
   const list = group(view,'Validator evidence');
-  field(list,'Reported votes',b.votes);
+  field(list,'Precommits',b.votes);
   const seats = recordedSeats(b);
-  if (seats.length) field(list,'Reported seats',seats.join(', '));
+  if (seats.length) field(list,'Category 5 certificate seats',seats.join(', '));
   if (b.profile) field(list,'Signature profile',b.profile);
-  field(list,'Signature verification','Not independently verified by this explorer.');
+  field(list,'Evidence','Download the signed files below for independent verification.');
   if (b.archive_sha256) field(list,'Archive SHA-256',identifier(b.archive_sha256,'archive checksum'));
   if (b.height>=4) {
     const base=`/v1/blocks/${b.height}/finality/`, files=el('div',null,'detail-files');
@@ -200,6 +202,11 @@ function renderBlock(view,b,signal) {
   controls.append(play)
   if(b.height<Number(document.querySelector('#tip').textContent))controls.append(link('#'+(b.height+1)+' →','#block/'+(b.height+1)))
   view.append(controls)
+  if(b.height>=79125){
+    const panel=el('div',null,'detail-board')
+    view.append(panel)
+    createBoard(panel)(b)
+  }
   const list=group(view,'Block record');
   const cell=field(list,'Block hash (derived)','Deriving from parent state…');
   // Resolve the optional parent independently: an unavailable parent must not hide the block.

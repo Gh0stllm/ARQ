@@ -16,11 +16,13 @@
 <script type="module" src="./details.js"></script>
 <script type="module" src="./ai/studio.js"></script>
 <link rel="stylesheet" href="/modes.css">
+<link rel="stylesheet" href="./observatory.css">
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
   <a class="brand" href="#" aria-label="ARQ Explorer home"><img src="./assets/arq-icon.png" width="34" height="34" alt=""><b>ARQ</b><span>Explorer</span></a>
   <nav class="primary" aria-label="Explorer">
+    <a href="/validators/">Validators</a>
     <a class="ai-link" href="#ai/runs">GPT-2 runs</a><a href="/qwen/runs.html">Qwen runs</a>
   </nav>
   <form id="search-form" role="search">
@@ -29,7 +31,7 @@
     <button type="submit" aria-label="Search">↵</button><p id="search-message" role="status" hidden></p>
   </form>
   <details id="apps"><summary aria-label="ARQ links"><i class="grid-icon"></i><span>Apps</span></summary>
-    <nav aria-label="ARQ apps"><a href="/validators/">Validators</a><a href="https://phi.arq.fyi/">Phi-4 Mini</a><a href="https://gemma.arq.fyi/">Gemma 3</a><a href="https://arq.fyi/">ARQ home</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="https://bridge.arq.fyi/">Bridge status</a><a href="https://docs.arq.fyi/">Documentation</a><a href="https://qwen.arq.fyi/">Qwen</a><a href="https://gpt2.arq.fyi/">GPT-2</a><a href="https://mine.arq.fyi/">Mining trial</a><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm">GitHub</a></nav>
+    <nav aria-label="ARQ apps"><a href="/validators/">Validators</a><a href="https://phi.arq.fyi/">Phi-4 Mini</a><a href="https://gemma.arq.fyi/">Gemma 3</a><a href="https://arq.fyi/">ARQ home</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="https://bridge.arq.fyi/">Bridge status</a><a href="https://docs.arq.fyi/">Documentation</a><a href="https://qwen.arq.fyi/">Qwen</a><a href="/#ai/runs">GPT-2</a><a href="https://mine.arq.fyi/">Mining trial</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover">GitHub</a></nav>
   </details>
 </div></header>
 <main class="wrap">
@@ -38,11 +40,10 @@
   <div class="ai-heading">
     <div><a href="#" class="ai-kicker">← Explorer</a><span class="ai-kicker"> / &nbsp; AI</span>
     <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
-    <div class="ai-nav" aria-label="AI views"><a href="https://gpt2.arq.fyi/" id="studio-link">GPT-2 staging ↗</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
+    <div class="ai-nav" aria-label="AI views"><a href="https://qwen.arq.fyi/public.html" id="studio-link">Ask Qwen on mainnet ↗</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
   </div>
-  <p>ARQ mainnet stores GPT-2 and Qwen. Gemma and Phi each have a staging archive. Regular chats run on ARQ’s off-chain execution layer.</p>
+  <p>ARQ mainnet stores GPT-2 and Qwen. Regular chats run on ARQ’s off-chain execution layer.</p>
   <div class="proof-shelf"><a href="https://phi.arq.fyi/">Chat with Phi ↗</a><a href="https://gemma.arq.fyi/">Chat with Gemma ↗</a><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://docs.arq.fyi/#ai">AI guide ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
-  <div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular <small>Unavailable</small></dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public <small>Staging</small></dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
@@ -62,29 +63,29 @@
     <div class="ai-line"><h2>On-chain model</h2><a id="contract" href="#address/1af239e8d29debfaccd4acf09cfb252a8c0625714ff4ed3557bed1bd63ae1a35">1af239e8…63ae1a35 ↗</a></div>
     <div class="archive-stats"><span>27 blocks</span><span>2,323 weight uploads</span><span>127,716,426 bytes</span><span id="integrity">SHA3-256 · 2265cc7a…1478d4e1</span></div>
     <div id="archive" aria-label="Model blocks"></div>
-    <div class="ai-line archive-caption"><span id="block-info">Select a block to inspect its transactions.</span><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm/contracts/gpt2-archive">Recover model ↗</a></div>
+    <div class="ai-line archive-caption"><span id="block-info">Select a block to inspect its transactions.</span><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/contracts/gpt2-archive">Recover model ↗</a></div>
     <details><summary>How does it work?</summary>
     <p>The archive spans 27 blocks. Each tile links to the original transactions. Replaying a run reads the recorded token IDs and decodes them as text.</p>
     <code>2265cc7a0f4566ea9eed2abe419fbb594c757515a73c88eab582b7081478d4e1</code>
-    <p>For a new completion, open <a href="https://gpt2.arq.fyi/">GPT-2 staging</a>. That separate test ledger records prompts and results publicly.</p>
     <p>Confirmed runs show public calls signed by the publisher. Each validator checks up to four output tokens and selects the highest score at each step.</p>
     <a href="./ai/LICENSE.txt">GPT-2 license ↗</a></details>
   </section>
 </section>
 
 <div id="dashboard">
+<div class="cockpit">
 <section id="live-stage" aria-label="Live ARQ mainnet">
   <div class="readout">
     <div class="eyebrow"><span id="connection" role="status">Connecting</span> ARQ mainnet</div>
-    <h1><span class="sr-only">Confirmed block </span><span aria-hidden="true">#</span><a id="tip">—</a></h1>
+    <span class="section-label">Latest block</span><h1><span aria-hidden="true">#</span><a id="tip">—</a></h1>
     <a id="kind-link" class="kind-link"><i></i><span id="block-name">Loading blocks</span> ↗</a>
     <dl class="metrics">
       <div><dt>Transactions</dt><dd id="count">—</dd></div>
       <div><dt>Interval</dt><dd id="delta">—</dd></div>
       <div><dt>Target</dt><dd id="target">—</dd></div>
     </dl>
-    <div class="seal"><div id="seat-lights" aria-label="Validator seats"></div>
-    <div><b id="proof-line">Reading votes</b><a id="certificate" hidden>View certificate ↓</a></div></div>
+    <div class="seal">
+    <div><b id="proof-line">Reading votes</b><a id="certificate" hidden>Certificate ↓</a></div></div>
   </div>
   <div class="visual">
     <canvas id="lattice" aria-hidden="true"></canvas>
@@ -93,16 +94,12 @@
     <div class="visual-tools"><button id="gallery" type="button"><i>▷</i> Block gallery</button><button id="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion">Ⅱ</button></div>
   </div>
 </section>
-<nav class="pulse-links" aria-label="Validator and AI lab">
-<a href="/validators/"><b>01</b><span>Validator map<small>8 of 12 · 3 servers</small></span>↗</a>
-<a href="/phi/"><b>02</b><span>Phi-4 Mini<small>Staging replay · 20 tokens</small></span>↗</a>
-<a href="/gemma/"><b>03</b><span>Gemma 3 4B<small>Staging replay · 20 tokens</small></span>↗</a>
-</nav>
-<div class="strip-head"><span class="eyebrow">Block stream</span><span id="age">Latest proposal <b id="elapsed">—</b></span></div>
+<div id="ballots"></div></div>
+<div class="strip-head"><span class="eyebrow">Block stream</span><span id="age">Updated <b id="elapsed">—</b></span></div>
 <div id="strip" aria-label="Recent confirmed blocks"></div>
 <div class="lower">
- <section class="feed" aria-label="Recent blocks">
-   <div class="heading"><h2>Recent blocks</h2><select id="filter" aria-label="Filter displayed blocks"><option value="all">All types</option><option value="payment">Transfers</option><option value="ai">AI</option><option value="evm">EVM</option><option value="bridge">Bridge</option><option value="other">Other</option></select><button id="pause" aria-pressed="false" disabled>Pause</button></div>
+ <section class="feed" aria-label="Block activity">
+   <div class="heading"><h2>Block activity</h2><select id="filter" aria-label="Filter displayed blocks"><option value="all">All types</option><option value="payment">Transfers</option><option value="ai">AI</option><option value="evm">EVM</option><option value="bridge">Bridge</option><option value="other">Other</option></select><button id="pause" aria-pressed="false" disabled>Pause</button></div>
    <div id="columns"><span>Height</span><span>Activity</span><span>Txs</span><span>Time</span><span>Fee</span></div>
    <div id="rows"></div><p id="empty-feed">Waiting for mainnet…</p>
  </section>
@@ -110,17 +107,23 @@
   <section class="payload"><div class="heading"><h2>Transactions</h2><button id="hold" aria-pressed="false">Hold</button></div>
   <div id="payload-content"></div></section>
   <section class="proof-shelf"><div class="heading"><h2>AI on ARQ</h2></div>
-<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private <small>Planned</small></dt><dd>Confidential inference with on-chain verification.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
-   <p>ARQ’s execution layer runs regular chats off-chain. Qwen’s weights live on mainnet. Gemma and Phi use their own staging chains.</p>
+<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Fast execution-layer inference.</dd></div><div><dt>Private</dt><dd>Browser encryption. The model server reads the prompt.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
+   <p>ARQ’s execution layer runs regular chats off-chain. Qwen’s weights live on mainnet. Gemma and Phi chat runs off-chain.</p>
    <a class="last-qwen" href="/qwen/"><i></i> Qwen receipt verifier ↗</a>
    <a class="run-link" href="#ai/runs/61486"><i></i> GPT-2 · #61486 ↗</a>
-   <div><a href="https://qwen.arq.fyi/">Ask Qwen ↗</a><a href="https://gpt2.arq.fyi/">GPT-2 staging ↗</a></div>
+   <div><a href="https://qwen.arq.fyi/">Ask Qwen ↗</a><a href="/#ai/runs">GPT-2 runs ↗</a></div>
   </section>
  </aside>
 </div>
+<nav class="pulse-links" aria-label="Validator and AI lab">
+<a href="/validators/"><b>01</b><span>Validator map<small>8 of 12 · 3 servers</small></span>↗</a>
+<a href="https://phi.arq.fyi/"><b>02</b><span>Phi-4 Mini<small>Execution layer · Chat</small></span>↗</a>
+<a href="https://gemma.arq.fyi/"><b>03</b><span>Gemma 3 4B<small>Execution layer · Chat</small></span>↗</a>
+</nav>
+
 </div>
 </main>
-<footer class="wrap"><a href="https://arq.fyi/">ARQ ↗</a><a href="https://docs.arq.fyi/">Docs</a><a href="https://bridge.arq.fyi/">Bridge status</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="/v1/status">RPC status</a><a href="https://github.com/Gh0stllm/ARQ/tree/release/arq-evm">GitHub ↗</a></footer>
+<footer class="wrap"><a href="https://arq.fyi/">ARQ ↗</a><a href="https://docs.arq.fyi/">Docs</a><a href="https://bridge.arq.fyi/">Bridge status</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="/v1/status">RPC status</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover">GitHub ↗</a></footer>
 <dialog id="catalog" aria-labelledby="catalog-title">
  <div class="heading"><h2 id="catalog-title">Block gallery</h2><button id="close" aria-label="Close gallery">×</button></div>
  <div class="showroom"><canvas id="demo" aria-hidden="true"></canvas><div class="caption"><span class="eyebrow">Animation preview</span><h3 id="example-name"></h3><p id="example-description"></p><a id="example-link" hidden></a></div></div>
