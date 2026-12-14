@@ -70,15 +70,16 @@ async function trialModules(){
     writeFileSync(path('epoch.mjs'),source.replace(main,id))
     writeFileSync(path('instant.mjs'),read(url('instant.mjs'),'utf8')
       .replace('../../../../evm/epoch-certificate.mjs','./epoch.mjs'))
+    for(const file of ['worker.mjs','relay.mjs','outbox.mjs'])writeFileSync(path(file),read(url(file)))
     const module=await import(path('epoch.mjs'))
     assert.equal(module.chain,id)
-    return {...module,...await import(path('instant.mjs'))}
+    return {...module,...await import(path('instant.mjs')),...await import(path('worker.mjs'))}
   }finally{
-    for(const name of ['node_modules','epoch.mjs','instant.mjs'])unlinkSync(path(name))
+    for(const name of ['node_modules','epoch.mjs','instant.mjs','worker.mjs','relay.mjs','outbox.mjs'])unlinkSync(path(name))
     rmdirSync(work)
   }
 }
-const {keyDigests,withdrawal,epochId,aggregate,rosterCommitment,handover}=await trialModules()
+const {keyDigests,withdrawal,epochId,aggregate,rosterCommitment,handover,worker}=await trialModules()
 const keys={legacy:Buffer.concat(Array.from({length:12},(_,i)=>read(join(net,'public','vote-'+i)))),
   category:read(join(ledger,'bin/arq-local-validator/src/mainnet/category5-roster.bin'))}
 const pin={...keyDigests(keys,12),first:7,parent:records.get(7).commit.parent}
@@ -127,7 +128,8 @@ try{
   const route={box:box.target,verifier:await box.verifier(),epoch:epochId(pin),generation:await box.generation()}
   const releases=[]
   const dir=mkdtempSync(join(tmpdir(),'arq-test-outbox-'))
-  const files=[]
+  const output=mkdtempSync(join(tmpdir(),'arq-test-receipts-'))
+  const files=[join(output,'status.json')]
   const gasPayer=new e.Wallet(Object.values(dev.getInitialAccounts())[1].secretKey,provider)
   const nonceBefore=await gasPayer.getNonce()
   const realBroadcast=provider.broadcastTransaction.bind(provider)
@@ -168,7 +170,23 @@ try{
     await assert.rejects(relay({...job,signatures:[...sigs.slice(1),sigs[1]]}),/duplicate/)
     if(!absent)await assert.rejects(relay(job),/test lost connection/)
     // Reopen the journal, including after a lost broadcast.
-    const result=await relay({...job,submit:async(tx,id)=>receipt=await outbox(dir,gasPayer,box)(tx,id)})
+    const create=()=>worker({box,verifier,seats,keys,pin,payer:gasPayer,fromBlock:0,journal:dir,output})
+    const runner=create(),ids=voters.map(v=>v.i)
+    const status=()=>JSON.parse(read(join(output,'status.json')))
+    await assert.rejects(runner.health(h,[...ids.slice(1),ids[1]]))
+    assert.equal(status().active,false)
+    await runner.health(h,ids)
+    assert.equal(status().signers,8)
+    assert.equal(status().generation,'2')
+    const work={archive,commit,expiry,signatures:sigs}
+    const result=await runner.process(work)
+    receipt=await provider.getTransactionReceipt(result.hash)
+    const file=join(output,report.get(h).tx+'.json')
+    files.push(file)
+    assert.deepEqual(JSON.parse(read(file)),result)
+    assert.equal(result.escrow,box.target)
+    assert.equal(result.burn,report.get(h).tx)
+    assert.deepEqual(await create().process({...work,signatures:[],expiry:now-1}),result)
     files.push(join(dir,req.value.burnId+'.signed'))
     assert.equal(result.hash,receipt.hash)
     assert.deepEqual(await relay({...job,signatures:[]}),result)
@@ -185,7 +203,7 @@ try{
   assert(repeat)
   assert.equal(await gasPayer.getNonce(),nonceBefore+3)
   for(const file of files)unlinkSync(file)
-  rmdirSync(dir)
+  rmdirSync(dir);rmdirSync(output)
   audit.identical_signed_retry=true
   audit.signed_transfers-=releases.length
   console.log(JSON.stringify({...audit,chain:id,releases,settlement:'post-run local Ganache with mock deposits, simulated clock and eight remote test signatures per burn'},null,2))
