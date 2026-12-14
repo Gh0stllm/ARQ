@@ -246,11 +246,16 @@ def run(pool):
                      root=state['root'],pre=pre,cat=cat,bytes=len(archive),work=end-begin)
         if config.get('fresh'):
             raw=archive[39:n]
-            assert len(raw)==3473 and raw[114]==1 and raw[115:147].hex()==config['receiver']
+            burn=config.get('instant') and h in proposals.BURNS
+            if burn:
+                assert len(raw)==3481 and raw[114]==10 and raw[135:155]==bytes([85])*20
+                assert raw[115:135].hex()=='e78a0f7e598cc8b0bb87894b0f60dd2a88d6a8ab'
+            else:
+                assert len(raw)==3473 and raw[114]==1 and raw[115:147].hex()==config['receiver']
             entry.update(view=int((bus/'selected').read_text()) if (bus/'selected').exists() else -1,
                          payment=hashlib.sha3_256(raw).hexdigest(),
                          sender=config['signers'].index(raw[34:66].hex()),
-                         amount=int.from_bytes(raw[147:163],'little'))
+                         amount=int.from_bytes(raw[155:171] if burn else raw[147:163],'little'))
         print(json.dumps(entry),flush=True)
         if mode=='vote':
             next_slot = next_boundary(origin,end)
