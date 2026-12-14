@@ -33,3 +33,20 @@ Tested source [9359d4a](https://github.com/Gh0stllm/ARQ/tree/9359d4a1b6e83b67388
 The resulting state root on each seat was `c4a5c66c54b633061752b306357fa668872487bdb08962031cb0aa6cddbc298e`. The isolated seat could not finalize alone. Three seats continued during the 3–1 split. The longer outage required six sequential replays. Truncating the archive, changing a signature and duplicating a seat each failed the detached audit. Restoring the original passed.
 
 A separate read-only mainnet sample at heights 70,998–71,073 overlapped the experiments. All 304 pairs of signatures verified against the pinned roster. The 75 proposal intervals averaged 5.00193 s. Public proposal times and test worker completion times measure different events.
+
+## Lossless archive measurement
+
+On the same 76 public certificates the concatenated input SHA3-512 was `31c81160c8e66d06575a259a43cb2fed67074a8dcf3d0d7b2899a7768a1061a5d0f260b3566bca3f345a8c761bd73f9830d7e9b621183259303e59cb6d2fa49b`. Public download after signature verification matched the staged input. The comparison uses compressed byte lengths excluding filesystem overhead.
+
+| Method | Bytes |
+| --- | ---: |
+| Original | 12,061,751 |
+| Zstandard level 1, single stream | 12,059,079 |
+| Zstandard level 9, single stream | 11,967,769 |
+| Zstandard level 19, single stream | 11,841,303 |
+| XZ level 6, single stream | 11,965,332 |
+| Per host, Zstandard level 9 in segments of up to 16 blocks with two data and two parity pieces, including manifest | 6,028,151 |
+
+Plain Zstandard level 19 saved 1.83%. The segmented design used 50.02% less space per host relative to four complete copies. Total storage across all four hosts is still about two full copies. Today's shared-disk hard links already retain two physical copies of identical archives. No comparable 50% savings on that disk are implied.
+
+All six pairs per segment reconstructed the exact inputs across five segments. Median in-memory reconstruction took 28.6 ms and the maximum was 44.688 ms, excluding remote fetches and signature checks. One corrupted and one unavailable piece were tolerated together. Controls rejected a single piece, too few healthy pieces, a modified manifest and swapped pieces. A separate command-line restore from parity pieces alone matched all 16 input files. No source files were pruned.
