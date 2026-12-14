@@ -281,6 +281,94 @@ pub fn verified_successor(
     })
 }
 
+/// Verify the two public standby exports against both production roster pins.
+/// Can only initialize never-used seats 4..11. No private credential is read.
+pub fn standby_group(
+    root: &std::path::Path,
+    exports: &std::path::Path,
+    initialize: bool,
+) -> Result<()> {
+    use arq_consensus::certificates::signer::Journal;
+    use std::fs;
+    ensure!(
+        root.is_absolute() && root.canonicalize()? == root,
+        "invalid group root"
+    );
+    let start = fs::read_to_string(root.join("start"))?
+        .trim()
+        .parse::<usize>()?;
+    ensure!(matches!(start, 4 | 8), "not a standby group");
+    let chain: Id = hex::decode(CHAIN)?
+        .try_into()
+        .map_err(|_| anyhow::anyhow!("invalid release pin"))?;
+    let mut legacy = include_bytes!("../../../bridge/burn-verifier/src/voting-roster.bin").to_vec();
+    let mut category = include_bytes!("mainnet/category5-roster.bin").to_vec();
+    for group in [1, 2] {
+        let data = fs::read(exports.join(format!("public-{group}.bin")))?;
+        let size = ML * 2 + SEAT_PK_LEN;
+        ensure!(data.len() == 4 * size, "invalid export length");
+        for (j, record) in data.chunks_exact(size).enumerate() {
+            legacy.extend(&record[..ML]);
+            category.extend(&record[2 * ML..]);
+            if start == group * 4 {
+                let dir = root.join(format!("seat-{}", start + j));
+                ensure!(dir.canonicalize()? == dir, "unsafe seat path");
+                for (file, expected) in [
+                    ("vote.pub", &record[..ML]),
+                    ("peer.pub", &record[ML..2 * ML]),
+                    ("category/key.pub", &record[2 * ML..]),
+                ] {
+                    let path = dir.join(file);
+                    ensure!(
+                        path.canonicalize()? == path && fs::read(path)? == expected,
+                        "wrong host public keys"
+                    );
+                }
+            }
+        }
+    }
+    // Validate the roster without creating a checkpoint, endorsement or seal.
+    let (_, policies) = Proof {
+        legacy: &legacy,
+        category: &category,
+        release: &[],
+        accept: &[],
+    }
+    .payload(chain, 4, [1; 32], [OLD, NEW])?;
+    let marker = root.join("journals.created");
+    let dir = |i: usize| root.join(format!("seat-{i}/signer"));
+    if initialize {
+        for i in start..start + 4 {
+            ensure!(!dir(i).try_exists()?, "refusing to replace a journal");
+        }
+        fs::File::create_new(&marker)?.sync_all()?;
+        fs::File::open(root)?.sync_all()?;
+        for i in start..start + 4 {
+            Journal::create(&dir(i), chain, &policies[i])?;
+        }
+    }
+    let initialized = marker.try_exists()?;
+    for i in start..start + 4 {
+        ensure!(
+            dir(i).try_exists()? == initialized,
+            "incomplete initialization"
+        );
+        if initialized {
+            ensure!(dir(i).canonicalize()? == dir(i), "unsafe journal path");
+            let journal = Journal::open(&dir(i), chain, &policies[i])?;
+            journal.require_fresh_height(1)?;
+            ensure!(
+                !dir(i).join("execution").try_exists()?,
+                "unexpected decision"
+            );
+        }
+    }
+    println!(
+        "first_seat={start} verified_public_identities=4 initialized={initialized} active=false"
+    );
+    Ok(())
+}
+
 pub mod selection;
 mod successor;
 

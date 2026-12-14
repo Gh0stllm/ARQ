@@ -510,6 +510,9 @@ fn main() -> Result<()> {
     if let [cmd,root,seat]=args.as_slice() && cmd=="successor-service" {
         return seat_service::serve(Path::new(root),seat.parse()?);
     }
+    if let [cmd,group,exports]=args.as_slice() && matches!(cmd.as_str(),"check-standby"|"initialize-standby") {
+        return arq_local_validator::handoff::standby_group(Path::new(group),Path::new(exports),cmd=="initialize-standby");
+    }
     // Validate every kind of candidate through the normal execution path.
     // The peer cannot supply a receipt or replace the local parent or proof directory.
     if let [cmd, root, db, local, next, parent, file] = args.as_slice()

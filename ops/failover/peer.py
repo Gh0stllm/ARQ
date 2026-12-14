@@ -84,10 +84,16 @@ class Listener(socketserver.ThreadingTCPServer):
     daemon_threads = True
     request_queue_size = 64
 
+retry_at = {}
+
 def fetch(peer, h, kind):
     if not allowed(peer):
         return None
     with locks[peer]:
+        # Stop opening a fresh socket on every polling pass during an outage.
+        # A returning peer can immediately fetch from us on its own connection.
+        if retry_at.get(peer,0)>time.monotonic():
+            return None
         if config.get('delay_ms'):
             time.sleep(config['delay_ms']/1000)
         try:
@@ -98,6 +104,7 @@ def fetch(peer, h, kind):
                 if identity(conn) != peer:
                     conn.close()
                     return None
+                retry_at.pop(peer,None)
                 links[peer]=conn
             conn=links[peer]
             conn.sendall(struct.pack('!QB',h,PHASES.index(kind)))
@@ -106,6 +113,7 @@ def fetch(peer, h, kind):
                 raise ValueError("frame exceeds limit")
             return readn(conn,n) if n else None
         except (OSError, EOFError, ValueError):
+            retry_at[peer]=time.monotonic()+.4
             stale=links.pop(peer,None)
             if stale is not None:
                 stale.close()

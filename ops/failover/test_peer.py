@@ -52,6 +52,21 @@ class Clock(unittest.TestCase):
 
 
 class Framing(unittest.TestCase):
+    def test_unavailable_peers_get_short_independent_backoff(self):
+        import threading
+        with patch.object(peer,'allowed',return_value=True), patch.object(peer,'retry_at',{}), \
+             patch.object(peer,'config',{'endpoints':[('localhost',0)]*3},create=True), \
+             patch.object(peer,'locks',{i:threading.Lock() for i in (1,2)},create=True), \
+             patch.object(peer,'links',{},create=True), patch.object(peer.time,'monotonic',return_value=1) as clock, \
+             patch.object(peer.socket,'create_connection',side_effect=TimeoutError) as connect:
+            peer.fetch(1,9,'promise')
+            peer.fetch(1,9,'offer')
+            peer.fetch(2,9,'promise')
+            self.assertEqual(connect.call_count,2)
+            clock.return_value=1.41
+            peer.fetch(1,9,'promise')
+            self.assertEqual(connect.call_count,3)
+
     def test_truncated_message(self):
         class Fragmented:
             data = io.BytesIO(b'abcdefg')
