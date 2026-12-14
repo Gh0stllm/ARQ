@@ -84,3 +84,9 @@ The [public guard observations](evidence/guard.jsonl) span mainnet heights 62,87
 [Trial 3](v3/) and [trial 4](v4/) start from the same original image. The [side-by-side review](v4/review.json) flags errors even when the right token names appear in the answer. Neither candidate replaces release 2. In particular, bridge answers can reverse the transfer direction. Never use generated text alone to choose a recipient or approve a transaction.
 
 [Trial 5](v5/) teaches both legs of the bridge together. It improves the portable results on a small set of new questions. Remaining gas, address and signing errors block promotion. The [first attempt](v5/stopped/) is included alongside the clean-ledger rerun.
+
+## Wallet and bridge follow-up
+
+[v5.7](v57/) is a staging candidate. Both local decoders passed 94 wallet and bridge development questions and eight fresh questions each. The separate Contabo tests covered 36 signed regular responses and five public-format prompts run on a disposable Category 5 ledger. Three incorrect protocol answers prevent a production recommendation. See [the combined review](v57/evidence/release.json) and [timing evidence](v57/evidence/report.json).
+
+The training history covers [dual-format tuning](v51/), [fees](v52/), [smart accounts](v53/), [adapter blending](v55/) and [mixed-intent questions](v56/). The on-chain prompt format remains unchanged. The candidate regular-chat formatter is enabled only in the rehearsal. The web source includes a separate network fee reference for both modes.

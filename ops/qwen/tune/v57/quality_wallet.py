@@ -1,5 +1,5 @@
 from check_wallet import HERE, checks
-from regular_wallet import selected
+from v57.regular_wallet import selected
 from balances import dataset, samples
 from quality import main
 

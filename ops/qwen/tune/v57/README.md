@@ -77,3 +77,11 @@ python v57/review_candidate.py "$TOKENIZER" ../../../target/release/examples/ai-
 | Mainnet voting and block interval | Four votes throughout, 5.0022 s mean, 5.0070 s maximum |
 
 One deadline was injected deliberately. Deferrals reduce generated tokens per unit time. The maximum 20 IDs per step is not a guarantee for every block. The [independent verifier](../../../../evm/verify-qwen-tune.mjs) rejected a changed vote, a changed hash-based signature, a changed output and a truncated record. All mainnet observations were read-only.
+
+## Regular chat on Contabo
+
+The [36 regular responses](evidence/committee.jsonl) passed the [wallet and bridge review](evidence/quality.json). Requests averaged 7.86 seconds on the isolated four-worker committee. The verifier checks the exact question, model pin, runtime, source metadata, certificate chain and output. Tests with a truncated certificate, a flipped signature byte and an altered answer were rejected. The verifier explicitly imports the v5.7 case list to avoid a name collision with the earlier 29-question v5.3 list.
+
+The [regular-chat observation](evidence/regular-guard.jsonl) covered 62 blocks, sharing height 70,485 with the ledger sample. Together the two tests cover **172 distinct consecutive mainnet blocks**, heights 70,375–70,546, with four Category 5 votes each. Intervals averaged 5.00226 seconds and ranged from 5.00101 to 5.01601 seconds. These measurements are for this run only. The signed staging evidence and mainnet timing samples belong to separate networks.
+
+The final [combined review](evidence/release.json) rejects this candidate on the three protocol-answer failures. No activation, mainnet model change or sponsored transaction was performed.

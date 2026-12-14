@@ -1,0 +1,86 @@
+{
+  "scores": {
+    "wallet": {
+      "routed/regression": {
+        "correct": 66,
+        "total": 66,
+        "failures": []
+      },
+      "routed/new": {
+        "correct": 16,
+        "total": 16,
+        "failures": []
+      },
+      "routed/final": {
+        "correct": 12,
+        "total": 12,
+        "failures": []
+      },
+      "portable/regression": {
+        "correct": 66,
+        "total": 66,
+        "failures": []
+      },
+      "portable/new": {
+        "correct": 16,
+        "total": 16,
+        "failures": []
+      },
+      "portable/final": {
+        "correct": 12,
+        "total": 12,
+        "failures": []
+      },
+      "committee/regression": {
+        "correct": 20,
+        "total": 20,
+        "failures": []
+      },
+      "committee/new": {
+        "correct": 16,
+        "total": 16,
+        "failures": []
+      }
+    },
+    "fresh": {
+      "routed": {
+        "correct": 8,
+        "total": 8,
+        "failures": []
+      },
+      "portable": {
+        "correct": 8,
+        "total": 8,
+        "failures": []
+      }
+    },
+    "retention": {
+      "routed/core": {
+        "correct": 4,
+        "total": 6,
+        "failures": [
+          "core/execution",
+          "core/blocktime"
+        ]
+      },
+      "routed/general": {
+        "correct": 6,
+        "total": 6,
+        "failures": []
+      },
+      "portable/core": {
+        "correct": 5,
+        "total": 6,
+        "failures": [
+          "core/execution"
+        ]
+      },
+      "portable/general": {
+        "correct": 6,
+        "total": 6,
+        "failures": []
+      }
+    }
+  },
+  "rejected": true
+}

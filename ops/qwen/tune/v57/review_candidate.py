@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from retention import HERE, selected, load, tokenizer
 from check_wallet import checks
-from regular_wallet import selected as committee
+from v57.regular_wallet import selected as committee
 from balances import dataset, samples
 from quality import inspect,require
 from verify_fresh import assess
