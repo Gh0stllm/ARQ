@@ -8,6 +8,9 @@ start=int(sys.argv[2])
 last=24
 ids=list(range(4*k,4*k+4))
 plan=json.loads(Path('plan.json').read_text())
+threshold=plan.get('voting_threshold',9)
+if threshold not in (8,9):
+    raise ValueError("unknown staging quorum")
 plan.update(start=start,last=last)
 if not __debug__ or k not in range(3) or len(plan['pins'])!=12 or start-time.time()<1:
     raise RuntimeError("invalid host, roster or start time")
@@ -56,21 +59,34 @@ def prepare():
         launch(i)
 
 def inject():
-    # Host outages last past the next slot. A ninth vote must never appear
-    # until the disconnected group returns. No production service is touched.
+    # In the eight-vote trial, keep one host down for two complete blocks.
+    # A separate five-seat outage must stop finality with only seven voters.
     for h in range(4,last+1):
         wait(h)
         if h in (6,10,14) and (h-6)//4==k:
             for i in ids:
                 stop(i)
             cut=time.time()
-            time.sleep(10)
+            time.sleep(11.5 if threshold==8 else 10)
             print('host gap',h,cut,time.time(),flush=True)
             for i in ids:
                 launch(i)
-        if h==18:
+        if h==18 and threshold==8:
+            halted=ids[:2] if k<2 else ids[:1]
+            for i in halted:
+                stop(i)
+            cut=time.time()
+            time.sleep(10)
+            for i in workers:
+                assert (folder(i)/f'rounds/19/resume-{i}-prevote').exists()
+                assert not (folder(i)/f'rounds/19/resume-{i}-precommit').exists()
+                assert not (folder(i)/f'val-{i}/blocks/19').exists()
+            print('minority gap',cut,time.time(),flush=True)
+            for i in halted:
+                launch(i)
+        elif h==18:
             stop(ids[0])
-        if h==20:
+        if h==20 and threshold==9:
             launch(ids[0])
 
 def audit():
@@ -80,7 +96,7 @@ def audit():
         subprocess.run(['./arq-local-validator','audit-seat','.',str(i)],check=True,cwd=d)
         events=rows(i)
         assert [r['h'] for r in events]==list(range(4,last+1))
-        assert all(9<=r['pre']<=12 and 9<=r['cat']<=12 for r in events)
+        assert all(threshold<=r['pre']<=12 and threshold<=r['cat']<=12 for r in events)
         states.append([r['root'] for r in events])
         print('events',json.dumps([[i,r['h'],round(r['wall'],4),r['mode'],r['pre'],r['cat'],
                                     round(r['work'],4)] for r in events]),flush=True)
@@ -98,7 +114,7 @@ def audit():
 os.umask(0o077)
 try:
     prepare()
-    print('ready',k,time.time(),start,flush=True)
+    print('ready',k,time.time(),start,'quorum',threshold,flush=True)
     inject()
 finally:
     for i in list(workers):
