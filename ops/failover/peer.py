@@ -161,6 +161,10 @@ def next_boundary(origin, now):
     # Restart and replay must never create a new local clock epoch.
     return origin + 5 * (math.floor((now-origin)/5) + 1)
 
+def slot_epoch(start,origin,height,selected):
+    elapsed=math.floor((selected-origin)/5)
+    return start+5*max(0,elapsed-(height-4))
+
 def run(pool):
     tip = status()
     if tip['chain'] != config['chain']:
@@ -179,6 +183,12 @@ def run(pool):
         if config.get('fresh'):
             import proposals
             mode=proposals.select(sys.modules[__name__],pool,h,bus,target)
+            if mode=='vote':
+                # A long outage can leave the height clock behind the slot
+                # clock. Rejoin the current global slot after selection while
+                # preserving the origin and the validator's durable journal.
+                publication_epoch=slot_epoch(config['start'],origin,h,time.monotonic())
+                os.environ['ARQ_TRIAL_SLOT_START']=str(publication_epoch)
         else:
             while not candidate(pool,h,bus):
                 time.sleep(.1)
