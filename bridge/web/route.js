@@ -1,7 +1,7 @@
 import { getAddress, Interface, hexlify, solidityPackedKeccak256, formatUnits, parseUnits } from 'ethers'
 import { sha3_256 } from '@noble/hashes/sha3.js'
 export const chain='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
-export const box=getAddress('0xda369b5a2109441e9d74d9e909c65d0a661ee609')
+export const box=typeof ARQ_SUCCESSOR_ONLY!=="undefined"&&ARQ_SUCCESSOR_ONLY?null:getAddress('0xda369b5a2109441e9d74d9e909c65d0a661ee609')
 export const token=getAddress('0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559')
 export const instantBox=getAddress('0x06749a7162b0de81ff6d28466b6f58428778a01a')
 export const instantVerifier=getAddress('0xbf4ab519b1ad966305100921c4b2fc5e72b0dae9')
@@ -14,7 +14,7 @@ export function evmAlias(owner){
 }
 export function escrowFor(j){
  const address=j.escrow===undefined?box:j.escrow
- check(address===box||address===instantBox,'Unknown escrow.')
+ check(address===instantBox||(box!==null&&address===box),'Unknown escrow.')
  if(address===instantBox){
   const id=j.arq??j.sender
   check(valid(id),'Invalid ARQ account.')
@@ -130,7 +130,7 @@ export function checkDeposit(call,j){
 export const cutover = null
 
 export function routeContext(address){
- check(address===box||address===instantBox,'Unknown escrow.')
+ check(address===instantBox||(box!==null&&address===box),'Unknown escrow.')
  const instant=address===instantBox
  return Object.freeze({box:address,instant,base:instant?'/bridge/instant/':'/bridge/',
    storeKey:instant?'gh0st.arq.instant.v1':'gh0st.arq.v1'})
@@ -175,7 +175,9 @@ export function checkHead(block,release=cutover){
  const n=active?12:4,minimum=active?8:3
  check(block.chain===chain&&block.profile==='ARQ_CAT5_BLOCK_V1'&&(block.validator_count??4)===n&&(block.quorum??3)===minimum&&
    Number.isSafeInteger(block.votes)&&block.votes>=minimum&&block.votes<=n&&
-   Array.isArray(block.seats)&&block.seats.length===block.votes&&new Set(block.seats).size===block.votes&&
+   // votes counts precommits. seats is the independent Category 5 certificate.
+   Array.isArray(block.seats)&&block.seats.length>=minimum&&block.seats.length<=n&&
+   new Set(block.seats).size===block.seats.length&&
    block.seats.every(i=>Number.isInteger(i)&&i>=0&&i<n)&&
    (active?block.roster===instantRoster&&Number.isSafeInteger(block.height)&&block.height>=release.first:
    (block.roster==null||block.roster==='f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a')),

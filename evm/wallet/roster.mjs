@@ -6,11 +6,11 @@ export function checkReceiptRoster(row){
  checkHead({...row,votes:row.votes??row.seats.length})
 }
 export function checkHead(block){
- const n=4,minimum=3
+ const n=12,minimum=8
  check(block.chain===chain&&block.profile==='ARQ_CAT5_BLOCK_V1'&&(block.validator_count??4)===n&&(block.quorum??3)===minimum&&
    Number.isSafeInteger(block.votes)&&block.votes>=minimum&&block.votes<=n&&
-   Array.isArray(block.seats)&&block.seats.length===block.votes&&new Set(block.seats).size===block.votes&&
+   Array.isArray(block.seats)&&block.seats.length>=minimum&&block.seats.length<=n&&new Set(block.seats).size===block.seats.length&&
    block.seats.every(i=>Number.isInteger(i)&&i>=0&&i<n)&&
-   (block.roster==null||block.roster==='f14c83a67cc1c6a7551c5b07cb1b232deb33531e1de52c23522112054b48241a'),
+   (block.roster==='8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'&&Number.isSafeInteger(block.height)&&block.height>=79125),
    'Waiting for the enrolled ARQ validator set.')
 }

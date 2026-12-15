@@ -1,0 +1,36 @@
+@font-face{font-family:Space;src:url(/assets/space-grotesk.ttf)}
+@font-face{font-family:Mono;src:url(/assets/ibm-plex-mono.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1080px,90%);background:#090a0c;color:#f6f4ec;font:17px/1.55 Space,system-ui;--a:#f3c28a;--d:#a7a7ae}
+header,footer,.row,header a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:22px 0;border-bottom:1px solid #2d2c2f}
+header a:first-child{font:bold 23px Space}
+a{color:inherit;text-decoration:none}
+a:hover,small,h1 span,#receipt{color:var(--a)}
+main{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:9%;padding:9vh 0}
+section,article{min-width:0}
+small,p,header a,footer,label,#fee,details,button{font:13px/1.6 Mono,monospace}
+p,details,label{color:var(--d);overflow-wrap:anywhere}
+h1{margin:4px 0;font-size:clamp(60px,10vw,128px);line-height:1.03;letter-spacing:-.085em}
+canvas{display:block;width:100%;margin:10px auto}
+#lights{display:flex;gap:6px}
+i{height:5px;width:20px;background:#313034;transition:background .4s,box-shadow .4s}
+i.on{background:var(--a);box-shadow:0 0 14px #f7b87c66}
+article{padding:clamp(20px,3vw,36px);border:1px solid #383638;background:linear-gradient(141deg,#1c1c20,#101115 62%);border-radius:26px}
+button,input{color:inherit;border:0;background:none}
+button{cursor:pointer;border-radius:15px;background:#323139;transition:transform .3s}
+#flip{width:46px;height:42px;font:25px Space}
+button:hover:enabled{transform:scale(1.04)}
+button:disabled{opacity:.6;cursor:wait}
+.row:first-child{margin-bottom:26px}
+.row{margin:10px 0}
+.entry{border-bottom:1px solid #34343c;padding-bottom:10px}
+input{width:85%;font:42px Space;letter-spacing:-.04em}
+#balance{min-height:25px;margin-bottom:26px}
+#owner{margin:18px 0}
+#go{background:var(--a);width:100%;color:#121214;font:bold 18px Space;padding:16px}
+#status{min-height:42px;margin-bottom:0}
+progress{accent-color:var(--a);width:100%;height:6px}
+summary{cursor:pointer;color:#f4dfca}
+aside{border-block:1px solid #303034;padding:18px 0}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:26px 0;gap:14px}canvas{height:94px;object-fit:cover}h1{font-size:58px}#cert{margin-bottom:0}header,footer{padding:14px 0}.row{font-size:15px}#fee,small,p,label{font-size:12px}input{font-size:34px}}

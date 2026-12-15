@@ -11,7 +11,7 @@ const [mode,group]=process.argv.slice(2),host=Number(group)
 assert(['watch','sign','pay','verify','keys','checkpayer'].includes(mode)&&['0','1','2'].includes(group))
 const pub='/var/lib/arq-instant-verified',folder='/var/lib/arq-instant-journal'
 const context=loadPins(process.cwd())
-const rpc=new e.JsonRpcProvider('https://rpc.mainnet.chain.robinhood.com',4663,{staticNetwork:true,batchMaxCount:1,cacheTimeout:-1})
+const rpc=new e.JsonRpcProvider(mode==='keys'||mode==='checkpayer'?'https://robinhood-rpc.publicnode.com':'https://rpc.mainnet.chain.robinhood.com',4663,{staticNetwork:true,batchMaxCount:1,cacheTimeout:-1})
 const view=(address,fields,extra=[])=>new e.Contract(address,[...Object.entries(fields).map(([n,t])=>'function '+n+'() view returns('+t+')'),...extra],rpc)
 const escrow=view(box,{TOKEN:'address',ARQ:'bytes32',verifier:'address',guardian:'address',capacity:'uint256',singleLimit:'uint256',dayLimit:'uint256',paused:'bool',generation:'uint64',reserve:'uint256',usedToday:'uint256'},['function consumed(bytes32) view returns(bool)','function release(bytes)','event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)'])
 const members=view(verifier,{escrow:'address',epoch:'bytes32',first:'uint64'},['function member(address) view returns(bool)'])

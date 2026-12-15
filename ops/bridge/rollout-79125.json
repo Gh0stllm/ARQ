@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-15",
+  "scope": "ARQ mainnet bridge services, initial guardian opening and paused-to-active transition",
+  "escrow": "0x06749a7162b0de81ff6d28466b6f58428778a01a",
+  "guardianOpening": {
+    "hash": "0x127effd3206673cecd9636e572756faf5fdd188fb503366e1984d24767e5d9e4",
+    "block": 138373436,
+    "gasWei": "721387082000",
+    "maxWei": "1531746880000",
+    "paused": false,
+    "generation": "2",
+    "confirmations": 258,
+    "reserve": "0",
+    "deposits": "0"
+  },
+  "liveRoundTrip": false,
+  "committee": 12,
+  "quorum": 8,
+  "hosts": 3,
+  "validatorRejoins": [
+    {
+      "seat": 4,
+      "before": 87356,
+      "matchedHeight": 87358,
+      "replaySeconds": 14.826
+    },
+    {
+      "seat": 8,
+      "before": 87369,
+      "matchedHeight": 87371,
+      "replaySeconds": 12.899
+    },
+    {
+      "seat": 1,
+      "before": 87382,
+      "matchedHeight": 87384,
+      "replaySeconds": 12.256
+    },
+    {
+      "seat": 5,
+      "before": 87395,
+      "matchedHeight": 87398,
+      "replaySeconds": 16.184
+    },
+    {
+      "seat": 9,
+      "before": 87408,
+      "matchedHeight": 87410,
+      "replaySeconds": 14.562
+    },
+    {
+      "seat": 2,
+      "before": 87421,
+      "matchedHeight": 87423,
+      "replaySeconds": 13.569
+    },
+    {
+      "seat": 6,
+      "before": 87434,
+      "matchedHeight": 87437,
+      "replaySeconds": 16.804
+    },
+    {
+      "seat": 10,
+      "before": 87447,
+      "matchedHeight": 87450,
+      "replaySeconds": 16.51
+    },
+    {
+      "seat": 3,
+      "before": 87460,
+      "matchedHeight": 87463,
+      "replaySeconds": 14.913
+    },
+    {
+      "seat": 7,
+      "before": 87473,
+      "matchedHeight": 87476,
+      "replaySeconds": 17.064
+    },
+    {
+      "seat": 11,
+      "before": 87486,
+      "matchedHeight": 87489,
+      "replaySeconds": 18.054
+    },
+    {
+      "seat": 0,
+      "before": 87499,
+      "matchedHeight": 87502,
+      "replaySeconds": 15.286
+    }
+  ],
+  "indexChecks": {
+    "first": 87349,
+    "last": 87528,
+    "certificates": 180,
+    "minVotes": 8,
+    "distinctSeats": 12,
+    "minimum": 0.05,
+    "maximum": 16.028,
+    "mean": 5.0,
+    "lastRoot": "78f11b1e39087703eff3b837fff7fe4cad07c022d07d975488105ab2bb31e851"
+  },
+  "timing": "The index records seat 0 file times. Its restart at 87499 produced a 16.028 second index gap followed by catch-up. At 87498 to 87505 the other eleven seats recorded successive receipts at 4.97 to 5.03 second intervals. The last 15 intervals passed the 4 to 6 second freshness gate.",
+  "verification": "Each host independently replayed an existing Robinhood receipt. The checkpoint precedes the first test deposit. Mock-token payout execution was tested separately on Ganache with disposable keys. The workers require a certified burn and an open escrow. No signer approves a caller-supplied digest.",
+  "operatorMaxWeiPerRelease": "10000000000000",
+  "automaticTopUps": false
+}

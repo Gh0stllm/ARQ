@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GH0ST Bridge · ARQ</title><link rel="icon" href="/assets/arq-icon.png"><link rel="stylesheet" href="/bridge.css"></head>
+<body><header><a href="https://arq.fyi"><img width="36" src="/assets/arq-icon.png" alt="">ARQ</a><a href="https://explorer.arq.fyi" id="head">Explorer ↗</a></header>
+<main><section><small>GH0ST &nbsp; / &nbsp; CROSS-CHAIN</small><h1>Bridge<span>.</span></h1>
+<canvas width="840" height="416" aria-label="A lattice connecting the two networks"></canvas>
+<div id="lights" aria-label="Certificate seats on the latest checked ARQ block"></div>
+<p id="cert">Checking the latest ARQ certificate…</p></section>
+<article><div class="row"><strong id="from">Robinhood</strong><button id="flip" aria-label="Reverse direction">⇄</button><strong id="to">ARQ EVM</strong></div>
+<label for="amount" id="label">Send GH0ST</label><div class="row entry"><input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"><img width="32" src="/assets/gh0st-mark.svg" alt=""></div>
+<p id="balance">Use the same wallet on both networks</p>
+<div class="row"><label>You receive</label><strong id="receive">—</strong></div>
+<div class="row"><label>Network fees</label><span id="fee">Robinhood ETH</span></div>
+<details><summary id="owner">Account details</summary><p id="address">Connect a standard EVM wallet to check your ARQ address.</p></details>
+<button id="go">Connect wallet</button><progress id="progress" max="4" value="0" hidden></progress>
+<p id="status" role="status">Select Rabby or your connected EVM wallet.</p><a id="receipt" hidden target="_blank" rel="noopener">View receipt ↗</a>
+</article></main>
+<aside><details><summary>What happens to my GH0ST?</summary><p>Robinhood holds your GH0ST. After ten more Robinhood blocks, the three ARQ servers check the deposit against two RPC providers. Your wGH0ST goes to your matching ARQ EVM account.</p><p>On return, your wallet signs an exact payout. ARQ charges 0.000142949 wGH0ST. After the burn, eight bridge keys authorize the payout and the relayer pays Robinhood gas. ARQ uses Category 5 certificates. Robinhood trusts eight Ethereum signatures, held on three servers. Two servers together hold enough keys to authorize a payout.</p><p>Capacity is 10 GH0ST. Withdrawals are limited to 1 GH0ST each and 2 in a rolling day. The limit is shared and can delay withdrawals. The oldest payments can count for an extra hour. Use a standard EVM account you control. Smart contract wallets and protected accounts are unavailable here.</p></details></aside>
+<footer><a href="https://wallet.arq.fyi/">Wallet ↗</a><a href="https://docs.arq.fyi/#bridge">Docs ↗</a><a href="https://robinhoodchain.blockscout.com/address/0x06749a7162b0de81ff6d28466b6f58428778a01a">Escrow ↗</a></footer>
+<script defer src="/bridge.js" integrity="HASH"></script></body></html>

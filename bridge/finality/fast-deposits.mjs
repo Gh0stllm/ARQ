@@ -1,3 +1,4 @@
+import {matchLogs,validateSequence} from './deposit-range.mjs';
 import assert from 'node:assert/strict';
 import {Trie} from '@ethereumjs/trie';
 import {concat, encodeRlp, getBytes, hexlify, id, toBeHex, toQuantity} from 'ethers';
@@ -13,9 +14,14 @@ assert(!process.argv[2]||instant||process.argv[2]==='test','unknown scanner mode
 const escrow=instant?'0x06749a7162b0de81ff6d28466b6f58428778a01a':'0xda369b5a2109441e9d74d9e909c65d0a661ee609';
 const topic=id('Deposited(uint256,address,bytes32,uint256,uint128)');
 const dir=instant?(process.env.ARQ_SCAN_HOME || '/var/lib/arq-instant-inbound'):'/var/lib/arq-inbound';
-async function rpc(host, method, params=[]) {
+async function rpc(host, method, params=[], attempt=0) {
     const res=await fetch(host,{method:'POST', headers:{'content-type':'application/json'},
         body:JSON.stringify({id:1,jsonrpc:'2.0',method,params}),signal:AbortSignal.timeout(12000)});
+    if(res.status===429 && attempt<4){
+        await res.body?.cancel()
+        await delay(Math.max(1000*(2**attempt),1000*Number(res.headers.get('retry-after')||0)))
+        return rpc(host,method,params,attempt+1)
+    }
     assert(res.ok,method+' '+new URL(host).hostname+' HTTP '+res.status);
     const response=await res.json();
     assert(!response.error && response.result!=null, method+' unavailable');
@@ -82,6 +88,8 @@ async function checkNetwork(){
 await checkNetwork();
 if(process.argv[2]==='test'){
     const r=await query('eth_getTransactionReceipt',['0x03d2eae75e131a9b019badf911352de32f9d9cffe297a7daba7f89926828e165']);
+    const other=await rpc(secondary,'eth_getTransactionReceipt',[r.transactionHash])
+    matchLogs(r.logs,other.logs)
     await prove(r.logs.find(l=>l.address.toLowerCase()===escrow && l.topics[0]===topic),true);
 }else{
     const cursor=dir+'/cursor';
@@ -90,33 +98,43 @@ if(process.argv[2]==='test'){
         try{
             const head=Number(BigInt(await query('eth_blockNumber')))-10;
             const first=138349836 // independently checked paused, nonce 0 at this block
-            let from=existsSync(cursor)?Number(readFileSync(cursor,'utf8')):(instant?first:head-100)
-            // An empty escrow may checkpoint without querying historical logs.
-            // A nonzero nonce always requires replay of the missing interval.
-            if(instant && head-from>60){
-                const before=await agree(head)
-                const calls=[primary,secondary].map(host=>rpc(host,'eth_call',[
-                    {to:escrow,data:id('depositNonce()').slice(0,10)},toQuantity(head)]))
-                const [a,b]=await Promise.all(calls)
-                assert.equal(a,b,'nonce mismatch')
-                assert.match(a,/^0x[0-9a-f]{64}$/)
-                if(BigInt(a)===0n){
-                    assert.equal((await agree(head)).hash,before.hash)
-                    from=head+1
-                    save(cursor,String(from))
-                }
-            }
+            // The position pairs the next block with the last proved nonce.
+            // An interrupted import regenerates identical jobs before advancing it.
+            const position=dir+'/position.json'
+            const point=instant&&existsSync(position)?JSON.parse(readFileSync(position,'utf8')):null
+            let from=instant?(point?.from??first):(existsSync(cursor)?Number(readFileSync(cursor,'utf8')):head-100)
             assert(Number.isSafeInteger(from)&&from>=(instant?first:0),'invalid cursor')
-            const end=Math.min(from+(instant?39:499),head);
+            let end=instant?head:Math.min(from+499,head)
             if(from<=end){
-                const logs=await query('eth_getLogs',[{address:escrow,topics:[topic],fromBlock:toQuantity(from),toBlock:toQuantity(end)}]);
+                const filter={address:escrow,topics:[topic]}
+                const range=(a,b)=>[{...filter,fromBlock:toQuantity(a),toBlock:toQuantity(b)}]
                 if(instant){
-                    const other=await rpc(secondary,'eth_getLogs',[{address:escrow,topics:[topic],fromBlock:toQuantity(from),toBlock:toQuantity(end)}]);
-                    const ordered=rows=>rows.map(l=>[l.blockHash,l.transactionHash,l.logIndex,l.topics,l.data]);
-                    assert.deepEqual(ordered(logs),ordered(other),'deposit logs disagree');
+                    const check=[{to:escrow,data:id('depositNonce()').slice(0,10)},toQuantity(head)]
+                    const [a,b]=await Promise.all([primary,secondary].map(host=>rpc(host,'eth_call',check)))
+                    assert.match(a,/^0x[0-9a-f]{64}$/)
+                    assert.equal(a,b,'deposit counters disagree')
+                    const last=BigInt(point?.nonce??'0'),now=BigInt(a)
+                    if(now!==last){
+                        const logs=[]
+                        for(let n=from;n<=head;n+=499){
+                            logs.push(...await query('eth_getLogs',range(n,Math.min(head,n+498))))
+                        }
+                        validateSequence(last,now,logs)
+                        // PublicNode restricts historical log ranges. Check the
+                        // exact secondary receipt even if this job is hours old.
+                        for(const log of logs){
+                            const r=await rpc(secondary,'eth_getTransactionReceipt',[log.transactionHash])
+                            assert.equal(r.blockHash,log.blockHash)
+                            assert.equal(Number(r.status),1)
+                            matchLogs([log],r.logs.filter(l=>l.logIndex===log.logIndex))
+                            await prove(log,false)
+                        }
+                    }
+                    save(position,JSON.stringify({from:head+1,nonce:String(now)}))
+                }else{
+                    for(const log of await query('eth_getLogs',range(from,end)))await prove(log,false)
+                    save(cursor,String(end+1))
                 }
-                for(const log of logs)await prove(log,false);
-                save(cursor,String(end+1));
             }
             if(end===head&&from<=head+1){
                     if(Date.now()-lastCheck>12000){

@@ -1,0 +1,13 @@
+const fs=require('node:fs'),p=require('node:path'),crypto=require('node:crypto')
+const out=p.resolve(process.argv[2]),base=p.dirname(__dirname)
+fs.mkdirSync(out,{recursive:true})
+if(fs.readdirSync(out).length)throw Error('Clean output required')
+require('../../../ops/rabby/node_modules/esbuild').buildSync({entryPoints:[p.join(__dirname,'bridge.js')],define:{ARQ_SUCCESSOR_ONLY:'true'},bundle:true,minify:true,platform:'browser',format:'iife',target:'chrome120',nodePaths:[p.resolve(base,'../../evm/node_modules')],outfile:p.join(out,'bridge.js')})
+const hash='sha384-'+crypto.createHash('sha384').update(fs.readFileSync(p.join(out,'bridge.js'))).digest('base64')
+const put=(file,v)=>fs.writeFileSync(p.join(out,file),v)
+put('index.html',fs.readFileSync(p.join(__dirname,'index.html'),'utf8').replace('HASH',hash))
+fs.copyFileSync(p.join(__dirname,'bridge.css'),p.join(out,'bridge.css'))
+fs.cpSync(p.join(base,'assets'),p.join(out,'assets'),{recursive:true})
+const host='https://vmi3773799.contaboserver.net'
+put('_redirects',fs.readFileSync(p.join(base,'_redirects'),'utf8')+'\n/v1/* '+host+'/v1/:splat 200!\n/bridge/instant/* '+host+'/bridge/instant/:splat 200!\n')
+put('_headers',"/*\n  Cache-Control: no-store\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src '"+hash+"'; connect-src 'self' https://rpc.arq.fyi https://rpc.mainnet.chain.robinhood.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n")
