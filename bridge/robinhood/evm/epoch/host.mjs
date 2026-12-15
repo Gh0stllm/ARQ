@@ -1,7 +1,7 @@
 // Runs against local, finalized seat archives only. The command accepts no
 // network-supplied recipient, certificate path, amount, signing digest or expiry.
 import {ethers as e} from 'ethers'
-import {readFileSync as read,existsSync,writeFileSync,renameSync,mkdirSync,openSync,fsyncSync,closeSync} from 'node:fs'
+import {readFileSync as read,existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {box,verifier,token,guardian,operator,epoch,unit,loadPins,localBurn,signerAddress,signLocal,collect,heartbeat} from './production.mjs'
@@ -16,12 +16,7 @@ const view=(address,fields,extra=[])=>new e.Contract(address,[...Object.entries(
 const escrow=view(box,{TOKEN:'address',ARQ:'bytes32',verifier:'address',guardian:'address',capacity:'uint256',singleLimit:'uint256',dayLimit:'uint256',paused:'bool',generation:'uint64',reserve:'uint256',usedToday:'uint256'},['function consumed(bytes32) view returns(bool)','function release(bytes)','event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)'])
 const members=view(verifier,{escrow:'address',epoch:'bytes32',first:'uint64'},['function member(address) view returns(bool)'])
 const erc=view(token,{},['function balanceOf(address) view returns(uint256)'])
-function atomic(path,obj){
- writeFileSync(path+'.tmp',JSON.stringify(obj),{mode:0o644,flush:true})
- renameSync(path+'.tmp',path)
- const fd=openSync(path.slice(0,path.lastIndexOf('/')),'r')
- try{fsyncSync(fd)}finally{closeSync(fd)}
-}
+import {publishReceipt} from './public-receipt.mjs'
 async function status(full=false){
  assert.equal(BigInt(await rpc.send('eth_chainId',[])),4663n)
  const head=await rpc.getBlock('latest'),opts={blockTag:head.number}
@@ -113,7 +108,7 @@ async function pay(h,packets){
  }
  const result=await relay({box:escrow,verifier:members,seats:context.seats,request:req,signatures,
     fromBlock:json(pub+'/burns/'+h+'.json').fromBlock,submit})
- atomic('/var/lib/arq-instant-payouts/'+commit.tx+'.json',result)
+ publishReceipt('/var/lib/arq-instant-payouts',commit.tx,result,box)
 }
 async function main(){
  if(mode==='pay'){

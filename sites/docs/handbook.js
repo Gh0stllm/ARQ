@@ -1,7 +1,7 @@
 const models={
  assets:{title:'Asset routing',tabs:['wGH0ST','GH0ST','ARQ'],rows:[
  ['ARQ ledger','wGH0ST','Wrapped balance','Pay fees in wGH0ST','Wrapped payments stay on ARQ. One wGH0ST has nine decimal places.'],
- ['Robinhood','GH0ST','ERC-20 token','Pay network gas in ETH','One whole token has 18 decimal places. Cross-chain transfers are paused.'],
+ ['Robinhood','GH0ST','ERC-20 token','Pay network gas in ETH','One whole token has 18 decimal places. Bridge GH0ST to the same address on ARQ EVM.'],
  ['ARQ ledger','ARQ','Native balance','Pay fees in ARQ','ARQ was allocated at genesis. The native balance pays for native transfers, key rotation and WASM execution.']]},
  payment:{title:'Payment lifecycle',tabs:['Prepare','Sign','Submit','Verify'],rows:[
  ['Wallet','Recipient','Amount','Fee ceiling','Check the native address and the asset. Read the balance and next nonce from the native RPC.'],

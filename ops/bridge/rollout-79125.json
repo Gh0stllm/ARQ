@@ -13,7 +13,7 @@
     "reserve": "0",
     "deposits": "0"
   },
-  "liveRoundTrip": false,
+  "liveRoundTrip": true,
   "committee": 12,
   "quorum": 8,
   "hosts": 3,
@@ -158,7 +158,7 @@
       }
     }
   ],
-  "reconciliation": "Two distinct deposits and two verified credits. At Robinhood height 138397545 backing was 2 GH0ST and allowance was zero. No mainnet burn or payout was observed at ARQ height 88083.",
+  "reconciliation": "Two 1 GH0ST deposits credited. One return debited 1 wGH0ST including 0.000142949 in fees. The exact Robinhood account received 0.999857051 GH0ST. One wGH0ST remains spendable. Both Robinhood providers agreed on the receipt and block. The release consumed the burn ID.",
   "postCreditSample": {
     "first": 87963,
     "last": 88083,
@@ -169,5 +169,69 @@
     "minimumCertificateSeats": 8,
     "category5": true,
     "transferBatches": 121
+  },
+  "authorization": {
+    "height": 89326,
+    "tx": "c8b776f13b795b57da79ace426a0dea6b047cf72f9b8a2d18b30389aefd4b874",
+    "evmHash": "0xbf9305d899d69de0ebbd1432967ff8f7aaa4a6a4f536b6d5517f1f40bfe2b1f3",
+    "gasUnits": 136968,
+    "at": 1797314675.429211,
+    "seats": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  "burn": {
+    "tx": "2757d4e15bea3e870cc00a47832449319fb576d0adbd547085659bfa53763b15",
+    "height": 89328,
+    "seats": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9
+    ],
+    "root": "7703d778effc970c2a61bb5aa448497e537af1cc87e7c20177a40796e57d2889",
+    "at": 1797314685.4472241,
+    "amount": "999857051",
+    "feeUnits": 5981
+  },
+  "payout": {
+    "escrow": "0x06749a7162b0de81ff6d28466b6f58428778A01A",
+    "burn": "2757d4e15bea3e870cc00a47832449319fb576d0adbd547085659bfa53763b15",
+    "recipient": "0x8D6B11CFdF079e27C17e05Cb7Ea81235887691c6",
+    "units": "999857051",
+    "hash": "0x3658536f1e69be1955c7a7cbba097fcc7ae2b762431d4708aeb949a137d4475e",
+    "block": 138454751,
+    "at": 1797314694,
+    "gasWei": "4538983844000",
+    "maxWei": "6708387586500",
+    "confirmations": 388,
+    "consumed": true,
+    "reserve": "1000142949000000000",
+    "walletRemaining": "1000000000000000000",
+    "used": "999857051000000000"
+  },
+  "publicSite": "https://bridge.arq.fyi/",
+  "timingNote": "ARQ authorization to Robinhood inclusion was approximately 18.6 seconds by block timestamps. This excludes time waiting for the wallet signature. This was not a continuous timed round trip.",
+  "postReturnSample": {
+    "first": 89209,
+    "last": 89329,
+    "intervals": 120,
+    "meanSeconds": 4.999989,
+    "minSeconds": 4.980006,
+    "maxSeconds": 5.025004,
+    "minimumCertificateSeats": 8,
+    "category5": true,
+    "transferBatches": 119
   }
 }
