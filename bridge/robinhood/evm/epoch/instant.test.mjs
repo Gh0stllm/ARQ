@@ -1,4 +1,9 @@
 // Isolated test with disposable validator and bridge keys and a mock token.
+import {collect} from './production.mjs'
+import {relay} from './relay.mjs'
+import {outbox} from './outbox.mjs'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
 import {packBinding} from './boundary.mjs'
 import {ethers as e} from 'ethers'
 import {createRequire} from 'node:module'
@@ -166,7 +171,21 @@ test('instant withdrawal with local Category 5 checks and one EVM release',async
       {recipient:e.ZeroAddress},{epoch:e.id('other')},{box:second.target},{token:one.address}]){
       await reject(await synthetic(change))
     }
-    const receipt=await (await box.connect(two).release(proof)).wait()
+    const packets=[1,2].map(host=>({host,rows:eight.slice((host-1)*4,host*4).map((signature,i)=>({seat:host*4+i,signature}))}))
+    assert.throws(()=>collect(request,seats,[packets[0],packets[0]]))
+    assert.throws(()=>collect(request,seats,[packets[0],{...packets[1],host:0}]))
+    assert.throws(()=>collect({...request,value:{...request.value,units:1n}},seats,packets))
+    const checked=collect(request,seats,[{host:0,rows:[{}]},...packets])
+    const verifier=new e.Contract(route.verifier,names.Gh0stAttestations.abi,provider)
+    const payer=new e.Wallet(dev.getInitialAccounts()[two.address.toLowerCase()].secretKey,provider)
+    const journal=mkdtempSync(tmpdir()+'/arq-outbox-')
+    tcase.after(()=>rmSync(journal,{recursive:true,force:true}))
+    const job={box,verifier,seats,request,signatures:checked,fromBlock:0}
+    await assert.rejects(relay({...job,submit:outbox(journal,payer,box,1n)}),/gas ceiling/)
+    const paid=await relay({...job,submit:outbox(journal,payer,box,10n**18n)})
+    const receipt=await provider.getTransactionReceipt(paid.hash)
+    const retried=await relay({...job,signatures:[],submit:()=>assert.fail('duplicate payout')})
+    assert.deepEqual(paid,retried)
     assert.equal(receipt.status,1)
     assert.equal(await token.balanceOf(customer.address),unit)
     assert.equal(await box.reserve(),3n*unit)

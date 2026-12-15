@@ -15,7 +15,8 @@ function persist(dir,path,bytes){
  const folder=openSync(dir,'r')
  try{fsyncSync(folder)}finally{closeSync(folder)}
 }
-export function outbox(dir,payer,box){
+export function outbox(dir,payer,box,ceiling=10000000000000n){
+ assert(typeof ceiling==='bigint'&&ceiling>0n)
  const stat=statSync(dir)
  assert(stat.isDirectory()&&stat.uid===process.getuid()&&(stat.mode&0o077)===0,'private journal required')
  const rpc=payer.provider
@@ -34,11 +35,15 @@ export function outbox(dir,payer,box){
    const [nonce,pending]=await Promise.all(['latest','pending'].map(t=>rpc.getTransactionCount(address,t)))
    assert.equal(nonce,pending,'operator transaction pending')
    const req=await payer.populateTransaction({to:box.target,data:tx.data,value:0n,chainId:4663n,nonce})
+   assert(req.gasLimit>0n && req.gasLimit*(req.maxFeePerGas??req.gasPrice)<=ceiling,'gas ceiling')
    raw=await payer.signTransaction(req)
    persist(dir,file,raw)
   }
   const signed=e.Transaction.from(raw)
   assert(signed.chainId===4663n&&signed.to===box.target&&signed.value===0n&&signed.from===await payer.getAddress())
+  assert(signed.gasLimit>0n&&signed.gasLimit*(signed.maxFeePerGas??signed.gasPrice)<=ceiling,'signed ceiling')
+  const [saved]=box.interface.decodeFunctionData('release',signed.data)
+  assert(e.dataLength(saved)===712&&e.dataSlice(saved,64,96)===burn,'journal burn mismatch')
   const mined=await rpc.getTransactionReceipt(signed.hash)
   if(mined){assert.equal(mined.status,1,'reverted payout needs reconciliation');return mined}
   assert.equal(signed.data,tx.data,'prior signed payout unresolved')

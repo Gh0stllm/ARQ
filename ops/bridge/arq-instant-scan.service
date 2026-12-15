@@ -1,0 +1,31 @@
+[Unit]
+Description=ARQ successor escrow dual-provider receipt monitor
+After=network-online.target
+Wants=network-online.target
+[Service]
+DynamicUser=yes
+StateDirectory=arq-instant-scan
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/arq-instant-79125
+Environment=ARQ_PROOF_BIN=/opt/arq-instant-79125
+Environment=ARQ_SCAN_HOME=/var/lib/arq-instant-scan
+ExecStartPre=/usr/bin/mkdir -p /var/lib/arq-instant-scan/jobs /var/lib/arq-instant-scan/anchors
+ExecStart=/opt/arq-instant-79125/node fast-deposits.mjs --instant
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+CapabilityBoundingSet=
+LimitCORE=0
+MemoryMax=512M
+CPUQuota=75%
+Nice=8
+Restart=always
+RestartSec=4
+[Install]
+WantedBy=multi-user.target

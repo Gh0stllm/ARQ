@@ -12,7 +12,7 @@ const instant=process.argv[2]==='--instant'
 assert(!process.argv[2]||instant||process.argv[2]==='test','unknown scanner mode')
 const escrow=instant?'0x06749a7162b0de81ff6d28466b6f58428778a01a':'0xda369b5a2109441e9d74d9e909c65d0a661ee609';
 const topic=id('Deposited(uint256,address,bytes32,uint256,uint128)');
-const dir=instant?'/var/lib/arq-instant-inbound':'/var/lib/arq-inbound';
+const dir=instant?(process.env.ARQ_SCAN_HOME || '/var/lib/arq-instant-inbound'):'/var/lib/arq-inbound';
 async function rpc(host, method, params=[]) {
     const res=await fetch(host,{method:'POST', headers:{'content-type':'application/json'},
         body:JSON.stringify({id:1,jsonrpc:'2.0',method,params}),signal:AbortSignal.timeout(12000)});
@@ -72,7 +72,7 @@ async function prove(log, dryRun){
     assert.equal(deposit.recipient,log.topics[3]);
     const bundle={policy:'robinhood-rpc-agreement-10-v1',anchorHeight,proof};
     if(dryRun){console.log(JSON.stringify(deposit));return;}
-    save('/var/lib/arq-rh-anchors/'+anchorHeight,anchor.hash+'\n',true);
+    save((instant && process.env.ARQ_SCAN_HOME ? dir+'/anchors/' : '/var/lib/arq-rh-anchors/')+anchorHeight,anchor.hash+'\n',true);
     const job={hash:target.transactionHash,nonce:BigInt(log.topics[1]).toString(),deposit,bundle};
     save(dir+'/jobs/'+deposit.id.slice(2)+'.json',JSON.stringify(job),true);
 }
@@ -90,9 +90,24 @@ if(process.argv[2]==='test'){
         try{
             const head=Number(BigInt(await query('eth_blockNumber')))-10;
             const first=138349836 // independently checked paused, nonce 0 at this block
-            const from=existsSync(cursor)?Number(readFileSync(cursor,'utf8')):(instant?first:head-100)
+            let from=existsSync(cursor)?Number(readFileSync(cursor,'utf8')):(instant?first:head-100)
+            // An empty escrow may checkpoint without querying historical logs.
+            // A nonzero nonce always requires replay of the missing interval.
+            if(instant && head-from>60){
+                const before=await agree(head)
+                const calls=[primary,secondary].map(host=>rpc(host,'eth_call',[
+                    {to:escrow,data:id('depositNonce()').slice(0,10)},toQuantity(head)]))
+                const [a,b]=await Promise.all(calls)
+                assert.equal(a,b,'nonce mismatch')
+                assert.match(a,/^0x[0-9a-f]{64}$/)
+                if(BigInt(a)===0n){
+                    assert.equal((await agree(head)).hash,before.hash)
+                    from=head+1
+                    save(cursor,String(from))
+                }
+            }
             assert(Number.isSafeInteger(from)&&from>=(instant?first:0),'invalid cursor')
-            const end=Math.min(from+499,head);
+            const end=Math.min(from+(instant?39:499),head);
             if(from<=end){
                 const logs=await query('eth_getLogs',[{address:escrow,topics:[topic],fromBlock:toQuantity(from),toBlock:toQuantity(end)}]);
                 if(instant){
