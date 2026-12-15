@@ -1,7 +1,7 @@
 import {ml_dsa65 as ml} from '@noble/post-quantum/ml-dsa.js'
 import {sha3_256} from '@noble/hashes/sha3.js'
 import {getBytes,hexlify,getAddress,toUtf8Bytes,toQuantity,concat,toBeArray} from 'ethers'
-import {box,chain,burnFee,scale,check} from '../../bridge/web/route.js'
+import {instantBox,chain,burnFee,scale,check,cutover,depositRoute,evmAlias} from '../../bridge/web/route.js'
 
 export const gateway=getAddress('0x41525101000000000000000000000000000000fc')
 export const gas=136968n,totalFee=gas+burnFee
@@ -11,7 +11,12 @@ const le=(n,size=8)=>{
  check(b.length<=size,'Integer overflow')
  return cat(b.reverse(),new Uint8Array(size-b.length))
 }
-export function makeReturn(addr,nonce,units){
+export function makeReturn(addr,nonce,units,release=cutover){
+ const box=depositRoute(release)
+ if(box===instantBox){
+  evmAlias(addr)
+  check(units<=1000000000n,'Maximum withdrawal is 1 GH0ST.')
+ }
  const owner=getBytes(getAddress(addr)),context=toUtf8Bytes('ARQ_TX_V1')
  check(units>0n&&units+burnFee<2n**128n,'Invalid amount')
  const body=cat(le(1,2),'0x'+chain,toUtf8Bytes('ARQ-EVM-0001'),owner,le(nonce),le(0),

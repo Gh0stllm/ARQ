@@ -49,6 +49,14 @@ async function typed(name,intent,n,end,change={}){
 }
 const raw=await typed('typed',intent,amount,height+40n)
 save('typed-id',getBytes(keccak256(raw)))
+const release={first:79125,roster:'8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6',
+ epoch:'a7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15',generation:2}
+const instant=makeReturn(owner.address,0,amount,release)
+save('instant-burn',instant.wire)
+await sign('instant-return',instant)
+await typed('instant-typed',instant,amount,height+40n)
+await sign('instant-redirect',makeReturn(Wallet.createRandom().address,0,amount,release))
+
 await typed('typed-partial',partial,900000000n,height+40n)
 await typed('typed-expired',intent,amount,height)
 await typed('typed-future',intent,amount,height+100n)

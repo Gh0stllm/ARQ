@@ -1,9 +1,13 @@
 //! One signed EVM transaction per native consensus body. The only monetary
-//! state is the fast reserve ledger. Account records contain code and nonces.
+//! state is the selected reserve ledger. Account records contain code and nonces.
 use super::*;
 mod returns;
 mod typed;
-pub use returns::{BURN_GAS, consume_return};
+pub use returns::{BURN_GAS, ReturnRoute, consume_return};
+
+pub fn pending_return(old: &[u8]) -> Result<bool> {
+    Ok(!old.is_empty() && serde_json::from_slice::<View>(old)?.pending_return.is_some())
+}
 const RETURN: &str = "0x41525101000000000000000000000000000000fc";
 const RETURN_START: u64 = 54972;
 pub const TAG: &[u8] = b"ARQ_EVM_LIVE_V1";
@@ -89,6 +93,7 @@ pub fn execute(
     old: &[u8],
     body: &[u8],
     balances: &Balances,
+    route: ReturnRoute,
 ) -> Result<Update> {
     ensure!(height > 53994 && body.len() <= 60000, "height or size");
     let input = body.strip_prefix(TAG).context("wrong EVM tag")?;
@@ -98,7 +103,7 @@ pub fn execute(
         .context("truncated transaction")?;
     let typed_return = raw.first() == Some(&0x7e);
     let (tx, id) = if typed_return {
-        typed::decode(raw, chain, height)?
+        typed::decode(raw, chain, height, route)?
     } else {
         wire::decode_for(&hx(raw), NETWORK)?
     };
@@ -138,7 +143,7 @@ pub fn execute(
     }
     if returning {
         ensure!(view.pending_return.is_none(), "return in progress");
-        view.pending_return = Some(returns::authorize(chain, &tx)?);
+        view.pending_return = Some(returns::authorize(chain, &tx, route)?);
     }
     let recipient = if exit {
         let dest: Id = tx.data.as_ref().try_into()?;

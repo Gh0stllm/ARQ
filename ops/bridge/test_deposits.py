@@ -42,9 +42,17 @@ class DepositTests(unittest.TestCase):
                     result=json.loads((published/job.name).read_bytes())
                     self.assertEqual((result['tx'],result['escrow']),(tx,escrow))
 
+    def test_alias_preserved(self):
+        dest = b'ARQ-EVM-0001'+bytes(range(20))
+        wire = pipeline.reference(pipeline.instant_box,dest.hex(),10**9,bytes(32))
+        self.assertEqual(wire,b'ARQ_GH0ST_DEPOSIT_V1'+bytes([3])+bytes.fromhex(pipeline.instant_box[2:])
+                         +dest+(10**9).to_bytes(16,'little')+bytes(32))
+
     def test_rejections(self):
         for box, address, units in [
-            (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+'22'*20, 1),
+            (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+'00'*20, 1),
+            (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+'41525101'+'00'*15+'fc', 1),
+            (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+pipeline.instant_box[2:], 1),
             (pipeline.instant_box, '11'*32, 10**10+1),
             ('0x'+'33'*20, '11'*32, 1),
             (pipeline.instant_box, '00'*32, 1),

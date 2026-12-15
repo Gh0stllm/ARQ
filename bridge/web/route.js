@@ -6,12 +6,22 @@ export const token=getAddress('0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559')
 export const instantBox=getAddress('0x06749a7162b0de81ff6d28466b6f58428778a01a')
 export const instantVerifier=getAddress('0xbf4ab519b1ad966305100921c4b2fc5e72b0dae9')
 export const instantRoster='8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'
+const aliasPrefix='4152512d45564d2d30303031'
+export function evmAlias(owner){
+ const address=wallet(owner).slice(2).toLowerCase()
+ check(!/^0{40}$/.test(address)&&!/^415251010{30}f[c-f]$/.test(address),'Reserved EVM address.')
+ return aliasPrefix+address
+}
 export function escrowFor(j){
  const address=j.escrow===undefined?box:j.escrow
  check(address===box||address===instantBox,'Unknown escrow.')
  if(address===instantBox){
   const id=j.arq??j.sender
-  check(valid(id)&&!id.startsWith('4152512d45564d2d30303031'),'Use a native ARQ address for this route.')
+  check(valid(id),'Invalid ARQ account.')
+  if(id.startsWith(aliasPrefix)){
+   check(j.evm===true&&id===evmAlias(j.addr)&&(!j.sender||j.sender===id),'EVM account does not match this wallet.')
+  }else check(!j.evm,'Expected the exact EVM wallet alias.')
+  if(!j.out&&!j.sender)check(BigInt(j.n??j.amount)<=10000000000n,'Deposit exceeds escrow capacity.')
   if(j.out||j.sender)check(BigInt(j.n??j.amount)>0n&&BigInt(j.n??j.amount)<=1000000000n,'Maximum withdrawal is 1 GH0ST.')
  }
  return address

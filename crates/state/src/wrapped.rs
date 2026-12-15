@@ -119,6 +119,11 @@ impl Ledger {
         };
         let instant = self.instant.as_ref().is_some_and(|r| r.asset.escrow == *escrow);
         let fast = *escrow == deposit::FAST_ESCROW;
+        if self.instant.is_some() && !instant {
+            if let Action::WrappedTransfer { to, .. } = &t.action {
+                ensure!(!to.starts_with(b"ARQ-EVM-0001"), "retired EVM reserve");
+            }
+        }
         let state = if instant {
             ensure!(deposit::instant_allowed(self.chain, height, *escrow), "inactive instant escrow");
             if let Action::WrappedTransfer { to, .. } = &t.action {

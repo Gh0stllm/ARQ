@@ -31,6 +31,15 @@ try{
  }
  for(const patch of [{escrow:addr},{n:'1000000001'},{arq:Buffer.from('ARQ-EVM-0001').toString('hex')+addr.slice(2)}])
   assert.throws(()=>r.escrowFor({...j,...patch}))
+ const alias=r.evmAlias(addr)
+ const evm={...j,evm:true,arq:alias}
+ assert.equal(r.escrowFor(evm),instantBox)
+ const data=abi.encodeFunctionData('deposit',[BigInt(j.n)*scale,'0x'+alias])
+ assert.equal(r.checkDeposit({to:instantBox,data},{...evm,out:false}),'0x'+alias)
+ for(const patch of [{arq:sender},{sender},{addr:'0x'+'44'.repeat(20)},{evm:false}])
+  assert.throws(()=>r.escrowFor({...evm,...patch}))
+ for(const owner of ['0x'+'00'.repeat(20),'0x41525101'+'00'.repeat(15)+'fc',instantBox,box])
+  assert.throws(()=>r.evmAlias(owner))
  const a={chain,height:501,tx:j.tx,asset:'wGH0ST',success:true,profile:'ARQ_CAT5_BLOCK_V1',validator_count:12,quorum:8,
   roster:instantRoster,seats:[4,5,6,7,8,9,10,11],robinhood_escrow:instantBox,action:'wgh0st-burn',
   fee_asset:'wGH0ST',sender,amount:j.n,robinhood_recipient:addr}

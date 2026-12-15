@@ -6,7 +6,12 @@ use base64::prelude::*;
 
 pub const BURN_GAS: u64 = 5981;
 pub(super) const CALL_GAS: u64 = 21000 + 16 * 7248;
-const ESCROW: &str = "da369b5a2109441e9d74d9e909c65d0a661ee609";
+/// Selected by the ledger, never by a wallet or RPC field.
+#[derive(Clone, Copy)]
+pub struct ReturnRoute {
+    pub escrow: [u8; 20],
+    pub limit: u128,
+}
 
 fn unpack(payload: &str) -> Result<(Policy, Vec<u8>)> {
     ensure!(payload.len() == 7244, "return length");
@@ -24,7 +29,7 @@ pub(super) fn wire(payload: &str) -> Result<Vec<u8>> {
     Ok(unpack(payload)?.1)
 }
 
-pub(super) fn verify(chain: Id, payload: &str) -> Result<(Envelope, u128)> {
+pub(super) fn verify(chain: Id, payload: &str, route: ReturnRoute) -> Result<(Envelope, u128)> {
     let (key, wire) = unpack(payload)?;
     let e = Envelope::decode(&wire)?;
     let t = &e.tx;
@@ -37,7 +42,9 @@ pub(super) fn verify(chain: Id, payload: &str) -> Result<(Envelope, u128)> {
         return Err(anyhow!("expected wrapped burn"));
     };
     ensure!(
-        t.chain == chain && hex::encode(escrow) == ESCROW && recipient != [0; 20] && units > 0,
+        t.chain == chain && escrow == route.escrow && recipient != [0; 20]
+            && units > 0 && units <= route.limit
+            && (route.limit == u128::MAX || recipient != escrow),
         "wrong route"
     );
     ensure!(
@@ -55,7 +62,7 @@ pub(super) fn verify(chain: Id, payload: &str) -> Result<(Envelope, u128)> {
     Ok((e, units))
 }
 
-pub(super) fn authorize(chain: Id, tx: &TxEnv) -> Result<String> {
+pub(super) fn authorize(chain: Id, tx: &TxEnv, route: ReturnRoute) -> Result<String> {
     ensure!(
         tx.gas_limit == CALL_GAS && tx.access_list.is_empty(),
         "wrong return gas"
@@ -65,7 +72,7 @@ pub(super) fn authorize(chain: Id, tx: &TxEnv) -> Result<String> {
             .strip_prefix(b"ARQ1")
             .context("missing return header")?,
     )?;
-    let (e, units) = verify(chain, payload)?;
+    let (e, units) = verify(chain, payload, route)?;
     ensure!(
         Some(e.tx.nonce) == tx.nonce && &e.tx.sender[12..] == tx.caller.as_slice(),
         "wrong owner or nonce"
@@ -80,10 +87,10 @@ pub(super) fn authorize(chain: Id, tx: &TxEnv) -> Result<String> {
     Ok(payload.to_owned())
 }
 
-pub fn consume_return(old: &[u8], chain: Id, bytes: &[u8]) -> Result<(Vec<u8>, Id, u128)> {
+pub fn consume_return(old: &[u8], chain: Id, bytes: &[u8], route: ReturnRoute) -> Result<(Vec<u8>, Id, u128)> {
     let mut view: View = serde_json::from_slice(old)?;
     let payload = view.pending_return.take().context("no authorized return")?;
-    let (e, units) = verify(chain, &payload)?;
+    let (e, units) = verify(chain, &payload, route)?;
     ensure!(bytes == e.encode()?, "unauthorized burn");
     let mut buffer = [0; 32];
     buffer[..12].copy_from_slice(PREFIX);

@@ -94,7 +94,7 @@ def build(work, seats, threshold=9, fresh=False, instant=False):
         # Only this disposable tree receives simulated deposit balances.
         # No network RPC, live signer or production configuration is used.
         edit(src/'crates/state/src/deposit.rs', [
-            ('INSTANT_ROUTE: Option<([u8;20],u64)> = None;',
+            ('INSTANT_ROUTE: Option<([u8;20],u64)> = Some((BOUND_ESCROW, 86_998));',
              'INSTANT_ROUTE: Option<([u8;20],u64)> = Some(([231,138,15,126,89,140,200,176,187,135,137,75,15,96,221,42,136,214,168,171],0));'),
             ('address == escrow && first > 4 && height >= first','address == escrow && first == 0 && height <= 24'),
             ('address != FAST_ESCROW && hex::encode(chain) == MAINNET','address != FAST_ESCROW && hex::encode(chain) != MAINNET')])

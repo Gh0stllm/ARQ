@@ -310,7 +310,7 @@ pub(super) fn check_resume(root: &Path, me: usize, pin: &Path) -> Result<()> {
         origin.chain(), origin.height(), origin.root())?;
     let mut state = Store::read_snapshot(pin)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
-    epoch.resume_archive(&state, &read_cert(&dir.join("blocks/80466"))?)?;
+    epoch.resume_archive(&state, &read_cert(&dir.join("blocks/86997"))?)?;
     for h in state.height()+1..=local.height() {
         let raw = read_cert(&dir.join("blocks").join(h.to_string()))?;
         epoch.replay(&mut state, &raw, |s, body| receipt(root, s, body))?;
@@ -340,11 +340,11 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
     let journal = epoch.signer(&dir.join("signer"), me as u8, &vote)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
     #[cfg(feature = "model-archive")]
-    if local.height() >= 80466 {
-        let pin = Path::new("/opt/arq-wa-80520/pin");
+    if local.height() >= 86997 {
+        let pin = Path::new("/opt/arq-bind-86997/pin");
         if pin.join("snapshot").try_exists()? {
             let checkpoint = Store::read_snapshot(pin)?;
-            epoch.resume_archive(&checkpoint, &read_cert(&dir.join("blocks/80466"))?)?;
+            epoch.resume_archive(&checkpoint, &read_cert(&dir.join("blocks/86997"))?)?;
             state = checkpoint;
         }
     }

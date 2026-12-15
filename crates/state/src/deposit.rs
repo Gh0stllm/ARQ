@@ -14,10 +14,15 @@ const DESTINATION: &str = "8d6b11cfdf079e27c17e05cb7ea81235887691c6";
 pub const FAST_ESCROW:[u8;20] = [0xda,0x36,0x9b,0x5a,0x21,0x09,0x44,0x1e,0x9d,0x74,0xd9,0xe9,0x09,0xc6,0x5d,0x0a,0x66,0x1e,0xe6,0x09];
 // Set only in a release that has verified the deployed escrow and handover.
 // No proposal, RPC data or environment variable can select a contract.
+// The guardian bound the verifier to ARQ height 79,125 at Robinhood
+// height 138,341,736. Admission stays paused in the scheduler. Historical
+// replay through the pre-upgrade checkpoint must never use this escrow.
+const BOUND_ESCROW: [u8;20] = [0x06,0x74,0x9a,0x71,0x62,0xb0,0xde,0x81,0xff,0x6d,
+                              0x28,0x46,0x6b,0x6f,0x58,0x42,0x87,0x78,0xa0,0x1a];
 #[cfg(not(test))]
-pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = None;
+pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = Some((BOUND_ESCROW, 86_998));
 #[cfg(test)]
-pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = Some(([0x77;20], 8));
+pub(super) const INSTANT_ROUTE: Option<([u8;20],u64)> = Some((BOUND_ESCROW, 8));
 pub(super) const INSTANT_TAG: &[u8] = b"ARQ_INSTANT_ESCROW_V1";
 pub(super) const SINGLE: u128 = 1_000_000_000;
 pub(super) const CAPACITY: u128 = 10 * SINGLE;
@@ -105,8 +110,23 @@ impl Ledger {
                 let next = self.height.checked_add(1).context("height overflow")?;
                 ensure!(instant_allowed(self.chain, next, proof.escrow) && self.fast.is_some()
                     && self.wrapped.as_ref().is_some_and(|w| w.escrow()!=proof.escrow), "invalid instant epoch");
-                ensure!(self.accounts.get(&receiver).is_none_or(|a|a.contract.is_none())
-                    && !receiver.starts_with(b"ARQ-EVM-0001"), "requires native recipient");
+                ensure!(self.accounts.get(&receiver).is_none_or(|a|a.contract.is_none()), "contract receiver");
+                #[cfg(not(feature="evm-mainnet"))]
+                ensure!(!receiver.starts_with(b"ARQ-EVM-0001"), "EVM unavailable");
+                #[cfg(feature="evm-mainnet")]
+                {
+                    if receiver.starts_with(arq_evm::live::PREFIX) {
+                        let owner = &receiver[12..];
+                        ensure!(owner != [0;20] && owner != proof.escrow &&
+                            !(owner[..19] == [0x41,0x52,0x51,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] &&
+                              owner[19] >= 0xfc), "reserved EVM account");
+                    }
+                    if self.instant.is_none() {
+                        let legacy = &self.fast.as_ref().context("missing legacy reserve")?.asset;
+                        ensure!(!legacy.balances.iter().any(|(k,v)| k.starts_with(arq_evm::live::PREFIX) && *v != 0)
+                            && !arq_evm::live::pending_return(&self.evm)?, "unresolved legacy EVM balance or return");
+                    }
+                }
                 let mut route = self.instant.clone().unwrap_or_else(|| wrapped::FastReserve::for_escrow(proof.escrow));
                 route.credit(proof.id,receiver,units)?;
                 ensure!(route.asset.supply <= CAPACITY,"instant capacity");
@@ -114,6 +134,7 @@ impl Ledger {
                 self.height = next;
                 return Ok(Receipt{height:next,tx_id:proof.body_hash,gas:0,success:true,root:self.root(),output:vec![],events:vec![],deployed:None});
             }
+            ensure!(self.instant.is_none(), "retired escrow");
             ensure!(self.wrapped.is_some() && proof.escrow==FAST_ESCROW,"requires historical pilot");
             ensure!(self.accounts.get(&receiver).is_none_or(|a|a.contract.is_none()),"contract receiver");
             let next=self.height.checked_add(1).context("height overflow")?;
@@ -249,6 +270,30 @@ mod tests {
         ] {
             assert!(db.commit_deposit(&invalid).is_err());
             assert_eq!(db.load()?.root(),before);
+        }
+        #[cfg(feature="evm-mainnet")]
+        {
+            let mut owner=[0x55;32];
+            owner[..12].copy_from_slice(arq_evm::live::PREFIX);
+            let alias=credit(escrow,7,Some((owner,SINGLE)));
+            let mut trial=db.load()?;
+            let legacy=trial.fast.as_ref().unwrap().encode();
+            for bad in [[0;20],escrow,hex::decode("41525101000000000000000000000000000000fc")?.try_into().unwrap()] {
+                let mut id=owner;
+                id[12..].copy_from_slice(&bad);
+                assert!(trial.admit_deposit(&credit(escrow,8,Some((id,SINGLE)))).is_err());
+                assert_eq!(trial.root(),before);
+            }
+            trial.admit_deposit(&alias)?;
+            assert_eq!(trial.instant_balance(&owner),SINGLE);
+            assert_eq!(trial.fast.as_ref().unwrap().encode(),legacy);
+            assert!(trial.admit_deposit(&alias).is_err());
+            assert!(trial.admit_deposit(&credit(FAST_ESCROW,9,Some((owner,SINGLE)))).is_err());
+            let mut unresolved=db.load()?;
+            unresolved.fast.as_mut().unwrap().credit([22;32],owner,1)?;
+            let root=unresolved.root();
+            assert!(unresolved.admit_deposit(&alias).is_err());
+            assert_eq!(unresolved.root(),root);
         }
         let receipt=db.commit_deposit(&next)?;
         assert_eq!(receipt.height,start);

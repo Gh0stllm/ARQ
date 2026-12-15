@@ -17,7 +17,7 @@ fn num(n: u64) -> B256 {
     U256::from(n).to_be_bytes::<32>().into()
 }
 
-pub(super) fn decode(raw: &[u8], chain: Id, height: u64) -> Result<(TxEnv, B256)> {
+pub(super) fn decode(raw: &[u8], chain: Id, height: u64, route: ReturnRoute) -> Result<(TxEnv, B256)> {
     ensure!(
         height >= START_HEIGHT && raw.len() == 7322 && raw[0] == 0x7e,
         "return format"
@@ -29,7 +29,7 @@ pub(super) fn decode(raw: &[u8], chain: Id, height: u64) -> Result<(TxEnv, B256)
     );
     let call = &raw[9..7257];
     let payload = std::str::from_utf8(call.strip_prefix(b"ARQ1").context("return header")?)?;
-    let (env, amount) = returns::verify(chain, payload)?;
+    let (env, amount) = returns::verify(chain, payload, route)?;
     let nonce = env.tx.nonce;
     let recipient = Address::from_slice(&env.tx.sender[12..]);
     let gateway = address(RETURN)?;

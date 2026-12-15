@@ -141,15 +141,15 @@ impl Successor {
 
 #[cfg(feature = "model-archive")]
 impl Successor {
-    /// Fixed public state after independent replay of 79,125..80,466.
+    /// Fixed public state after independent replay of 79,125..86,997.
     /// Recheck both quorums on this seat's own certificate. The handover,
     /// committee, key journal boundary and all later replay checks stay intact.
     pub fn resume_archive(&mut self, ledger: &Ledger, cert: &[u8]) -> Result<()> {
-        const ROOT: &str = "3ae1393ab82761d21c520061d164a47fc997c211b522747209098c09fe75eaf4";
-        const PARENT: &str = "7f8fb81a5736505b6614c178c590438c9191c80acf0b3530b82e3b6285b8fb53";
+        const ROOT: &str = "a532c8d7f10adf09d747ac7cb4afa696f1ae6da708f984a49b409958fbd5819b";
+        const PARENT: &str = "2dbe037751f430b1ab0a7bc0a851c9a72287da805689e9e604f14b357926fb2b";
         ensure!(
             self.height == 79124 && self.boundary.is_some() && hex::encode(self.chain) == CHAIN
-                && ledger.chain() == self.chain && ledger.height() == 80466
+                && ledger.chain() == self.chain && ledger.height() == 86997
                 && hex::encode(ledger.root()) == ROOT,
             "wrong archive checkpoint"
         );
@@ -158,7 +158,7 @@ impl Successor {
         let old = (self.height, self.root);
         let mut parent = [0; 32];
         hex::decode_to_slice(PARENT, &mut parent)?;
-        self.height = 80465;
+        self.height = 86996;
         self.root = parent;
         let result = self.authenticate(cert);
         (self.height, self.root) = old;

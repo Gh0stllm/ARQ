@@ -29,7 +29,12 @@ def reference(escrow, recipient, amount, digest):
     if len(receiver)!=32 or not any(receiver) or len(digest)!=32 or not 0<n<2**128:
         raise ValueError('Invalid deposit')
     if escrow == instant_box:
-        if receiver.startswith(b'ARQ-EVM-0001') or n > 10**10:
+        if receiver.startswith(b'ARQ-EVM-0001'):
+            owner = receiver[12:]
+            if (not any(owner) or owner == bytes.fromhex(instant_box[2:]) or
+                    (owner[:19] == bytes.fromhex('41525101'+'00'*15) and owner[19] >= 0xfc)):
+                raise ValueError('Reserved EVM receiver')
+        if n > 10**10:
             raise ValueError('Unsupported instant deposit')
         prefix = b'\x03'+bytes.fromhex(instant_box[2:])
     elif escrow == box:

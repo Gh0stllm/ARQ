@@ -99,3 +99,53 @@ fn return_roundtrip() -> Result<()> {
     assert!(end.live_view(None)?.contains("\"pendingReturn\":null"));
     Ok(())
 }
+
+#[test]
+#[ignore = "requires a public snapshot and disposable evm/return-fixtures.mjs vectors"]
+fn instant_return_roundtrip() -> Result<()> {
+    let fixture = PathBuf::from(std::env::var("ARQ_TEST_VECTORS")?);
+    let get = |name: &str| fs::read(fixture.join(name));
+    let mut payer = [0; 32];
+    payer[..12].copy_from_slice(arq_evm::live::PREFIX);
+    payer[12..].copy_from_slice(&get("owner")?);
+    let burn = Envelope::decode(&get("instant-burn")?)?;
+    let old_burn = Envelope::decode(&get("burn")?)?;
+    let mut state = Store::read_snapshot(Path::new(&std::env::var("ARQ_TEST_SNAPSHOT")?))?;
+    let old = state.fast.as_ref().unwrap().encode();
+    assert!(state.apply_transfer_batch(&get("instant-typed")?).is_err());
+    let mut reserve = wrapped::FastReserve::for_escrow(deposit::INSTANT_ROUTE.unwrap().0);
+    reserve.credit([0x78;32], payer, 999_979_000)?;
+    state.instant = Some(reserve);
+    for (i,name) in ["instant-typed", "instant-return"].iter().enumerate() {
+        let db = fixture.join(format!("instant-{i}-{}",std::process::id()));
+        fs::create_dir(&db)?;
+        let store = Store::open(&db)?;
+        store.write(&state)?;
+        let initial = state.root();
+        for invalid in ["typed","return","instant-redirect"] {
+            assert!(store.commit_batch(&get(invalid)?).is_err(), "{invalid}");
+            assert_eq!(store.load()?.root(),initial);
+        }
+        assert!(store.submit(&burn).is_err());
+        let receipt = store.commit_batch(&get(name)?)?;
+        assert_eq!(receipt.gas,136_968);
+        drop(store);
+        let store = Store::open(&db)?;
+        let mid=store.load()?;
+        assert!(mid.live_view(None)?.contains(&hex::encode(get("instant-burn")?)));
+        assert!(store.submit(&old_burn).is_err());
+        assert_eq!(store.load()?.root(),receipt.root);
+        let done=store.submit(&burn)?;
+        assert_eq!(done.gas,5_981);
+        assert!(store.submit(&burn).is_err());
+        assert!(store.commit_batch(&get(name)?).is_err());
+        let end=store.load()?;
+        assert_eq!(end.root(),done.root);
+        assert_eq!(end.fast.as_ref().unwrap().encode(),old);
+        assert_eq!(end.instant_balance(&payer),0);
+        let asset=&end.instant.as_ref().unwrap().asset;
+        assert_eq!((asset.supply,asset.fees),(142_949,142_949));
+        assert!(end.live_view(None)?.contains("\"pendingReturn\":null"));
+    }
+    Ok(())
+}

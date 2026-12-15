@@ -1,0 +1,15 @@
+{
+  "hash": "0x3287a91d804cf1b218880765e023a5ba3209f7d803f08e8998c0df9f288c9bd3",
+  "height": 138341736,
+  "first": 79125,
+  "epoch": "0xa7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15",
+  "verifiedApprovals": 8,
+  "verifiedMembers": 12,
+  "digest": "0xe4c9a479ffb38cd6f207ce409fb4f5f740dc47e7bdadf2d009c3bc84e9cfe423",
+  "chargedWei": "2703950368000",
+  "signedMaximumWei": "5127731400000",
+  "checkedAt": 138349836,
+  "paused": true,
+  "generation": "1",
+  "reserveWei": "0"
+}

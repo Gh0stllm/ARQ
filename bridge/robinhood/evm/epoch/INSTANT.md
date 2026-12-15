@@ -48,3 +48,26 @@ The legacy four-seat route is independent. Its proof format cannot accept an arb
 `review-opening.mjs` consumes the locally verified boundary, the twelve escrow member addresses, eight or more binding signatures, and the hash of the mined guardian call. It reconstructs the exact binding, checks the sender, contract, zero value, canonical block, ten confirmations and Bound event, and reads the paused escrow and verifier at a single block. It requires the original generation, all twelve memberships, untouched capacity, zero initial balance and the matching first height and epoch. It simulates opening and returns unsigned calldata. It cannot sign, pay gas or enable a bridge.
 
 The caller must independently check service reachability, payment routing and the legacy index before requesting any wallet action. The legacy escrow has no pause switch. A local admission pause cannot prevent someone depositing directly into the old contract. The replacement has no authority over those funds.
+
+### Audit the mined handover
+
+Run the following from the repository root, using the two uncompressed
+certificates from your ARQ archive.
+
+```sh
+node bridge/robinhood/evm/epoch/check-bound.mjs 79124.bin 79125.bin
+```
+
+The [checker](check-bound.mjs) replays the transition with the original and
+successor keys. It reads the creation transaction, compares its hash against
+the reviewed initialization code, decodes the constructor members and
+recovers the eight signed approvals from the mined guardian call. It checks
+the exact binding event, membership and deployed epoch. Compare the permanent
+fields with the [first audit](mainnet-bound.json). The current status,
+generation and balance can change independently of the recorded handover.
+
+Both transaction and typed-data returns commit to the escrow selected by
+the wallet. Only the first verified credit into the bound escrow can switch
+EVM accounting. It requires no unresolved legacy EVM balance or pending
+return. The old fees stay with the old escrow. The scheduler continues to
+reject bridge operations during the paused software rollout.
