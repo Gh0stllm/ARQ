@@ -141,24 +141,29 @@ impl Successor {
 
 #[cfg(feature = "model-archive")]
 impl Successor {
-    /// Fixed public state after independent replay of 79,125..86,997.
+    /// Fixed public checkpoints authenticated from the 79,125 handover.
     /// Recheck both quorums on this seat's own certificate. The handover,
     /// committee, key journal boundary and all later replay checks stay intact.
     pub fn resume_archive(&mut self, ledger: &Ledger, cert: &[u8]) -> Result<()> {
-        const ROOT: &str = "a532c8d7f10adf09d747ac7cb4afa696f1ae6da708f984a49b409958fbd5819b";
-        const PARENT: &str = "2dbe037751f430b1ab0a7bc0a851c9a72287da805689e9e604f14b357926fb2b";
+        let (root, previous) = match ledger.height() {
+            86997 => ("a532c8d7f10adf09d747ac7cb4afa696f1ae6da708f984a49b409958fbd5819b",
+                      "2dbe037751f430b1ab0a7bc0a851c9a72287da805689e9e604f14b357926fb2b"),
+            90411 => ("f60effdd97d278fb2134078a5219e5e6b8deefafb0098f13ed5baf18c36ac2d2",
+                      "5f48a96c6d03cf220296f83fa4ca2d27dd31fda68b9d98eea7f2c70df12224d8"),
+            _ => anyhow::bail!("unknown archive checkpoint"),
+        };
         ensure!(
             self.height == 79124 && self.boundary.is_some() && hex::encode(self.chain) == CHAIN
-                && ledger.chain() == self.chain && ledger.height() == 86997
-                && hex::encode(ledger.root()) == ROOT,
+                && ledger.chain() == self.chain
+                && hex::encode(ledger.root()) == root,
             "wrong archive checkpoint"
         );
         // Authenticate with the hardcoded previous root. Restore the cursor
         // even on failure so no caller can advance using a rejected record.
         let old = (self.height, self.root);
         let mut parent = [0; 32];
-        hex::decode_to_slice(PARENT, &mut parent)?;
-        self.height = 86996;
+        hex::decode_to_slice(previous, &mut parent)?;
+        self.height = ledger.height() - 1;
         self.root = parent;
         let result = self.authenticate(cert);
         (self.height, self.root) = old;

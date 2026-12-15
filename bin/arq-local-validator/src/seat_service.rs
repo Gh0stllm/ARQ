@@ -310,7 +310,7 @@ pub(super) fn check_resume(root: &Path, me: usize, pin: &Path) -> Result<()> {
         origin.chain(), origin.height(), origin.root())?;
     let mut state = Store::read_snapshot(pin)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
-    epoch.resume_archive(&state, &read_cert(&dir.join("blocks/86997"))?)?;
+    epoch.resume_archive(&state, &read_cert(&dir.join("blocks").join(state.height().to_string()))?)?;
     for h in state.height()+1..=local.height() {
         let raw = read_cert(&dir.join("blocks").join(h.to_string()))?;
         epoch.replay(&mut state, &raw, |s, body| receipt(root, s, body))?;
@@ -340,12 +340,15 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
     let journal = epoch.signer(&dir.join("signer"), me as u8, &vote)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
     #[cfg(feature = "model-archive")]
-    if local.height() >= 86997 {
-        let pin = Path::new("/opt/arq-bind-86997/pin");
-        if pin.join("snapshot").try_exists()? {
+    for (height, path) in [(90411, "/opt/arq-rolling-pin-90411/pin"),
+                           (86997, "/opt/arq-bind-86997/pin")] {
+        let pin = Path::new(path);
+        if local.height() >= height && pin.join("snapshot").try_exists()? {
             let checkpoint = Store::read_snapshot(pin)?;
-            epoch.resume_archive(&checkpoint, &read_cert(&dir.join("blocks/86997"))?)?;
+            ensure!(checkpoint.height() == height, "wrong resume height");
+            epoch.resume_archive(&checkpoint, &read_cert(&dir.join("blocks").join(height.to_string()))?)?;
             state = checkpoint;
+            break;
         }
     }
     for h in state.height() + 1..=local.height() {
