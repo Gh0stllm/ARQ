@@ -197,7 +197,8 @@ export function launchBoard({rpc,post,registry,logo,onCount}){
     if(!views.has(p.market)){
      const view=card(p,logo)
      views.set(p.market,view)
-     cards.prepend(view.item)
+     view.item.id=p.market;cards.prepend(view.item)
+     if(location.hash==='#'+p.market)view.item.scrollIntoView({block:'center'})
     }
     views.get(p.market).update(pools[i],trades.filter(t=>t.address===p.market),height)
    })

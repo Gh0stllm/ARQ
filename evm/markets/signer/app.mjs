@@ -3,15 +3,37 @@ import {check,reg} from './keys.mjs'
 import {chain} from '../../epoch-certificate.mjs'
 import {fetchCertificate,certify} from '../../wallet/certificates.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
-import {hexlify,getAddress,getCreateAddress,keccak256,toBeHex,zeroPadValue} from 'ethers'
-import {factory} from '../compile.mjs'
+import {id as symbolHash,ZeroAddress,hexlify,getAddress,getCreateAddress,keccak256,toBeHex,zeroPadValue} from 'ethers'
+import {factory,market} from '../compile.mjs'
 import {prepare} from '../prepare.mjs'
 import {activation,factoryAddress,expectedFactory} from '../release.mjs'
-import {format,unit,parse} from '../web/math.mjs'
+import {format,unit,parse,validate,supply} from '../web/math.mjs'
 const storage='gh0st.protected.v1',pending=storage+'.pending',last=storage+'.receipt'
 const read=k=>JSON.parse(localStorage.getItem(k)||'null')
 const panel=document.querySelector('#panel'),status=document.querySelector('#status')
-const start=()=>{panel.replaceChildren();status.textContent=''}
+const title=document.querySelector('h1')
+const start=()=>{panel.replaceChildren();status.textContent='';title.textContent='Protected account'}
+const link=(label,url)=>{
+ const a=add('a',label)
+ a.href=url
+ return a
+}
+const launchIntent=()=>{
+ const q=new URLSearchParams(location.hash.slice(1))
+ if(q.get('action')!=='launch')return null
+ const req=intent()
+ validate(req.name,req.ticker)
+ return req
+}
+function edit(req){
+ link('Edit token','https://launch.arq.fyi/#'+new URLSearchParams({edit:'launch',name:req.name,ticker:req.ticker}))
+}
+function launchTitle(req){
+ title.textContent=req.name+' / '+req.ticker
+}
+function clearRequest(){
+ history.replaceState(null,'',location.pathname)
+}
 function add(tag,content){
  const el=document.createElement(tag)
  el.textContent=content
@@ -39,6 +61,8 @@ const exclusive=fn=>navigator.locks.request(storage,{ifAvailable:true},lock=>{
 })
 function setup(){
  start()
+ const req=launchIntent()
+ if(req){launchTitle(req);note('First launch · Set up your wallet once. Your draft stays in this tab.')}
  note('Create a separate ARQ EVM account. Use a passkey with PRF support on this device. Keep your existing Rabby account for the bridge.')
  note('You’ll need both the recovery file and its separate key if you lose access. Anyone with both can spend your funds. Never send either to anyone.')
  control('Create with a passkey',async()=>{
@@ -46,6 +70,7 @@ function setup(){
   recovery(await create())
  },true)
  control('Restore from a recovery file',()=>recovery(null))
+ if(req)edit(req)
 }
 function recovery(created){
  start()
@@ -114,6 +139,56 @@ function intent(){
  else Object.assign(req,{amount:parse(q.get('amount')||''),market:getAddress(q.get('market')),slippageBps:q.get('bps')||'50',floor:BigInt(q.get('floor')||0)})
  return req
 }
+function fund(req,from,s,budget){
+ start()
+ launchTitle(req)
+ const enroll=s.kind==='standard'
+ note(enroll?'First launch · Fund enrollment':'Add wGH0ST for the launch fee')
+ const difference=budget-s.balance/unit
+ check(difference>0n,'Refresh your account to review.')
+ const amount=format(difference)
+ note('Balance '+format(s.balance/unit)+' wGH0ST\n'+(enroll?'Enrollment':'Launch')+' fee budget '+format(budget)+' wGH0ST')
+ add('h2','Add '+amount+' wGH0ST')
+ note('Send from your ARQ EVM account to this address on ARQ only. Keep gas for the transfer in your sending wallet.')
+ add('code',from)
+ if(enroll)note('Send only the enrollment amount until protection is confirmed.')
+ control('Copy ARQ address',async()=>{await navigator.clipboard.writeText(from);status.textContent='Address copied. Check the full address before sending.'})
+ control('Copy amount',async()=>{await navigator.clipboard.writeText(amount);status.textContent='Amount copied.'})
+ control('Check funding and continue',dashboard,true)
+ note('Starting with GH0ST on Robinhood? Bridge to your regular wallet first, then send wGH0ST on ARQ. Never bridge directly to this protected account.')
+ const bridge=link('Open bridge ↗','https://bridge.arq.fyi/')
+ bridge.target='_blank';bridge.rel='noopener noreferrer'
+ edit(req)
+}
+async function launchReview(v,req,from){
+ start()
+ launchTitle(req)
+ note('Checking your account and the launch fee…')
+ let s
+ try{
+  s=await snapshot(from)
+  check(s.active&&!read(pending),'Check account protection and pending transactions.')
+  check(keccak256(await rpc('eth_getCode',[factoryAddress,'latest']))===factory.hash,'Unexpected Launchpad contract.')
+  const count=await rpc('eth_call',[{to:factoryAddress,data:factory.abi.encodeFunctionData('count')},'latest'])
+  check(factory.abi.decodeFunctionResult('count',count)[0]<8n,'All eight markets are in use.')
+  const mapped=await rpc('eth_call',[{to:factoryAddress,data:factory.abi.encodeFunctionData('marketOf',[symbolHash(req.ticker)])},'latest'])
+  check(factory.abi.decodeFunctionResult('marketOf',mapped)[0]===ZeroAddress,'Ticker taken. Edit your token to choose another.')
+  if(s.kind==='standard'){
+   check(s.nonce===0,'This account cannot enroll. Check your wallet before funding.')
+   if(s.balance<80000n*unit)return fund(req,from,s,80000n)
+   return await review(v,{action:'enroll',draft:req})
+  }
+  if(s.balance===0n)return fund(req,from,s,1100000n)
+  await review(v,req)
+ }catch(e){
+  if(s?.kind==='protected'&&s.balance<1100000n*unit&&e.message==='Insufficient wGH0ST')return fund(req,from,s,1100000n)
+  start()
+  launchTitle(req)
+  note(e.message?.length<140?e.message:'Unable to verify your launch.')
+  control('Check again',dashboard,true)
+  edit(req)
+ }
+}
 async function dashboard(){
  start()
  const v=read(storage)
@@ -128,6 +203,8 @@ async function dashboard(){
   control('Verify transaction',()=>exclusive(()=>settle(saved)),true)
   return
  }
+ const launch=launchIntent()
+ if(launch)return launchReview(v,launch,from)
  const r=read(last)
  if(r){note('Certified inclusion · Block '+r.height+' · '+r.votes+' signatures\nRPC result · '+r.status);add('code',r.hash);if(r.address)add('code',r.address)}
  control('Refresh account',dashboard)
@@ -176,20 +253,29 @@ async function review(v,req){
  if(action==='deploy')check(maxFee<=1700000n*unit&&await rpc('eth_getCode',[expectedFactory,'latest'])==='0x'&&BigInt(await rpc('eth_getTransactionCount',[expectedFactory,'latest']))===0n,'Deployment terms changed.')
  const address=action==='deploy'?getCreateAddress({from,nonce:tx.nonce}):null
  start()
- add('h2','Review · '+action)
+ const launching=action==='launch'
+ if(launching){
+  launchTitle(req)
+  note('2 / 2  ·  Review launch on ARQ')
+  note('1 billion tokens in the pool · You receive 0\nNo starting deposit · 0.30% trading fee\n10 wGH0ST reserve cap · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
+  add('h2','Max fee '+format(maxFee/unit)+' wGH0ST')
+ }else if(req.draft){
+  launchTitle(req.draft)
+  note('First launch · Enroll this wallet once. You will review the token separately.')
+ }else add('h2','Review · '+action)
  note('ARQ EVM · Account')
  add('code',from)
  if(enrollment){note('Permanently require both post-quantum signatures for this account. Standard Rabby signing will no longer work for it.');add('code',v.publicKeyHash)}
  if(address){note('Create the fixed Launchpad contract at');add('code',address);note('Expected runtime hash');add('code',factory.hash)}
  if(tx.to){note('Destination');add('code',tx.to)}
- if(action==='launch'||address)note('Limited release · 8 markets · 10 wGH0ST reserve limit each\n1 billion tokens per market · Zero creator allocation\n0.30% trading fee · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
- if(action==='launch')note(req.name+' / '+req.ticker)
+ if(address)note('Limited release · 8 markets · 10 wGH0ST reserve limit each\n1 billion tokens per market · Zero creator allocation\n0.30% trading fee · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
  if(minimum){
   const buy=action==='buy',asset=buy?req.ticker:'wGH0ST'
   note('Pay '+format(req.amount)+' '+(buy?'wGH0ST':req.ticker)+'\nQuoted '+format(output)+' '+asset+'\nMinimum '+format(minimum)+' '+asset+' · '+(Number(req.slippageBps)/100).toFixed(2)+'% tolerance')
  }
- note('Value '+format(tx.value/unit)+' wGH0ST\nMaximum fee '+format(maxFee/unit)+' wGH0ST\nNonce '+tx.nonce+(deadline?' · Valid through block '+deadline:''))
- control('Sign and submit with passkey',()=>exclusive(async()=>{
+ if(launching)note('Value 0 wGH0ST · Nonce '+tx.nonce+' · Valid through block '+deadline)
+ else note('Value '+format(tx.value/unit)+' wGH0ST\nMaximum fee '+format(maxFee/unit)+' wGH0ST\nNonce '+tx.nonce+(deadline?' · Valid through block '+deadline:''))
+ control(launching?'Sign and launch '+req.ticker+' with passkey':'Sign and submit with passkey',()=>exclusive(async()=>{
   check(!read(pending)&&read(storage).cipher===v.cipher,'Account changed or submission pending.')
   status.textContent='Verifying your passkey and preparing both signatures…'
   const signed=await unlock(v,async k=>{
@@ -200,6 +286,7 @@ async function review(v,req){
   check(fresh.active&&fresh.kind===s.kind&&fresh.nonce===Number(tx.nonce)&&fresh.balance>=maxFee+tx.value&&
    (!deadline||fresh.height+1n<deadline)&&!read(pending),'Quote or account changed. Review again.')
   const row={action,address,from,hash:signed.hash,bodyHash:signed.bodyHash}
+  if(launching)row.token={name:req.name,ticker:req.ticker}
   localStorage.setItem(pending,JSON.stringify(row))
   check(read(pending)?.hash===row.hash,'Storage unavailable.')
   await dashboard()
@@ -210,7 +297,24 @@ async function review(v,req){
    if(await settle(row))return
   }
  }),true)
- control('Cancel',dashboard)
+ if(launching||req.draft){
+  control('Refresh review',dashboard)
+  edit(req.draft||req)
+  control('Cancel',()=>{clearRequest();return dashboard()})
+ }else control('Cancel',dashboard)
+}
+async function issued(row,receipt){
+ const {name,ticker}=row.token
+ validate(name,ticker)
+ check(receipt.logs.length===2,'Check the issuance receipt.')
+ const [mint,event]=receipt.logs
+ const m=market.abi.parseLog(mint),l=factory.abi.parseLog(event)
+ const address=getAddress(mint.address)
+ check(getAddress(event.address)===factoryAddress&&l.name==='Launched'&&l.args[0]===row.from&&l.args[1]===address&&l.args[2]===name&&l.args[3]===ticker,'Check launch details.')
+ check(m.name==='Transfer'&&m.args[0]===ZeroAddress&&m.args[1]===address&&m.args[2]===supply,'Check initial supply.')
+ const registered=await rpc('eth_call',[{to:factoryAddress,data:factory.abi.encodeFunctionData('marketOf',[symbolHash(ticker)])},'latest'])
+ check(factory.abi.decodeFunctionResult('marketOf',registered)[0]===address&&keccak256(await rpc('eth_getCode',[address,'latest']))===market.hash,'Check market identity.')
+ return address
 }
 async function settle(row){
  check(row.hash===read(pending)?.hash&&row.from===read(storage).account,'Pending record changed.')
@@ -223,9 +327,28 @@ async function settle(row){
  const ok=r.status==='0x1'
  if(ok&&row.address)check(getAddress(r.contractAddress)===row.address&&keccak256(await rpc('eth_getCode',[row.address,'latest']))===factory.hash,'Unexpected deployed contract.')
  if(ok&&row.action==='enroll')check((await snapshot(row.from)).kind==='protected','Enrollment unverified.')
- localStorage.setItem(last,JSON.stringify({height,hash:row.hash,address:ok?row.address:null,votes:cert.seats.length,status:ok?'Success':'Reverted'}))
+ const launch=row.action==='launch'&&row.token
+ const token=ok&&launch?await issued(row,r):null
+ localStorage.setItem(last,JSON.stringify({height,hash:row.hash,address:token||(ok?row.address:null),votes:cert.seats.length,status:ok?'Success':'Reverted'}))
  localStorage.removeItem(pending)
- await dashboard()
+ if(launch){
+  clearRequest()
+  start()
+  title.textContent=ok?row.token.ticker+' is live':'Launch reverted'
+  note('Block '+height+' · '+cert.seats.length+' validator signatures')
+  if(ok){
+   note('Token contract')
+   add('code',token)
+   link('View on Launchpad','https://launch.arq.fyi/#'+token)
+   link('Open pair on DEX ↗','https://dex.arq.fyi/#'+token)
+  }else note('The launch failed. Gas may have been charged. Check your receipt before starting again.')
+  note('Transaction')
+  add('code',row.hash)
+  control('Return to wallet',dashboard)
+ }else{
+  if(!ok&&row.action==='enroll')clearRequest()
+  await dashboard()
+ }
  return true
 }
 if(top===self&&location.protocol==='https:'&&navigator.locks)dashboard().catch(()=>status.textContent='Unable to verify account state. Refresh to check again.')

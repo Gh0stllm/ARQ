@@ -53,7 +53,7 @@ async function refresh(){
  if(!item)return
  const {ticker,market:to}=item
  $('ticker').textContent=ticker
-  if(to===lumaAddress)$('ticker').prepend(logo())
+ if(to===lumaAddress)$('ticker').prepend(logo())
  $('from').textContent=buying?'wGH0ST':ticker
  $('to').textContent=buying?ticker:'wGH0ST'
  $('available').textContent='Wallet balance checked at review'
@@ -137,9 +137,38 @@ async function load(){
 $('max').hidden=true
 $('reset').textContent='Refresh'
 $('reset').onclick=()=>location.reload()
-$('symbol').oninput=()=>{
- const t=$('symbol').value.toUpperCase().slice(0,8)
- $('pair').textContent=t+' / wGH0ST';$('ticker').textContent=t;show(t,0n)
+if(!dex){
+ const field=$('symbol'),name=$('name'),hint=$('availability')
+ let manual=false,version=0,pause
+ const update=()=>{
+  const n=++version
+  clearTimeout(pause)
+  if(!manual)field.value=name.value.replace(/[^a-z0-9]/gi,'').replace(/^[0-9]+/,'').slice(0,8)
+  field.value=field.value.toUpperCase()
+  const t=field.value
+  $('pair').textContent=(t||'TOKEN')+' / wGH0ST'
+  $('ticker').textContent=t||'ARQ';show(t,0n)
+  hint.textContent=''
+  if(!t)return
+  try{validate(name.value.trim()||'Token',t)}catch(e){hint.textContent=e.message;return}
+  hint.textContent='Checking '+t+'…'
+  pause=setTimeout(async()=>{
+   try{
+    const addr=await pad('marketOf',id(t))
+    if(n===version)hint.textContent=addr===ZeroAddress?t+' is available':t+' is taken. Choose another ticker.'
+   }catch{if(n===version)hint.textContent='Wallet will recheck the ticker.'}
+  },450)
+ }
+ name.oninput=update
+ field.oninput=()=>{manual=true;update()}
+ const edit=new URLSearchParams(location.hash.slice(1))
+ if(edit.get('edit')==='launch'){
+  try{
+   validate(edit.get('name')||'',edit.get('ticker')||'')
+   manual=true;name.value=edit.get('name');field.value=edit.get('ticker');update()
+   history.replaceState(null,'','#launch');form.scrollIntoView({block:'center'})
+  }catch{}
+ }
 }
 $('pay').oninput=()=>{clear();timer=setTimeout(refresh,350)}
 $('market').onchange=$('slip').onchange=refresh
@@ -156,9 +185,11 @@ form.onsubmit=async e=>{
    if(!current||current!==confirmed)fail('Review the current quote.')
    request=current
   }else{
-   const name=$('name').value,ticker=$('symbol').value.toUpperCase()
+   const name=$('name').value.trim(),ticker=$('symbol').value.toUpperCase()
    validate(name,ticker)
    if(await pad('marketOf',id(ticker))!==ZeroAddress)fail('This ticker is taken.')
+   if(await pad('count')>=8n)fail('All eight launch slots are filled.')
+   if(name!==$('name').value.trim()||ticker!==$('symbol').value.toUpperCase())fail('Token changed. Continue again.')
    request={action:'launch',name,ticker}
   }
   location.assign('https://signer.arq.fyi/protected/#'+new URLSearchParams(request))

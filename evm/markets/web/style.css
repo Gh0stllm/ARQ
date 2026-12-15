@@ -173,3 +173,10 @@ html[data-mode].pending{--a:#d7ff28;--t:#9cf239;--bg:#19200e}
 .y-high{left:0;top:6%}
 .y-low{right:0;bottom:7%}
 .graph .axis span{white-space:nowrap}
+
+#launch{scroll-margin-top:65px}
+.launch-help,#availability:not(:empty){display:block;font-size:13px;margin-top:12px;color:var(--dim)}
+#availability:not(:empty){color:var(--a)}
+#launch .action{gap:6px;text-align:left}
+@media(max-width:390px){#launch .action{font-size:14px;padding:13px 15px}}
+.launch-card:target{border-color:var(--accent);scroll-margin-top:20px}

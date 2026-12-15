@@ -15,7 +15,7 @@
 <section id="board" class="launch" aria-labelledby="board-title">
  <div class="bar board-top">
   <h2 id="board-title">All <em>launches</em></h2>
-  <a href="#create">＋ Create token</a>
+  <a href="#launch">＋ Create token</a>
  </div>
  <div class="bar board-status"><span id="feed" role="status">Reading ARQ markets…</span><button id="sync">Refresh ↻</button></div>
  <div id="cards"></div>
@@ -36,13 +36,15 @@
 </section>
 <div class="panel">
  <form class="launch" id="launch" autocomplete="off">
-  <div class="bar"><h2>Create token</h2><span class="tiny">ARQ EVM</span></div>
+  <div class="bar"><h2>Create token</h2><span class="tiny">1 / 2</span></div>
   <label for="name">Token name</label>
-  <input id="name" placeholder="Token name" maxlength="32" required>
-  <label for="symbol">Ticker</label>
+  <input id="name" placeholder="Your token name" maxlength="32" required>
+  <label for="symbol">Ticker · editable</label>
   <input id="symbol" placeholder="TICKER" maxlength="8" required spellcheck="false">
-  <dl><div><dt>Fixed supply</dt><dd>1,000,000,000</dd></div><div><dt>Pair</dt><dd id="pair">TOKEN / wGH0ST</dd></div><div><dt>Creator share</dt><dd>0%</dd></div><div><dt>Starting deposit</dt><dd>0 wGH0ST</dd></div></dl>
-  <button class="action" disabled>Review launch <span>→</span></button>
+  <small id="availability" role="status"></small>
+  <dl><div><dt>Pair</dt><dd id="pair">TOKEN / wGH0ST</dd></div><div><dt>Launch fee</dt><dd>Up to 0.0011 wGH0ST</dd></div><div><dt>Starting deposit</dt><dd>0 wGH0ST</dd></div></dl>
+  <button class="action" disabled>Continue in GH0ST Wallet <span>→</span></button>
+  <small class="launch-help">Check the fee and sign once with your passkey. First launch? Wallet guides you through a separate account setup and enrollment fee.</small>
  </form>
  <form class="dex" id="dex" autocomplete="off">
   <div class="bar"><h2>Swap</h2><div><label class="sr" for="market">Market</label><select id="market"></select></div></div>

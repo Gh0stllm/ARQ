@@ -9,6 +9,17 @@
 
 LUMA began with 1,000,000,000 tokens in the contract, zero creator allocation and zero wGH0ST in reserve. A sale can pay only from real buys. The pool retains a 0.30% fee. The limited release allows eight markets with up to 10 wGH0ST in real reserve per market. Trading requires an enrolled protected account. Check the registry and contract address before trading. Anyone can copy the [logo](web/luma.png).
 
+## Launch a token
+
+1. Open [Create token](https://launch.arq.fyi/#launch), enter a name and check the suggested ticker. Change it if needed. The symbol remains available to others until the transaction lands.
+2. Continue in GH0ST Wallet. A funded, enrolled account goes directly to the fee review. Check the name, ticker, destination, maximum fee and expiry before signing once with a passkey. Editing the token returns the draft to the form.
+
+New accounts still need a passkey, a checked recovery backup, separate enrollment and funding. Send only the enrollment allowance until protection is confirmed. Use your regular wallet for bridging and then transfer wGH0ST on ARQ EVM. The wallet shows the gap to the fee budget. It never initiates a funding transfer by itself.
+
+The signer checks the committee certificate and signed transaction body, then uses the RPC receipt and registry to check the launch event, initial supply and market runtime. A confirmed launch links to its card and DEX pair. A pending transaction blocks another submission.
+
+Run `node evm/markets/tests/launch-flow.mjs <markets-build> <signer-build>` with Playwright and Chromium installed to test the form and protected review with intercepted requests and no signing keys.
+
 ## Launch directory
 
 [All launches](https://launch.arq.fyi/#board) reads the pinned factory registry, validates each market runtime and symbol mapping and displays the newest launches first. The board checks for changes every 15 seconds while visible. A delayed update leaves the last successful block on screen. The board makes read-only calls. Trades open the corresponding DEX pair.
