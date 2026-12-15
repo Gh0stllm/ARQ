@@ -222,7 +222,14 @@ async function dashboard(){
  note('Enrolled · ML-DSA-87 + SLH-DSA-SHAKE-256s')
  if(!factoryAddress&&s.nonce===1&&getCreateAddress({from,nonce:1})===expectedFactory)control('Review Launchpad deployment',()=>review(v,{action:'deploy'}))
  if(location.hash==='#action=seedLuma'){
-  check(!fundedAddress&&s.nonce===3&&from===issuer,'LUMA deployment unavailable for this account.')
+  if(fundedAddress){
+   note('LUMA V2 has launched. The permanent seed is complete.')
+   add('code',fundedAddress)
+   link('Open LUMA V2 on DEX ↗','https://dex.arq.fyi/#'+fundedAddress)
+   control('Return to wallet',()=>{clearRequest();return dashboard()})
+   return
+  }
+  check(s.nonce===3&&from===issuer,'LUMA deployment unavailable for this account.')
   control('Review permanent LUMA seed',()=>review(v,{action:'seedLuma'}),true)
   return
  }
@@ -289,7 +296,7 @@ async function review(v,req){
  if(action==='deploy'){note('Create the fixed Launchpad contract at');add('code',address);note('Expected runtime hash');add('code',factory.hash)}
  if(tx.to){note('Destination');add('code',tx.to)}
  if(action==='deploy')note('Limited release · 8 markets · 10 wGH0ST reserve limit each\n1 billion tokens per market · Zero creator allocation\n0.30% trading fee · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
- if(minimum&&tx.to===fundedAddress)note('LUMA · Funded pool · No reserve cap')
+ if(minimum&&tx.to===fundedAddress)note('LUMA V2 · Funded pool · No reserve cap')
  if(minimum){
   const buy=action==='buy',asset=buy?req.ticker:'wGH0ST'
   note('Pay '+format(req.amount)+' '+(buy?'wGH0ST':req.ticker)+'\nQuoted '+format(output)+' '+asset+'\nMinimum '+format(minimum)+' '+asset+' · '+(Number(req.slippageBps)/100).toFixed(2)+'% tolerance')

@@ -1,7 +1,7 @@
 import {getAddress,toQuantity} from 'ethers'
 import {market,factory} from '../compile.mjs'
 import {lumaAddress,factoryAddress} from '../release.mjs'
-import {fundedAddress,legacyHistory} from '../luma-config.mjs'
+import {fundedAddress,legacyHistory,fundedHistory} from '../luma-config.mjs'
 import {supply,unit,format} from './math.mjs'
 import {cap,curve,trade} from './curve.mjs'
 
@@ -94,7 +94,7 @@ function card(p,logo){
  if(p.market===lumaAddress||p.seeded)item.classList.add('luma')
  const heading=el('div','entry')
  const badge=el('span','monogram',p.ticker.slice(0,2))
- const title=el('h3','',p.name),symbol=el('span','pair-symbol',p.ticker+' / wGH0ST')
+ const title=el('h3','',p.seeded?'Luma V2':p.name),symbol=el('span','pair-symbol',p.ticker+' / wGH0ST')
  title.append(symbol)
  const link=el('a','trade-link','Trade ↗')
  link.href='https://dex.arq.fyi/#'+p.market
@@ -118,7 +118,9 @@ function card(p,logo){
  if(p.seeded){
   const a=el('a','asset-download','Legacy LUMA · Launch history ↗')
   a.href=legacyHistory
-  left.append(el('span','asset-id','Permanent seed · 10,000 wGH0ST'),a,el('code','asset-id',lumaAddress))
+  const receipt=el('a','asset-download','10,000 wGH0ST seed · Receipt ↗')
+  receipt.href=fundedHistory
+  left.append(receipt,a,el('code','asset-id',lumaAddress))
  }
  const toggles=el('div','switches'),line=el('button','','Bonding curve'),recent=el('button','','Trades')
  const host=el('div','view')

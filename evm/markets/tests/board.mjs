@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 import {getAddress,id,toQuantity} from 'ethers'
-import {factory,market} from '../compile.mjs'
+import {factory,market,funded} from '../compile.mjs'
 import {lumaAddress,factoryAddress} from '../release.mjs'
-import {legacyHistory} from '../luma-config.mjs'
+import {fundedAddress,seed} from '../luma-config.mjs'
 import {unit,supply,swap} from '../web/math.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const root=resolve(process.argv[2],'launch')
@@ -21,29 +21,32 @@ try{
  }))
  const zero={inventory:supply,reserve:0n}
  const buy=swap(zero,true,unit,1n)
- const sell=swap(buy,false,supply-buy.inventory,1n)
+ const out=supply*unit*997n/(seed*1000n+unit*997n)
+ const bought={reserve:seed+unit,inventory:supply-out}
+ const paid=bought.reserve*out*997n/(bought.inventory*1000n+out*997n)
+ const sell={reserve:bought.reserve-paid,inventory:supply}
  const full=swap(zero,true,10n*unit,1n)
- const events=[[true,unit,supply-buy.inventory,buy],[false,supply-buy.inventory,buy.reserve-sell.reserve,sell]].map(([side,input,out,state],i)=>({
+ const events=[[true,unit,out,bought],[false,out,paid,sell]].map(([side,input,out,state],i)=>({
   ...market.abi.encodeEventLog(market.abi.getEvent('Trade'),[pairs[1].address,side,input,out,state.reserve,state.inventory]),
-  address:lumaAddress,blockNumber:toQuantity(height-3+i)
+  address:fundedAddress,blockNumber:toQuantity(height-3+i)
  }))
  function answer({method,params,id:requestId}){
   let result
   if(method==='eth_blockNumber')result=toQuantity(height)
   else if(method==='eth_chainId')result='0x41525101'
   else if(method==='eth_getLogs')result=events.filter(e=>Number(e.blockNumber)>=Number(params[0].fromBlock))
-  else if(method==='eth_getCode')result=params[0]===factoryAddress?factory.runtime:market.runtime
+  else if(method==='eth_getCode')result=params[0]===factoryAddress?factory.runtime:params[0]===fundedAddress?funded.runtime:market.runtime
   else{
    assert.equal(method,'eth_call')
    const {to,data}=params[0]
    if(to.endsWith('00fb'))result='0x'+'0'.repeat(64)
    else{
-    const c=to===factoryAddress?factory:market
+    const c=to===factoryAddress?factory:to===fundedAddress?funded:market
     const {name,args}=c.abi.parseTransaction({data})
-    const i=pairs.findIndex(x=>x.address===to)
+    const i=to===fundedAddress?0:pairs.findIndex(x=>x.address===to)
     const state=[sell,full,buy][i]||zero
     const value={count,markets:pairs[Number(args.at(0))]?.address,marketOf:pairs.find(x=>id(x.ticker)===args.at(0))?.address,
-     symbol:pairs[i]?.ticker,name:pairs[i]?.name,reserve:state.reserve,balanceOf:state.inventory}[name]
+     symbol:pairs[i]?.ticker,name:pairs[i]?.name,predecessor:lumaAddress,initialReserve:seed,totalSupply:supply,reserve:state.reserve,balanceOf:state.inventory}[name]
     result=c.abi.encodeFunctionResult(name,[value])
    }
   }
@@ -70,12 +73,12 @@ try{
  await p.waitForSelector('.launch-card:nth-child(8)')
  assert.equal(await p.locator('.launch-card').count(),8)
  assert(await p.locator('#launch .action').isDisabled())
- for(const name of ['At cap','Active','Fees remaining','Awaiting first buy'])assert((await p.innerText('#cards')).includes(name))
+ for(const name of ['At cap','Active','Uncapped','Awaiting first buy'])assert((await p.innerText('#cards')).includes(name))
  for(const width of [1440,1000,760,390,320]){
   await p.setViewportSize({width,height:800})
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&Array.from(document.querySelectorAll('.launch-card')).every(n=>n.scrollWidth<=n.clientWidth+1)),String(width))
  }
- assert.deepEqual(await p.locator('.trade-link').evaluateAll(links=>links.map(a=>a.hash.slice(1))),pairs.map((x,i)=>i?x.address:new URL(legacyHistory).hash.slice(1)).reverse())
+ assert.deepEqual(await p.locator('.trade-link').evaluateAll(links=>links.map(a=>a.hash.slice(1))),pairs.map((x,i)=>i?x.address:fundedAddress).reverse())
  fail=true
  await p.click('#sync')
  await p.waitForSelector('#feed.stale')

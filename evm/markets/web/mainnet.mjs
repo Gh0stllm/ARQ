@@ -64,7 +64,7 @@ async function refresh(){
  $('from').textContent=buying?'wGH0ST':ticker
  $('to').textContent=buying?ticker:'wGH0ST'
  $('available').textContent='Wallet balance checked at review'
- $('holding').textContent=item.seeded?'10,000 wGH0ST seed · Uncapped · 0.30% fee included':'0.30% pool fee included'
+ $('holding').textContent=item.seeded?'LUMA V2 · Uncapped · 0.30% fee included':'0.30% pool fee included'
  tell('')
  try{
   const amount=parse($('pay').value)
@@ -114,7 +114,6 @@ async function load(){
  const old=document.createElement('code')
  old.className='asset-id';old.textContent=lumaAddress
  legacy.append('Legacy LUMA · ',historyLink,old)
- if(lumaAddress&&dex)$('history').append(legacy)
  if(!dex){
   launchBoard({rpc,post,registry,logo,onCount:count=>{
    submit.disabled=count>=8
@@ -124,13 +123,13 @@ async function load(){
  }
  const count=Number(await pad('count'))
  pairs=await registry(count)
- $('market').replaceChildren(...pairs.map(p=>new Option(p.ticker+' / wGH0ST',p.market)))
+ $('market').replaceChildren(...pairs.map(p=>new Option((p.seeded?'LUMA V2':p.ticker)+' / wGH0ST',p.market)))
  for(const p of pairs){
   const row=document.createElement('div'),link=document.createElement('a')
   row.className='entry';row.textContent=p.name+' · '+p.ticker
   link.href='https://dex.arq.fyi/#'+p.market;link.textContent='View pair ↗'
   if(p.market===lumaAddress)continue
-  if(p.seeded){row.prepend(logo());link.textContent='Uncapped ↗'}
+  if(p.seeded){row.textContent='LUMA V2';row.prepend(logo());link.textContent='View pair ↗'}
   row.append(link);$('history').append(row)
   const contract=document.createElement('code')
   contract.className='asset-id'
@@ -143,9 +142,11 @@ async function load(){
    $('history').append(download)
   }
  }
+ if(lumaAddress&&dex)$('history').append(legacy)
  if(!count)$('history').textContent='Waiting for the first launch.'
  tell('')
- const target=location.hash.slice(1)||fundedAddress||lumaAddress
+ const raw=location.hash.slice(1)
+ const target=(raw?getAddress(raw):fundedAddress||lumaAddress)
  if(lumaAddress&&target.toLowerCase()===lumaAddress.toLowerCase()){
   form.style.display='none'
   $('ticker').textContent='Legacy LUMA'

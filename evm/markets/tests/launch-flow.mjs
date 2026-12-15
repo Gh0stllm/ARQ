@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 import {readFileSync} from 'node:fs'
-import {factory,market} from '../compile.mjs'
+import {factory,market,funded} from '../compile.mjs'
 import {factoryAddress,lumaAddress} from '../release.mjs'
 import {id,toBeHex,toQuantity,ZeroAddress} from 'ethers'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const launch=resolve(process.argv[2],'launch'),signer=resolve(process.argv[3])
 const csp=readFileSync(signer+'/_headers','utf8').match(/Content-Security-Policy: (.*)/)[1]
-import {issuer,predicted} from '../luma-config.mjs'
+import {issuer,predicted,seed} from '../luma-config.mjs'
 const account=issuer
 const b=await chromium.launch()
 try{
@@ -20,16 +20,16 @@ try{
  p.setDefaultTimeout(7500)
  const reply=({method,params,id:requestId})=>{
   const isMarket=params[0]?.to===lumaAddress
-  const abi=isMarket?market.abi:factory.abi
+  const abi=params[0]?.to===predicted?funded.abi:isMarket?market.abi:factory.abi
   let result
-  if(method==='eth_getCode')result=params[0]===factoryAddress?factory.runtime:params[0]===lumaAddress?market.runtime:'0x'
+  if(method==='eth_getCode')result=params[0]===factoryAddress?factory.runtime:params[0]===lumaAddress?market.runtime:params[0]===predicted?funded.runtime:'0x'
   else if(method==='eth_call'){
    const {to,data}=params[0]
    if(to.endsWith('00fb'))result=toBeHex(kind==='protected'&&BigInt(data)!==0n?1:0,32)
    else{
     const {name,args}=abi.parseTransaction({data})
     const value={name:'Luma',symbol:'LUMA',count:1,markets:lumaAddress,marketOf:args.at(0)===id('LUMA')?lumaAddress:ZeroAddress,
-     reserve:0,balanceOf:10n**18n}[name]
+     predecessor:lumaAddress,initialReserve:seed,totalSupply:10n**18n,reserve:to===predicted?seed:0,balanceOf:10n**18n}[name]
     result=abi.encodeFunctionResult(name,[value])
    }
   }else{
@@ -54,10 +54,9 @@ try{
  await p.addInitScript(a=>{if(location.hostname==='signer.arq.fyi')localStorage.setItem('gh0st.protected.v1',JSON.stringify({account:a,cipher:'unused'}))},account)
  balance=10000001562961n
  await p.goto('https://signer.arq.fyi/protected/#action=seedLuma')
- await p.getByText('Review permanent LUMA seed').click()
- await p.getByText('Sign and seed 10,000 wGH0ST').waitFor()
- const panel=await p.innerText('#panel')
- assert(panel.includes(predicted)&&panel.includes(lumaAddress)&&panel.includes('Value 10000 wGH0ST')&&panel.includes('Maximum fee 0.00101467'))
+ await p.getByText(/LUMA V2 has launched/).waitFor()
+ assert.equal(await p.getByText('Review permanent LUMA seed').count(),0)
+ assert.equal(await p.locator('#panel a').getAttribute('href'),'https://dex.arq.fyi/#'+predicted)
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  assert.equal(writes,0)
  balance=2000000n
