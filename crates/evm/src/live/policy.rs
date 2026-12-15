@@ -9,7 +9,7 @@ use revm::{
 };
 use std::{collections::BTreeSet, sync::Arc};
 
-pub(crate) const FIRST: u64 = 93_160;
+pub(crate) const FIRST: u64 = 93_200;
 const ADDRESS: &str = "0x41525101000000000000000000000000000000fb";
 const COST: u64 = 1200;
 struct Registered(BTreeSet<Address>);

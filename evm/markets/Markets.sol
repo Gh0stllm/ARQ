@@ -16,6 +16,7 @@ abstract contract Protected {
 // external token calls, delegated swaps, upgrades or liquidity withdrawals.
 contract Market is Protected {
     uint256 private constant SCALE = 1e9;
+    uint256 public constant MAX_RESERVE = 10 * SCALE; // limited first release
     uint256 public constant VIRTUAL = 1000 * SCALE; // price offset, never deposited
     uint256 public constant totalSupply = 1_000_000_000 * SCALE;
     uint8 public constant decimals = 9;
@@ -53,7 +54,10 @@ contract Market is Protected {
         return true;
     }
     function approve(address spender,uint256 amount) external guarded returns(bool) {
-        if(amount!=0) _requireProtected(spender);
+        if(amount!=0){
+            _requireProtected(spender);
+            require(allowance[msg.sender][spender]==0 && amount<=totalSupply,"clear allowance");
+        }
         allowance[msg.sender][spender]=amount;
         emit Approval(msg.sender,spender,amount);
         return true;
@@ -62,6 +66,7 @@ contract Market is Protected {
         _requireProtected(from);
         _requireProtected(to);
         allowance[from][msg.sender]-=amount;
+        emit Approval(from,msg.sender,allowance[from][msg.sender]);
         _move(from,to,amount);
         return true;
     }
@@ -69,13 +74,13 @@ contract Market is Protected {
     function quote(bool buying,uint256 amount) public view returns(uint256 out) {
         uint256 x=VIRTUAL+reserve;
         uint256 y=balanceOf[address(this)];
-        require(amount>0 && amount <= (buying ? type(uint128).max : totalSupply-y), "amount");
+        require(amount>0 && amount <= (buying ? MAX_RESERVE-reserve : totalSupply-y), "amount");
         uint256 adjusted=amount*997;
         out=buying ? y*adjusted/(x*1000+adjusted) : x*adjusted/(y*1000+adjusted);
         require(out!=0 && (buying || out<=reserve), "liquidity");
     }
     function _fill(bool buying,uint256 amount,uint256 minimum,uint256 deadline) private view returns(uint256 out){
-        require(block.number<=deadline && minimum!=0, "terms");
+        require(block.number<=deadline && deadline<=block.number+60 && minimum!=0, "terms");
         out=quote(buying,amount);
         require(out>=minimum,"slippage");
     }
@@ -98,6 +103,7 @@ contract Market is Protected {
 }
 
 contract Launchpad is Protected {
+    uint256 public constant MAX_MARKETS=8;
     mapping(bytes32=>address) public marketOf;
     address[] public markets;
     event Launched(address indexed creator,address indexed market,string name,string symbol);
@@ -105,7 +111,8 @@ contract Launchpad is Protected {
     function count() external view returns(uint256){ return markets.length; }
     function launch(string calldata title,string calldata ticker,uint256 deadline) external returns(address market){
         _requireProtected(msg.sender);
-        require(block.number<=deadline,"expired");
+        require(block.number<=deadline && deadline<=block.number+60,"expired");
+        require(markets.length<MAX_MARKETS,"pilot full");
         bytes memory t=bytes(ticker);
         bytes memory n=bytes(title);
         require(t.length>=3 && t.length<=8 && n.length>=1 && n.length<=32,"length");
