@@ -129,6 +129,10 @@ fn market_vectors() -> Result<()> {
         fees += u128::from(result.gas);
         balances = result.balances;
         state = result.state;
+        if name == "ninth pool" {
+            println!("Eight markets, serialized EVM state {} bytes", state.len());
+            assert!(state.len() < 8_000_000);
+        }
         assert_eq!(balances.values().sum::<u128>() + fees, initial * 2);
         let inspect = |method: &str| -> Result<u128> {
             let q = json!({"from":v["owner"],"to":v["pool"],"data":v[method]});

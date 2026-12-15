@@ -1,6 +1,6 @@
 # ARQ Launchpad and DEX
 
-The browser apps simulate balances in session storage. They read the mainnet height and chain ID. They have no signing or transaction submission code. Anyone can open a sample pair link. A ticker or a preview link is never evidence of a real market.
+The default practice builds simulate balances in session storage. They read the mainnet height and chain ID. They have no signing or transaction submission code. Anyone can open a sample pair link. A ticker or a preview link is never evidence of a real market.
 
 ## Design under test
 
@@ -12,9 +12,9 @@ The browser apps simulate balances in session storage. They read the mainnet hei
 
 ## Protection boundary
 
-The proposed policy precompile at 0x41525101000000000000000000000000000000fb returns a 32-byte 1 only for a registered account supplied as a zero-padded ABI address. It reads the same state as the validator. ARQ checks secp256k1 plus both ML-DSA-87 and SLH-DSA-SHAKE-256s before executing a protected transaction. Contracts reject empty results and ordinary accounts. The check does not authenticate a website, a bridge, or control of an account before enrollment.
+The policy precompile at 0x41525101000000000000000000000000000000fb returns a 32-byte 1 only for a registered account supplied as a zero-padded ABI address. It reads the same state as the validator. ARQ checks secp256k1 plus both ML-DSA-87 and SLH-DSA-SHAKE-256s before executing a protected transaction. Contracts reject empty results and ordinary accounts. The check does not authenticate a website, a bridge, or control of an account before enrollment.
 
-The validator candidate schedules the policy check for height 93,200. Verify activation against mainnet before relying on it. The 1,900,000 fixture height is unrelated to activation. No production factory address has been selected. Before real use, review the consensus change and the reserved address, replay historical blocks, measure full state growth and five-second block timing, coordinate activation across validators and RPC readers, independently audit contracts and economics, and integrate a protected wallet with transaction review. The EVM state currently has an 8 MB serialized limit. Each market stores bytecode and holder slots. Unlimited public launches need a capacity plan. Registration, deployment and trades would each require separate gas and live authorization.
+The validator build schedules the policy check for height 93,200. Verify activation against mainnet before relying on it. The 1,900,000 fixture height is unrelated to activation. No production factory address has been selected. See [the review and residual risks](AUDIT.md). The dedicated GH0ST signer verifies recovery before enrollment and accepts typed market requests from the web apps. The EVM state currently has an 8 MB serialized limit. Each market stores bytecode and holder slots. Unlimited public launches need a capacity plan. Registration, deployment and trades would each require separate gas and live authorization.
 
 ## Reproduce
 
@@ -24,6 +24,7 @@ From the repository root with the pinned Rust toolchain and Node 24 installed, r
 npm ci --prefix evm
 cargo test --locked -p arq-evm --lib
 node evm/markets/tests/market.mjs
+node evm/markets/tests/keys.mjs
 node evm/markets/tests/prepare.mjs
 node evm/markets/tests/execute.mjs
 node evm/markets/build.mjs /tmp/arq-preview
@@ -32,3 +33,9 @@ node evm/markets/build.mjs /tmp/arq-preview
 The execution test compiles for Shanghai with solc 0.8.30. It generates disposable keys in memory and pipes transactions into the actual ARQ EVM executor with a distinct native chain commitment. It checks enrollment, rejection before activation, deployment, issuance, buys, sells, protected-only access, both signature failures, replay, minimum output, deadline, inventory and conservation including fees. No RPC transaction is submitted. The pricing test runs 1,000 sequences of 50 trades and full exits in JavaScript. These are correctness checks, not a network throughput measurement.
 
 The build creates separate launch and dex publish directories. Pass --custom after both custom domains have working HTTPS to switch cross-links to launch.arq.fyi and dex.arq.fyi.
+
+## Release procedure
+
+Build with --fixture --custom only for isolated UI testing with a simulated RPC. Never publish that build. The --mainnet --custom build refuses to run until release.mjs pins a verified factory. Verify the deployment receipt, certificate, creator, chain, runtime hashes and network enrollment policy before updating the pin. Rebuild the signer and both sites together. The sites hand typed requests to signer.arq.fyi. They cannot sign. The signer regenerates calldata independently. Keep approval, funding, enrollment, deployment and any actual launches separate.
+
+The browser bundles use esbuild from the wallet checkout, or the absolute module directory in ARQ_ESBUILD. Build the protected signer from a full GH0ST signer build so its existing CSP and certificate redirect are preserved.

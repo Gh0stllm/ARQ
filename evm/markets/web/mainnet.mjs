@@ -1,0 +1,140 @@
+import {getAddress,keccak256,id,toBeHex,ZeroAddress} from 'ethers'
+import {factory,market} from '../compile.mjs'
+import {activation,factoryAddress} from '../release.mjs'
+import {parse,format,validate} from './math.mjs'
+import {illustrate} from './art.mjs'
+const $=id=>document.getElementById(id),dex=document.documentElement.dataset.mode==='dex'
+const show=illustrate(dex),form=$(dex?'dex':'launch'),submit=form.querySelector('.action')
+const tell=s=>{$('message').textContent=s}
+const fail=reason=>{throw Error(reason)}
+const rpc=async(method,params=[])=>{
+ const r=await fetch('https://rpc.arq.fyi/',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(9500),body:JSON.stringify({method,params,jsonrpc:'2.0',id:1})})
+ if(!r.ok)fail('RPC unavailable. Refresh before continuing.')
+ const msg=await r.json()
+ if(msg.error||msg.id!==1||msg.result==null)fail('Unable to verify this request on ARQ. Check the amount and refresh.')
+ return msg.result
+}
+const call=async(to,c,name,args=[])=>{
+ const out=await rpc('eth_call',[{to,data:c.abi.encodeFunctionData(name,args)},'latest'])
+ return c.abi.decodeFunctionResult(name,out)[0]
+}
+async function pin(to,c){
+ if(keccak256(await rpc('eth_getCode',[to,'latest']))!==c.hash)fail('Contract verification failed.')
+}
+const policy='0x41525101000000000000000000000000000000fb'
+async function network(){
+ const [chain,h]=await Promise.all([rpc('eth_chainId'),rpc('eth_blockNumber')])
+ if(chain!=='0x41525101'||BigInt(h)<BigInt(activation)||!factoryAddress)fail('Markets unavailable.')
+ if(await rpc('eth_call',[{to:policy,data:toBeHex(0,32)},'latest'])!==toBeHex(0,32))fail('Network policy unavailable.')
+ await pin(factoryAddress,factory)
+ $('block').textContent='ARQ mainnet · #'+BigInt(h).toLocaleString('en-US')+' ↗'
+}
+const pad=(name,...params)=>call(factoryAddress,factory,name,params)
+const pool=(to,name,...params)=>call(to,market,name,params)
+let buying=true,pairs=[],timer,serial=0,confirmed=null
+const report=err=>tell(err.message?.length<135?err.message:'Unable to verify the latest market. Refresh and try again.')
+function clear(){
+ serial++
+ confirmed=null
+ submit.disabled=true
+ $('minimum').textContent=$('receive').textContent='—'
+ clearTimeout(timer)
+}
+async function refresh(){
+ clear()
+ const n=serial
+ const item=pairs.find(p=>p.market===$('market').value)
+ if(!item)return
+ const {ticker,market:to}=item
+ $('ticker').textContent=ticker
+ $('from').textContent=buying?'wGH0ST':ticker
+ $('to').textContent=buying?ticker:'wGH0ST'
+ $('available').textContent='Wallet balance checked at review'
+ $('holding').textContent='0.30% pool fee included'
+ tell('')
+ try{
+  const amount=parse($('pay').value)
+  if(!amount)fail('Enter a positive amount.')
+  const bps=$('slip').value
+  const [out,reserve]=await Promise.all([pool(to,'quote',buying,amount),pool(to,'reserve')])
+  if(n!==serial)return
+  const floor=(out*(10000n-BigInt(bps))+9999n)/10000n
+  $('receive').textContent=format(out)
+  $('minimum').textContent=format(floor)+' '+$('to').textContent
+  $('sublabel').textContent=format(reserve)+' wGH0ST in reserve'
+  show(ticker,reserve)
+  confirmed={action:buying?'buy':'sell',amount:format(amount),market:to,ticker,bps,floor:String(floor)}
+  submit.disabled=false
+ }catch(e){if(n===serial)report(e)}
+}
+async function load(){
+ clear()
+ pairs=[]
+ $('market').replaceChildren()
+ $('history').replaceChildren()
+ tell('Checking contracts on ARQ…')
+ await network()
+ const count=Number(await pad('count'))
+ if(count>8)fail('Unexpected market count.')
+ for(let i=0;i<count;i++){
+  const to=getAddress(await pad('markets',i))
+  await pin(to,market)
+  const [ticker,name]=await Promise.all([pool(to,'symbol'),pool(to,'name')])
+  validate(name,ticker)
+  if(await pad('marketOf',id(ticker))!==to)fail('Market registry mismatch.')
+  pairs.push({ticker,name,market:to})
+ }
+ $('market').replaceChildren(...pairs.map(p=>new Option(p.ticker+' / wGH0ST',p.market)))
+ for(const p of pairs){
+  const row=document.createElement('div'),link=document.createElement('a')
+  row.className='entry';row.textContent=p.name+' · '+p.ticker
+  link.href='https://dex.arq.fyi/#'+p.market;link.textContent='View pair ↗'
+  row.append(link);$('history').append(row)
+ }
+ if(!count)$('history').textContent='Waiting for the first launch.'
+ tell('')
+ if(dex){
+  const target=location.hash.slice(1)
+  if(target&&!pairs.some(p=>p.market===target))fail('This pair is unavailable.')
+  if(target)$('market').value=target
+  if(!count){tell('No markets yet. Create the first token on Launchpad.');return}
+  await refresh()
+ }else{
+  submit.disabled=count>=8
+  tell(count===8?'All eight markets are in use.':(8-count)+' of 8 market slots available.')
+ }
+}
+$('max').hidden=true
+$('reset').textContent='Refresh'
+$('reset').onclick=()=>location.reload()
+$('symbol').oninput=()=>{
+ const t=$('symbol').value.toUpperCase().slice(0,8)
+ $('pair').textContent=t+' / wGH0ST';$('ticker').textContent=t;show(t,0n)
+}
+$('pay').oninput=()=>{clear();timer=setTimeout(refresh,350)}
+$('market').onchange=$('slip').onchange=refresh
+$('switch').onclick=()=>{buying=!buying;refresh()}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(submit.disabled)return
+ const current=confirmed
+ submit.disabled=true
+ try{
+  await network()
+  let request
+  if(dex){
+   if(!current||current!==confirmed)fail('Review the current quote.')
+   request=current
+  }else{
+   const name=$('name').value,ticker=$('symbol').value.toUpperCase()
+   validate(name,ticker)
+   if(await pad('marketOf',id(ticker))!==ZeroAddress)fail('This ticker is taken.')
+   request={action:'launch',name,ticker}
+  }
+  location.assign('https://signer.arq.fyi/protected/#'+new URLSearchParams(request))
+ }catch(e){report(e);submit.disabled=dex&&!confirmed}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+if(dex)window.addEventListener('hashchange',()=>location.reload())
+load().catch(report)
