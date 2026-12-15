@@ -172,6 +172,7 @@ async function review(v,req){
  }
  const {transaction:tx,maxFee,deadline,minimum,output}=result
  check(s.balance>=maxFee+tx.value,'Insufficient wGH0ST for amount and gas.')
+ if(action==='launch')check(maxFee<=1100000n*unit,'Launch fee exceeds 0.0011 wGH0ST.')
  if(action==='deploy')check(maxFee<=1700000n*unit&&await rpc('eth_getCode',[expectedFactory,'latest'])==='0x'&&BigInt(await rpc('eth_getTransactionCount',[expectedFactory,'latest']))===0n,'Deployment terms changed.')
  const address=action==='deploy'?getCreateAddress({from,nonce:tx.nonce}):null
  start()

@@ -14,7 +14,7 @@ export async function prepare(rpc,account,request){
   const code=await rpc('eth_getCode',[address,'latest'])
   if(keccak256(code)!==artifact.hash)throw Error('Unexpected contract')
  }
- const height=BigInt(await rpc('eth_blockNumber',[])),deadline=height+12n
+ const height=BigInt(await rpc('eth_blockNumber',[])),deadline=height+(request.action==='launch'?48n:12n)
  const action=request.action
  let value=0n,to,data,minimum,output
  if(action==='deploy')data=factory.code

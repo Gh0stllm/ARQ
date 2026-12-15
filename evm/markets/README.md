@@ -1,8 +1,15 @@
 # ARQ Launchpad and DEX
 
-The default build shows the pending Luma launch, its logo, proposed terms and the actual ARQ block height. It contains no sample pairs, fabricated balances or trading controls. LUMA is a proposed ARQ EVM token. The logo is a website asset and cannot authenticate a contract. Only associate it with the verified deployment after checking the certified launch and the factory registry.
+[Launchpad](https://launch.arq.fyi/) deployed at block 93,455. Its first market, [Luma / wGH0ST](https://dex.arq.fyi/#0x984a95161b94b2A2a7374c278c32b61B2b027Dc4), launched at block 93,500. Both blocks carry eight signatures from the twelve-seat committee.
 
-## Design under test
+| ARQ mainnet | Contract | Verification record |
+| --- | --- | --- |
+| Launchpad | `0x37aacbBd758CEa4C92b6C0B3305B1b87A2C2cdaF` | [Factory creation](deployment.json) |
+| Luma (LUMA) | `0x984a95161b94b2A2a7374c278c32b61B2b027Dc4` | [Issuance](luma.json) |
+
+LUMA began with 1,000,000,000 tokens in the contract, zero creator allocation and zero wGH0ST in reserve. A sale can pay only from real buys. The pool retains a 0.30% fee. The limited release allows eight markets with up to 10 wGH0ST in real reserve per market. Trading requires an enrolled protected account. Check the registry and contract address before trading. Anyone can copy the [logo](web/luma.png).
+
+## Market design
 
 * A launch creates one fixed-supply ERC-20 market with nine decimals. All one billion tokens start in inventory. There is no creator mint, owner withdrawal, external token hook, initial deposit or LP token.
 * Buyers pay wGH0ST. Sellers return their own tokens directly to the same contract. Trading needs no unlimited approval. Transfers, approvals, delegated transfers and swaps are restricted to enrolled accounts. Approval amounts can be revoked.
@@ -14,7 +21,7 @@ The default build shows the pending Luma launch, its logo, proposed terms and th
 
 The policy precompile at 0x41525101000000000000000000000000000000fb returns a 32-byte 1 only for a registered account supplied as a zero-padded ABI address. It reads the same state as the validator. ARQ checks secp256k1 plus both ML-DSA-87 and SLH-DSA-SHAKE-256s before executing a protected transaction. Contracts reject empty results and ordinary accounts. The check does not authenticate a website, a bridge, or control of an account before enrollment.
 
-The policy check activated at block 93,200. See the [validator rollout record](../../ops/failover/market-rollout.json) for certificate checks and block intervals. The 1,900,000 fixture height is unrelated to activation. No production factory address has been selected. See [the review and residual risks](AUDIT.md). The dedicated GH0ST signer verifies recovery before enrollment and accepts typed market requests from the web apps. The EVM state currently has an 8 MB serialized limit. Each market stores bytecode and holder slots. Unlimited public launches need a capacity plan. Registration, deployment and trades would each require separate gas and live authorization.
+The policy check activated at block 93,200. See the [validator rollout record](../../ops/failover/market-rollout.json) for certificate checks and block intervals. The 1,900,000 fixture height is unrelated to activation. See [the review and residual risks](AUDIT.md). The dedicated GH0ST signer verifies recovery before enrollment and accepts typed market requests from the web apps. The EVM state currently has an 8 MB serialized limit. Each market stores bytecode and holder slots. Unlimited public launches need a capacity plan. Registration, deployment and trades would each require separate gas and live authorization.
 
 ## Reproduce
 
@@ -32,7 +39,7 @@ node evm/markets/build.mjs /tmp/arq-preview
 
 The execution test compiles for Shanghai with solc 0.8.30. It generates disposable keys in memory and pipes transactions into the actual ARQ EVM executor with a distinct native chain commitment. It checks enrollment, rejection before activation, deployment, issuance, buys, sells, protected-only access, both signature failures, replay, minimum output, deadline, inventory and conservation including fees. No RPC transaction is submitted. The pricing test runs 1,000 sequences of 50 trades and full exits in JavaScript. These are correctness checks, not a network throughput measurement.
 
-The build creates separate launch and dex publish directories. Pass --custom after both custom domains have working HTTPS to switch cross-links to launch.arq.fyi and dex.arq.fyi.
+The default build is a prelaunch page. Use --mainnet --custom for the live launch and dex publish directories. Pass --custom after both custom domains have working HTTPS to switch cross-links to launch.arq.fyi and dex.arq.fyi.
 
 ## Release procedure
 
@@ -41,3 +48,10 @@ Build with --fixture --custom only for isolated UI testing with a simulated RPC.
 The browser bundles use esbuild from the wallet checkout, or the absolute module directory in ARQ_ESBUILD. Build the protected signer from a full GH0ST signer build so its existing CSP and certificate redirect are preserved.
 
 After the authorized deployment, run `node verify-deployment.mjs 0x…` with the EVM transaction hash. The check recomputes the address, checks the signed creation data in a certified ARQ block, tests protected status, and compares the runtime with the local compiler output. It performs no signing or submission. Verify contract and account state against your own validator before changing the release pin.
+
+Recheck the first issuance from the repository root with the pinned release files. Both commands are read-only.
+
+~~~sh
+node evm/markets/verify-deployment.mjs 0xfa34ef8c506549559c696fcee33eff62de26b66ef68eaeb31c8fa04323a7b6e2
+node evm/markets/verify-luma.mjs 0x9eb4284fdf59f6dcdb7684e611befd8faeb63798968a5e32c7a71cf089e24085
+~~~

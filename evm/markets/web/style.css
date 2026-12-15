@@ -89,3 +89,7 @@ html[data-mode].pending{--a:#d7ff28;--t:#9cf239;--bg:#19200e}
 .still .orbit img,.still .orbit i:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.orbit img,.orbit i:after{animation:none}}
 .token-logo{width:36px;height:36px;vertical-align:middle;border-radius:50%;margin-right:9px}
+
+.asset-id,.asset-download{display:block;overflow-wrap:anywhere;font:12px/1.7 Mono,monospace;color:var(--dim);margin:8px 0;user-select:all}
+.asset-download{color:var(--a);user-select:auto}
+.action:disabled{cursor:wait;opacity:.58}

@@ -100,11 +100,21 @@ async function load(){
   link.href='https://dex.arq.fyi/#'+p.market;link.textContent='View pair ↗'
   if(p.market===lumaAddress)row.prepend(logo())
   row.append(link);$('history').append(row)
+  const contract=document.createElement('code')
+  contract.className='asset-id'
+  contract.textContent=p.market
+  $('history').append(contract)
+  if(p.market===lumaAddress){
+   const download=document.createElement('a')
+   download.download='LUMA.png';download.href='/assets/luma.png'
+   download.textContent='Download LUMA logo ↓';download.className='asset-download'
+   $('history').append(download)
+  }
  }
  if(!count)$('history').textContent='Waiting for the first launch.'
  tell('')
  if(dex){
-  const target=location.hash.slice(1)
+  const target=location.hash.slice(1)||lumaAddress
   if(target&&!pairs.some(p=>p.market===target))fail('This pair is unavailable.')
   if(target)$('market').value=target
   if(!count){tell('No markets yet. Create the first token on Launchpad.');return}

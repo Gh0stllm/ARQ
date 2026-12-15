@@ -2,6 +2,10 @@
 
 This is a first-party engineering review of the limited release. Independent review, formal verification and live trade testing remain outstanding. A passing test does not establish that a market or wallet is safe.
 
+## Mainnet checks
+
+The [deployment](deployment.json) and [LUMA launch](luma.json) records identify the certified blocks, transaction hashes, signing seats and deployed runtimes. The launch created the full supply in market inventory. The initial reserve read returned zero wGH0ST. Desktop and mobile layout checks used the mainnet registry and a read-only quote. No purchase or sale was part of launch verification.
+
 ## Reproducible build
 
 | Item | Digest |
@@ -19,7 +23,7 @@ Compile with the pinned solc 0.8.30 compiler, Shanghai EVM, via IR, 100 optimize
 | Authorization | The policy query reads registered addresses on chain 0x41525101. The caller must be enrolled. The factory constructor, creation, swaps and token actions reject ordinary accounts. Nonzero approvals, transfers and delegated transfers also check the relevant counterparty. Approval revocation remains possible. |
 | Spending | Approval changes require clearing the old nonzero amount. Spending emits an updated allowance. Direct swaps require no allowance. Clearing cannot prevent a spender using its existing permission first. The signer has no arbitrary approval or calldata entry point. |
 | Reserves | Only exact nano-wGH0ST buys increase the tracked reserve. Sales pay the caller after token and reserve accounting under the same reentrancy lock. A failed transfer rolls back. Forced funds confer no withdrawal rights. No administrator, sweep, upgrade or issuer share exists. |
-| Arithmetic | Inputs are bounded before multiplying. Inventory is at most 10^18 base units and the virtual plus real reserve is at most 1.01 × 10^12. Products used by the quote fit uint256. Output rounds down. Zero output, excessive payouts, invalid precision, expired orders and zero minimums fail. Deadlines cannot exceed 60 blocks. The signer uses 12 and retains any stricter website floor. |
+| Arithmetic | Inputs are bounded before multiplying. Inventory is at most 10^18 base units and the virtual plus real reserve is at most 1.01 × 10^12. Products used by the quote fit uint256. Output rounds down. Zero output, excessive payouts, invalid precision, expired orders and zero minimums fail. Deadlines cannot exceed 60 blocks. The signer uses 48 blocks for launching and 12 for trading. Trades retain any stricter website floor. |
 | Scope | The factory caps issuance at eight markets and each pool caps real reserves at 10 wGH0ST. Other factories or direct deployments are outside these limits. The cap applies to outstanding reserve, not cumulative volume. |
 | Wallet | A local passkey PRF unlocks AES-GCM ciphertext. The independently encrypted recovery file needs a separate random 256-bit key. The signer verifies both signatures locally and records the expected transaction and body hashes before sending. Inclusion requires the pinned committee certificate and signed body. Balances, transaction status and code reads still depend on the RPC. An uncertain submission stays pending. Never clear storage merely to rebroadcast. |
 
