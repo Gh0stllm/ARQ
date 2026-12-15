@@ -82,7 +82,8 @@ fn market_vectors() -> Result<()> {
         escrow: [0; 20],
         limit: 0,
     };
-    let initial = 1000_000_000_000_u128;
+    let seeded = v.get("seed").is_some();
+    let initial = if seeded { 1_000_000_000_000_000_u128 } else { 1000_000_000_000_u128 };
     let mut balances = BTreeMap::from([(id("owner"), initial), (id("guest"), initial)]);
     let mut state = vec![];
     let mut fees = 0u128;
@@ -123,7 +124,7 @@ fn market_vectors() -> Result<()> {
             assert_eq!(receipt["contractAddress"], v["pad"]);
         }
         if name == "launch" {
-            assert_eq!(receipt["logs"][0]["address"], v["pool"]);
+            assert_eq!(receipt["logs"][0]["address"], v["original"]);
         }
         assert!(result.gas <= live::LIMIT);
         fees += u128::from(result.gas);
@@ -149,7 +150,15 @@ fn market_vectors() -> Result<()> {
                 16,
             )?)
         };
-        if name == "launch" {
+        if name == "funded launch" {
+            assert_eq!(receipt["contractAddress"], v["pool"]);
+            assert_eq!(inspect("reserve")?, number("seed"));
+            assert_eq!(balances[&id("pool")], number("seed"));
+            assert_eq!(inspect("stock")?, number("supply"));
+            assert_eq!(inspect("balance")?, 0);
+            assert_eq!(receipt["logs"].as_array().unwrap().len(), 2);
+        }
+        if (name == "launch" && v["seed"].is_null()) || name == "funded launch" {
             assert_eq!(inspect("quote")?, number("tokens"));
         }
         if name == "buy" {

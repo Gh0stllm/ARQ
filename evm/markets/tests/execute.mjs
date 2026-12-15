@@ -30,13 +30,38 @@ await sign('deploy',1,null,factory.code)
 await sign('launch',2,pad,launch())
 await sign('standard launch',0,pad,launch('TEST'),0n,false,guest)
 await sign('standard buy',1,pool,call('buy',1,deadline),unit*unit,false,guest)
-const initial={reserve:0n,inventory:supply},paid=2n*unit
-const tokens=quote(initial,true,paid)
+const seeded=process.argv.includes('--funded')
+let tested=pool,seed=0n,paid=2n*unit,tokens,back
+if(seeded){
+ const {funded}=await import('../compile-funded.mjs')
+ seed=10000n*unit
+ tested=getCreateAddress({from:owner.address,nonce:3})
+ const create=(before=pool,end=deadline)=>concat([funded.code,funded.abi.encodeDeploy([before,seed,end])])
+ const price=(x,y,a)=>y*a*997n/(1000n*x+997n*a)
+ paid=25n*unit
+ tokens=price(seed,supply,paid)
+ back=price(supply-tokens,seed+paid,tokens)
+ await sign('funded launch',3,null,create(),seed*unit)
+ await sign('standard trade',2,tested,call('buy',1,deadline),unit*unit,false,guest)
+ await sign('buy',4,tested,call('buy',tokens,deadline),paid*unit)
+ await sign('sell',5,tested,call('sell',tokens,back,deadline))
+ await sign('stale minimum',6,tested,call('buy',tokens,deadline),paid*unit,false)
+ await sign('missing seed',7,null,create(),0n,false)
+ await sign('stale deploy',8,null,create(pool,1899999),seed*unit,false)
+ await sign('wrong original',9,null,create(pad),seed*unit,false)
+ await sign('original buy',10,pool,call('buy',1,deadline),unit*unit)
+ await sign('original now active',11,null,create(),seed*unit,false)
+ await sign('large buy',12,tested,call('buy',1,deadline),50000n*unit*unit)
+ await sign('unprotected transfer',13,tested,call('transfer',guest.address,1),0n,false)
+ await sign('standard deploy',3,null,create(),seed*unit,false,guest)
+} else {
+const initial={reserve:0n,inventory:supply}
+tokens=quote(initial,true,paid)
 await sign('buy',3,pool,call('buy',tokens,deadline),paid*unit)
 await sign('bad payout target',4,pool,call('transfer',guest.address,1),0n,false)
 await sign('slippage',5,pool,call('buy',tokens,deadline),unit*unit,false)
 await sign('expired',6,pool,call('sell',tokens,1,1899999),0n,false)
-const back=quote(swap(initial,true,paid,tokens),false,tokens)
+back=quote(swap(initial,true,paid,tokens),false,tokens)
 await sign('sell',7,pool,call('sell',tokens,back,deadline))
 await sign('duplicate',8,pad,launch(),0n,false)
 await sign('reserved',9,pad,launch('ARQ'),0n,false)
@@ -51,11 +76,12 @@ await sign('replace without clearing',17,pool,call('approve',owner.address,8),0n
 await sign('clear allowance',18,pool,call('approve',owner.address,0),0n,true)
 for(let i=2;i<=8;i++)await sign('pool '+i,17+i,pad,launch('TOK'+i))
 await sign('ninth pool',26,pad,launch('TOK9'),0n,false)
+}
 a.secretKey.fill(0);b.secretKey.fill(0)
 const addr=x=>x.toLowerCase()
-const input=JSON.stringify({owner:addr(owner.address),guest:addr(guest.address),pad:addr(pad),pool:addr(pool),cases,
- amount:paid.toString(),tokens:tokens.toString(),back:back.toString(),supply:supply.toString(),
- balance:call('balanceOf',owner.address),stock:call('balanceOf',pool),reserve:call('reserve'),quote:call('quote',true,paid)})
+const input=JSON.stringify({owner:addr(owner.address),guest:addr(guest.address),pad:addr(pad),original:addr(pool),pool:addr(tested),cases,seed:seeded?String(seed):undefined,
+ amount:String(seed+paid),tokens:tokens.toString(),back:back.toString(),supply:supply.toString(),
+ balance:call('balanceOf',owner.address),stock:call('balanceOf',tested),reserve:call('reserve'),quote:call('quote',true,paid)})
 const test=spawnSync('cargo',['test','--offline','--locked','-p','arq-evm','--lib','market_vectors','--','--ignored','--nocapture'],
  {input,stdio:['pipe','inherit','inherit'],cwd:fileURLToPath(new URL('../../../',import.meta.url))})
 if(test.status!==0)throw Error('Market execution failed')
