@@ -55,10 +55,10 @@
   <h2 id="bridge-title">Bridge GH0ST</h2>
   <p>Open <a href="https://bridge.arq.fyi/">bridge.arq.fyi</a> with a standard EVM wallet such as Rabby. Use the same address on Robinhood Chain and ARQ EVM. Smart contract wallets and protected accounts are currently unsupported.</p>
   <h3 id="confirmations">Robinhood to ARQ</h3>
-  <p>Choose up to 1 GH0ST. Review the exact token allowance and deposit. Robinhood charges ETH for gas. After ten more Robinhood blocks, the ARQ servers check the deposit against two RPC providers. Your ARQ account receives the same amount in wGH0ST. This confirmation policy carries reorganization risk.</p>
+  <p>Each wallet can deposit up to 100,000 GH0ST per rolling 24 hours. Review the exact token allowance and deposit. Robinhood charges ETH for gas. After ten more Robinhood blocks, the ARQ servers check the deposit against two RPC providers. Your ARQ account receives the same amount in wGH0ST. This confirmation policy carries reorganization risk.</p>
   <h3 id="return-address">ARQ to Robinhood</h3>
   <p>Reverse the direction and check the full Robinhood address in the signed request. A debit of 1 wGH0ST includes 0.000142949 wGH0ST in fees. The relayer pays Robinhood gas and sends 0.999857051 GH0ST to that address.</p>
-  <p>The escrow holds up to 10 GH0ST. Payouts are limited to 1 GH0ST per withdrawal and 2 GH0ST across all users in a rolling day. The oldest payments can count for an extra hour. Other withdrawals can use capacity before your return completes.</p>
+  <p>The escrow holds up to 8,000,000 GH0ST in deposits. Each payout can be up to 10,000 GH0ST. All users share a 100,000 GH0ST payout limit per rolling 24 hours. Other withdrawals can use capacity before your return completes.</p>
   <p id="settlement">ARQ validators certify the burn with Category 5 signatures. Robinhood accepts eight Ethereum signatures from the bridge operators. Two of the three hosts together hold enough keys to authorize a payout. See the first <a href="https://explorer.arq.fyi/#block/89328">certified burn</a> and its <a href="https://robinhoodchain.blockscout.com/tx/0x3658536f1e69be1955c7a7cbba097fcc7ae2b762431d4708aeb949a137d4475e">Robinhood release</a>.</p>
   <p>If a transfer is pending, reconnect the same account in the same browser and select <strong>Resume tracking</strong>. Check the destination receipt and balance before submitting anything else.</p>
 </section>

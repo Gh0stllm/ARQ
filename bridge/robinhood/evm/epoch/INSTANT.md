@@ -1,6 +1,25 @@
 # One-transaction withdrawals on Robinhood
 
-The guardian [opened the Robinhood escrow](https://robinhoodchain.blockscout.com/tx/0x127effd3206673cecd9636e572756faf5fdd188fb503366e1984d24767e5d9e4) at Robinhood block 138,373,436. The [public bridge](https://bridge.arq.fyi/) is open. The [mainnet record](../../../../ops/bridge/rollout-79125.json) links both credits, the signed return, its certified burn and the canonical Robinhood payout. The guardian [bound the verifier](https://robinhoodchain.blockscout.com/tx/0x3287a91d804cf1b218880765e023a5ba3209f7d803f08e8998c0df9f288c9bd3) at Robinhood block 138,341,736 to [ARQ height 79,125](https://explorer.arq.fyi/#block/79125). The transaction carried zero ETH and charged 0.000002703950368 ETH. Rabby changed the gas settings to a maximum exposure of 0.0000051277314 ETH. At Robinhood block 138,342,153 all twelve memberships matched. The escrow was paused at generation one with no deposits or reserve. An opening simulation passed. No opening transaction was submitted. The expensive Robinhood proof pilot is excluded from this route. The original bridge keeps its own verification rules for deposits, advances and settlement.
+## Rolling escrow
+
+Robinhood [deployed the replacement](https://robinhoodchain.blockscout.com/tx/0x130e4f997bdbcd706fa2b3cf4c7f174f7a2437c95f0a264aabd4da1467b09a42) at height 138,498,227. The guardian [bound its verifier](https://robinhoodchain.blockscout.com/tx/0x756d2b206e73625017caee89c7e9ae09c7859cd8d7669b60b81ab16fe608ea94) to the certified ARQ handover at block 79,125. The guardian [paused the previous escrow](https://robinhoodchain.blockscout.com/tx/0x311d761c4d14dbc20c2d111c4496b2a698bdce8ff570dc0b9cd7622aa2f87a94) after [the final payout](https://robinhoodchain.blockscout.com/tx/0x83be774627252b049a6c8a84cf5ab8c64e100262a540caf6a6e0fc831aa8e683). The previous escrow retained 0.000285898 GH0ST in fees.
+
+The guardian [opened the rolling escrow](https://robinhoodchain.blockscout.com/tx/0xabc2fa25bc6bad108a09986265c12071cbead3e22e125c7724837ffba09834e2) at Robinhood height 138,516,752. The [rollout record](../../../../ops/bridge/rolling-138498227.json) lists the verified checkpoint, validator binaries and certificate sample. See the [contract source](../../Gh0stRollingLockbox.sol). The [bridge](https://bridge.arq.fyi/) checks both networks before requesting signatures. Read the current paused flag and service status before sending funds.
+
+| Limit | GH0ST |
+| --- | ---: |
+| Maximum deposit backing | 8,000,000 |
+| Deposits per wallet in the last 24 hours | 100,000 |
+| Net amount per withdrawal | 10,000 |
+| All payouts in the last 24 hours | 100,000 |
+
+The backing starts at zero. The treasury reserve stays separate. A standard EVM account can deposit only to the full ARQ alias of the same address. The contract records the exact time of each deposit and payout. It also counts any unexpired payout usage from the previous escrow. A burn can wait if other users consume the remaining payout allowance.
+
+The first certified credit switches the ledger to the new escrow only if no spendable predecessor balance or pending return remains. The ledger retains the original fee balance and deposit IDs. The receipt verifier still accepts historical proofs for replay against their original address. It rejects those proofs for the replacement.
+
+## Previous deployment history
+
+The guardian [opened the Robinhood escrow](https://robinhoodchain.blockscout.com/tx/0x127effd3206673cecd9636e572756faf5fdd188fb503366e1984d24767e5d9e4) at Robinhood block 138,373,436. The [public bridge](https://bridge.arq.fyi/) used that route before the migration. The [mainnet record](../../../../ops/bridge/rollout-79125.json) links both credits, the signed return, its certified burn and the canonical Robinhood payout. The guardian [bound the verifier](https://robinhoodchain.blockscout.com/tx/0x3287a91d804cf1b218880765e023a5ba3209f7d803f08e8998c0df9f288c9bd3) at Robinhood block 138,341,736 to [ARQ height 79,125](https://explorer.arq.fyi/#block/79125). The transaction carried zero ETH and charged 0.000002703950368 ETH. Rabby changed the gas settings to a maximum exposure of 0.0000051277314 ETH. At Robinhood block 138,342,153 all twelve memberships matched. The escrow was paused at generation one with no deposits or reserve. An opening simulation passed. No opening transaction was submitted. The expensive Robinhood proof pilot is excluded from this route. The original bridge keeps its own verification rules for deposits, advances and settlement.
 
 The [instant escrow](../../Gh0stInstantLockbox.sol) starts paused. It pays directly from GH0ST deposited in that escrow. An accepted withdrawal consumes the burn ID, decreases backing and pays the exact signed recipient in one Robinhood transaction. There is no reserve advance, reimbursement or later proof job. The route cannot spend balances held in the legacy lockbox or the shared reserve.
 
@@ -11,7 +30,7 @@ The [instant escrow](../../Gh0stInstantLockbox.sol) starts paused. It pays direc
 3. The signer signs an [EIP-712](https://eips.ethereum.org/EIPS/eip-712) withdrawal with a dedicated Ethereum key. All eight approvals must agree on the route, activation digest, height, root, beneficiary, amount, generation and expiry. The domain binds chain 4663 and the specific verifier. A relayer sorts the signatures and submits one release. Any relayer can submit the same authorization. Only the first successful transaction pays.
 4. Robinhood checks eight distinct enrolled ECDSA keys. It trusts their statement about ARQ. It cannot establish that any signer actually checked the certificate. Eight compromised keys could release funds without a real burn. Four keys per host means two compromised hosts are sufficient. Common administrative access can put all three hosts at risk. The Robinhood authorization does not have post-quantum security.
 
-The guardian can pause or reopen deposits and withdrawals. Both actions invalidate prior approvals. The guardian cannot withdraw or change the immutable signer set. The total backing limit and individual and rolling payout limits are in 18-decimal token units. A conservative hourly counter may keep the oldest payments counted for up to one additional hour. If a limit is reached, the release reverts without consuming the burn. Relayers must retry with new signatures after expiration. Losing five signing keys can strand deposits. The guardian cannot recover them.
+The guardian can pause or reopen deposits and withdrawals. Both actions invalidate prior approvals. The guardian cannot withdraw or change the immutable signer set. The total backing limit and individual and rolling payout limits are in 18-decimal token units. The predecessor used a conservative hourly counter, which may extend its final payments by up to one hour. If a limit is reached, the release reverts without consuming the burn. Relayers must retry with new signatures after expiration. Losing five signing keys can strand deposits. The guardian cannot recover them.
 
 ## Reproduce locally
 

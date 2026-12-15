@@ -1,0 +1,53 @@
+{
+  "deployment": "0x130e4f997bdbcd706fa2b3cf4c7f174f7a2437c95f0a264aabd4da1467b09a42",
+  "binding": "0x756d2b206e73625017caee89c7e9ae09c7859cd8d7669b60b81ab16fe608ea94",
+  "previousPause": {
+    "hash": "0x311d761c4d14dbc20c2d111c4496b2a698bdce8ff570dc0b9cd7622aa2f87a94",
+    "height": 138506935,
+    "paused": true,
+    "escrow": "0x06749a7162b0de81ff6d28466b6f58428778A01A"
+  },
+  "previousFinalPayout": "0x83be774627252b049a6c8a84cf5ab8c64e100262a540caf6a6e0fc831aa8e683",
+  "separateTreasury": true,
+  "checkpoint": {
+    "height": 90411,
+    "root": "f60effdd97d278fb2134078a5219e5e6b8deefafb0098f13ed5baf18c36ac2d2",
+    "verifiedBlocksPerHost": 11287,
+    "hosts": 3
+  },
+  "rejoined": [
+    1,
+    5,
+    9,
+    2,
+    6,
+    10,
+    3,
+    7,
+    11,
+    4,
+    8,
+    0
+  ],
+  "sample": {
+    "first": 90411,
+    "last": 90673,
+    "certificates": 263,
+    "minVotes": 8,
+    "distinctSeats": 12,
+    "minimum": 3.364,
+    "maximum": 7.6,
+    "mean": 4.99995,
+    "lastRoot": "418fd1bb501d14a9be394069cd85c50574742d287962b96450f8c07ffd7927a8"
+  },
+  "sha256": {
+    "arq-node": "f2b5d6355c67623c8ddc83bc660c13923782fe3355e2678308005b90976f7050",
+    "arq-local-validator": "0cc875c5f80cb61f0446134984530d09778348eb19df1a0e798425acd1896b4a"
+  },
+  "opening": {
+    "hash": "0xabc2fa25bc6bad108a09986265c12071cbead3e22e125c7724837ffba09834e2",
+    "height": 138516752,
+    "paused": false,
+    "escrow": "0x832702BA2A6f584Dd1fbB8C6659b766fb192A348"
+  }
+}
