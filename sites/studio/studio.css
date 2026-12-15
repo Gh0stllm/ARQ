@@ -209,3 +209,11 @@ html[data-model$="-distill"]:not(.motion-paused) #log .reply.typing p:empty::aft
  #sidebar .links>*{padding-block:6px}
  #sidebar .sidehead{min-height:64px}
 }
+
+.api-preview{
+  flex:none;text-align:center;padding:5px 6px;margin:0;
+  font:500 13px/1.45 Space,system-ui,sans-serif;letter-spacing:.01em;
+  color:#e6e3de;background:linear-gradient(90deg,transparent,#ffbd7710,transparent)
+}
+.api-preview strong{color:var(--glow,var(--accent,#ffc278));font-weight:600;white-space:nowrap}
+@media(max-width:420px),(max-height:680px){.api-preview{font-size:12px;padding-block:3px}}

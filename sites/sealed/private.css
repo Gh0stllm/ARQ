@@ -46,3 +46,11 @@ body.active h1{display:none}
 body.active .intro{margin:14px auto;font-size:14px}
 @media(max-width:620px){header{flex-wrap:wrap;padding:12px 5%;gap:10px}nav{order:3;width:100%;justify-content:center;font-size:13px;gap:16px}main{margin-top:0}.intro{font-size:14px}form{padding:14px}.foot{font-size:10px}#state{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.api-preview{
+  flex:none;text-align:center;padding:5px 6px;margin:0;
+  font:500 13px/1.45 Space,system-ui,sans-serif;letter-spacing:.01em;
+  color:#e6e3de;background:linear-gradient(90deg,transparent,#ffbd7710,transparent)
+}
+.api-preview strong{color:var(--glow,var(--accent,#ffc278));font-weight:600;white-space:nowrap}
+@media(max-width:420px),(max-height:680px){.api-preview{font-size:12px;padding-block:3px}}

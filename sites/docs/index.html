@@ -157,6 +157,7 @@ node ops/failover/verify-release.mjs ops/failover/transition.bin 79124.commit 79
 </section>
 <section id="ai" aria-labelledby="ai-title">
   <h2 id="ai-title">AI on ARQ</h2>
+<p class="api-preview"><strong>API keys paid in wGH0ST</strong> · Coming soon</p>
 <div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt>Private</dt><dd>Browser encryption. The model server can read your message.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
   <p>Qwen, Gemma and Phi offer Regular and Private chat. In Private mode, your browser encrypts your question and decrypts the reply. The model server can read both during inference. Private chat saves no history and produces no public receipt.</p>
   <p><strong>Where does my answer come from?</strong> Regular and Private chats run on the ARQ execution layer. A model server generates your reply without waiting for a block. In Public Qwen, mainnet validators compute the reply and record the question and answer as token IDs. Anyone can read them.</p>

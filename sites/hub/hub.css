@@ -38,3 +38,11 @@ footer{border-top:1px solid #ffffff20}
 @media(max-width:1000px){#chats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){#chats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.extras{grid-template-columns:1fr}header>a{font-size:20px;gap:5px}nav{font-size:12px;gap:10px}.meta{margin-top:32px}article a{padding:11px}header{gap:6px;flex-wrap:wrap}.intro{font-size:14px}.time,small{font-size:11px}h2{font-size:20px}.head{gap:6px}.head a{font-size:11px}}
 @media(prefers-reduced-motion:reduce){article{transition:none}article:hover{transform:none}}
+
+.api-preview{
+  flex:none;text-align:center;padding:5px 6px;margin:0;
+  font:500 13px/1.45 Space,system-ui,sans-serif;letter-spacing:.01em;
+  color:#e6e3de;background:linear-gradient(90deg,transparent,#ffbd7710,transparent)
+}
+.api-preview strong{color:var(--glow,var(--accent,#ffc278));font-weight:600;white-space:nowrap}
+@media(max-width:420px),(max-height:680px){.api-preview{font-size:12px;padding-block:3px}}
