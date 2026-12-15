@@ -1,8 +1,9 @@
 import { seal } from './crypto.mjs'
 const $ = id => document.getElementById(id)
-const model = location.hostname.split('.')[0]
+const shared=location.origin==='https://ai.arq.fyi'
+const model=shared?/^\/(qwen|gemma|phi)\/private\.html$/.exec(location.pathname)?.[1]:location.hostname.split('.')[0]
 const name = {qwen:'Qwen3 1.7B',gemma:'Gemma 3 4B',phi:'Phi-4 Mini'}[model]
-if (!name || location.origin !== 'https://' + model + '.arq.fyi' || !isSecureContext || !crypto.getRandomValues) {
+if (!name || (!shared && location.origin !== 'https://' + model + '.arq.fyi') || !isSecureContext || !crypto.getRandomValues) {
   $('state').textContent='Encrypted chat unavailable on this origin.'
   throw Error('Unsupported origin')
 }
@@ -43,7 +44,7 @@ field.onkeydown=e=>{
   }
 }
 async function post(path,body,signal){
-  const res=await fetch('/api/'+path,{method:'POST',body:JSON.stringify(body),signal,
+  const res=await fetch((shared&&model!=='qwen'?'/'+model:'')+'/api/'+path,{method:'POST',body:JSON.stringify(body),signal,
     headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',cache:'no-store',mode:'same-origin'})
   if (!res.ok) throw res.status
   return res.json()

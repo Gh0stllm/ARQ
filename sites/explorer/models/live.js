@@ -1,7 +1,7 @@
 import {badge,drawMark} from './signatures.js'
 import {roster} from '../network/roster.mjs'
 import {verify} from './verify.mjs'
-import {models,medianSeconds} from './directory.js'
+import {models,medianSeconds,displayName} from './directory.js'
 const $=id=>document.getElementById(id)
 const el=(t,s,c)=>{const a=document.createElement(t);a.textContent=s||'';if(c)a.className=c;return a}
 const link=(text,href)=>{const a=el('a',text);a.href=href;return a}
@@ -17,7 +17,7 @@ for(const [k,[name,tone,url,n]] of Object.entries(models)){
  const card=el('div','','card'),canvas=el('canvas'),status=el('small','Checking activity')
  canvas.width=400;canvas.height=200;canvas.setAttribute('aria-hidden','true')
  card.style.setProperty('--tone',tone)
- card.append(link(name+' ↗','https://'+url),el('small',medianSeconds[k].toFixed(1)+'s · short reply'),canvas,status)
+ card.append(link(displayName(k)+' ↗','https://'+url),el('small',medianSeconds[k].toFixed(1)+'s · short reply'),canvas,status)
  $('models').append(card)
  cards[k]={status,ctx:canvas.getContext('2d'),tone,pulse:-10000}
  if(n){

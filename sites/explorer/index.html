@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./ai/studio.css">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./motion.css">
+<script type="module" src="./models/pulse.js"></script>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./details.js"></script>
 <script type="module" src="./ai/studio.js"></script>
@@ -32,7 +33,7 @@
     <button type="submit" aria-label="Search">↵</button><p id="search-message" role="status" hidden></p>
   </form>
   <details id="apps"><summary aria-label="ARQ links"><i class="grid-icon"></i><span>Apps</span></summary>
-    <nav aria-label="ARQ apps"><a href="/models/">AI activity</a><a href="/validators/">Validators</a><a href="/models/#models">Models by speed</a><a href="https://arq.fyi/">ARQ home</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="https://bridge.arq.fyi/">Bridge</a> <a href="https://arq.fyi/network/" target="_blank" rel="noopener noreferrer">+ Add ARQ to wallet ↗</a><a href="https://docs.arq.fyi/">Documentation</a><a href="https://qwen.arq.fyi/">Qwen</a><a href="/#ai/runs">GPT-2</a><a href="https://mine.arq.fyi/">Mining trial</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover">GitHub</a></nav>
+    <nav aria-label="ARQ apps"><a href="/models/">AI activity</a><a href="/validators/">Validators</a><a href="/models/#models">Models by speed</a><a href="https://arq.fyi/">ARQ home</a><a href="https://wallet.arq.fyi/">Wallet</a><a href="https://bridge.arq.fyi/">Bridge</a> <a href="https://arq.fyi/network/" target="_blank" rel="noopener noreferrer">+ Add ARQ to wallet ↗</a><a href="https://docs.arq.fyi/">Documentation</a><a href="https://ai.arq.fyi/qwen/">Qwen</a><a href="/#ai/runs">GPT-2</a><a href="https://mine.arq.fyi/">Mining trial</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover">GitHub</a></nav>
   </details>
 </div></header>
 <main class="wrap">
@@ -41,14 +42,14 @@
   <div class="ai-heading">
     <div><a href="#" class="ai-kicker">← Explorer</a><span class="ai-kicker"> / &nbsp; AI</span>
     <h1>GPT-2 Small <span class="format">INT8</span></h1></div>
-    <div class="ai-nav" aria-label="AI views"><a href="https://qwen.arq.fyi/public.html" id="studio-link">Ask Qwen on mainnet ↗</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
+    <div class="ai-nav" aria-label="AI views"><a href="https://ai.arq.fyi/qwen/public.html" id="studio-link">Ask Qwen on mainnet ↗</a><a href="#ai/runs" id="runs-link">Confirmed runs</a></div>
   </div>
   <details class="studio-models"><summary>AI on ARQ · Choose a chat model</summary><section class="model-picker" aria-label="Execution layer chats">
   <div class="picker-label"><span>Open chat</span><a href="/models/#models">Fastest first ↗</a></div>
   <div data-chat-list></div>
-  <p>Distill chats use community Qwen models trained on example answers.</p>
+  <p>Distills use community Qwen models. (Uncensored) marks variants tuned for fewer refusals.</p>
 </section></details>
-  <div class="proof-shelf"><a href="/models/">Model activity ↗</a><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://qwen.arq.fyi/">Chat with Qwen ↗</a><a href="https://docs.arq.fyi/#ai">AI guide ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
+  <div class="proof-shelf"><a href="/models/">Model activity ↗</a><a href="/qwen/runs.html">On-chain Qwen ↗</a><a href="https://ai.arq.fyi/qwen/">Chat with Qwen ↗</a><a href="https://docs.arq.fyi/#ai">AI guide ↗</a><a href="/qwen/">Qwen · Check a receipt ↗</a><a class="last-qwen" href="/qwen/" hidden></a></div>
   <div class="ai-stage">
     <div class="ai-visual">
       <canvas id="neural" aria-hidden="true"></canvas>
@@ -111,23 +112,29 @@
  <aside>
   <section class="payload"><div class="heading"><h2>Transactions</h2><button id="hold" aria-pressed="false">Hold</button></div>
   <div id="payload-content"></div></section>
-  <section class="proof-shelf" id="ai-on-arq"><div class="heading"><h2>AI on ARQ</h2><a class="model-activity" href="/models/">Activity ↗</a></div>
+  <section class="proof-shelf" id="ai-on-arq"><div class="heading"><h2>AI on ARQ</h2><a class="model-activity" href="https://ai.arq.fyi/">All models ↗</a></div>
    <section class="model-picker" aria-label="Execution layer chats">
   <div class="picker-label"><span>Open chat</span><a href="/models/#models">Fastest first ↗</a></div>
   <div data-chat-list></div>
-  <p>Distill chats use community Qwen models trained on example answers.</p>
+  <p>Distills use community Qwen models. (Uncensored) marks variants tuned for fewer refusals.</p>
 </section>
+   <section class="activity-stream" aria-label="Live model receipts">
+    <div class="stream-top"><h3>Live receipts</h3><a href="/models/">History ↗</a></div>
+    <div id="receipt-stream" role="log" aria-live="polite" aria-relevant="additions"><p>Reading blocks…</p></div>
+    <p id="receipt-status"></p>
+   </section>
 <div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt>Private</dt><dd>Browser encryption. The model server reads the prompt.</dd></div><div><dt>Public</dt><dd>Public Qwen prompts and answers are recorded on ARQ.</dd></div></dl></div>
    <h3 class="proof-heading">On-chain records</h3>
    <a class="last-qwen" href="/qwen/"><i></i> Qwen receipt verifier ↗</a>
    <a class="run-link" href="#ai/runs/61486"><i></i> GPT-2 · #61486 ↗</a>
+   <a href="https://ai.arq.fyi/gpt2/" class="story-model">GPT-2 · Story studio (staging) ↗</a>
    <div><a href="/qwen/runs.html">Qwen runs ↗</a><a href="/#ai/runs">GPT-2 runs ↗</a><a href="/models/#archives">Weights ↗</a></div>
   </section>
  </aside>
 </div>
 <nav class="pulse-links" aria-label="Validator and AI lab">
 <a href="/validators/"><b>01</b><span>Validator map<small>8 of 12 · 3 servers</small></span>↗</a>
-<a href="https://phi.arq.fyi/"><b>02</b><span>Phi-4 Mini<small>Execution layer · Chat</small></span>↗</a>
+<a href="https://ai.arq.fyi/phi/"><b>02</b><span>Phi-4 Mini<small>Execution layer · Chat</small></span>↗</a>
 <a href="/models/#models"><b>03</b><span>All models<small>Fastest first</small></span>↗</a>
 </nav>
 
