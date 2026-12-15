@@ -1,0 +1,160 @@
+{
+  "network": "ARQ mainnet",
+  "chainId": "0x41525101",
+  "activation": 93200,
+  "profile": "ARQ_CAT5_BLOCK_V1",
+  "threshold": 8,
+  "validators": 12,
+  "hosts": 3,
+  "binariesSha256": {
+    "arq-node": "02c46eb283fc4a724f20b8fe2c474dd09dfd015e7da045abd720acf3a67cd95b",
+    "arq-local-validator": "2cb577195ee2eed64bdddc9b5f96268b73fcc8dc04f2f76603f30aa156b6049c"
+  },
+  "replay": {
+    "first": 79125,
+    "last": 92925,
+    "hosts": 3,
+    "blocksPerHost": 13801,
+    "root": "56339adceb7c0ef4326db9449480d383c4c5a74b7c7a7e5b15c6bc526297bf79"
+  },
+  "restarts": [
+    {
+      "seat": 0,
+      "restartHeight": 93082,
+      "confirmedRejoinHeight": 93084,
+      "candidateReplaySeconds": 5.116
+    },
+    {
+      "seat": 1,
+      "restartHeight": 93094,
+      "confirmedRejoinHeight": 93096,
+      "candidateReplaySeconds": 5.12
+    },
+    {
+      "seat": 2,
+      "restartHeight": 93100,
+      "confirmedRejoinHeight": 93102,
+      "candidateReplaySeconds": 5.834
+    },
+    {
+      "seat": 3,
+      "restartHeight": 93112,
+      "confirmedRejoinHeight": 93114,
+      "candidateReplaySeconds": 5.969
+    },
+    {
+      "seat": 4,
+      "restartHeight": 93118,
+      "confirmedRejoinHeight": 93120,
+      "candidateReplaySeconds": 6.902
+    },
+    {
+      "seat": 5,
+      "restartHeight": 93124,
+      "confirmedRejoinHeight": 93126,
+      "candidateReplaySeconds": 7.38
+    },
+    {
+      "seat": 6,
+      "restartHeight": 93134,
+      "confirmedRejoinHeight": 93136,
+      "candidateReplaySeconds": 7.573
+    },
+    {
+      "seat": 7,
+      "restartHeight": 93140,
+      "confirmedRejoinHeight": 93142,
+      "candidateReplaySeconds": 8.062
+    },
+    {
+      "seat": 8,
+      "restartHeight": 93146,
+      "confirmedRejoinHeight": 93148,
+      "candidateReplaySeconds": 8.407
+    },
+    {
+      "seat": 9,
+      "restartHeight": 93156,
+      "confirmedRejoinHeight": 93158,
+      "candidateReplaySeconds": 8.007
+    },
+    {
+      "seat": 10,
+      "restartHeight": 93163,
+      "confirmedRejoinHeight": 93165,
+      "candidateReplaySeconds": 9.01
+    },
+    {
+      "seat": 11,
+      "restartHeight": 93174,
+      "confirmedRejoinHeight": 93176,
+      "candidateReplaySeconds": 8.736
+    }
+  ],
+  "archiveSummary": {
+    "first": 92925,
+    "last": 93202,
+    "blocks": 278,
+    "minVotes": 8,
+    "distinctSeats": 12,
+    "minSeconds": 4.843,
+    "maxSeconds": 5.156,
+    "meanSeconds": 5.000017
+  },
+  "publicCertificatesChecked": [
+    {
+      "height": 93199,
+      "seats": [
+        0,
+        1,
+        3,
+        4,
+        8,
+        9,
+        10,
+        11
+      ],
+      "root": "933b59f467fd8303913645e239a49b35004d266f42bc8d9ce080a6a7123d344b",
+      "bytes": 310324
+    },
+    {
+      "height": 93200,
+      "seats": [
+        0,
+        2,
+        3,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "root": "8311b381bf5a7dadc180e7a57088f365cf143daa45bca8aafeed2450d5bc555f",
+      "bytes": 307012
+    },
+    {
+      "height": 93201,
+      "seats": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11
+      ],
+      "root": "b65b0cd529669f8289580d6794466313dd1625e1f579b0c0008e59f2d2d45915",
+      "bytes": 313966
+    }
+  ],
+  "rpcUnenrolledAddress": {
+    "height": 93202,
+    "policy": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "matchingLiveViews": {
+    "seats": 12,
+    "height": 93203,
+    "root": "0x3dc5ecc5a61535ecce2ea253843b0169704ae0e98e00410161ad4af07cb6e142"
+  }
+}
