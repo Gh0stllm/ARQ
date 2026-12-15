@@ -14,3 +14,23 @@
  .ai-modes dl dt,.ai-modes dl dd{font-size:12px;margin:0}
  .ai-modes dl dt small{display:block}
 }
+
+/* Compact model directory shared by the dashboard, confirmed runs and validator map. */
+#ai-on-arq{scroll-margin-top:100px}
+#dashboard #ai-on-arq .heading{margin-bottom:4px;justify-content:space-between}
+#ai-on-arq .model-activity,.model-picker .picker-label a{color:var(--amber);font:12px var(--mono)}
+.model-picker{container-type:inline-size;min-width:0;width:100%;margin:0 auto}
+.picker-label,.proof-heading{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);color:var(--muted);margin:6px 0 12px}
+.model-picker [data-chat-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.model-picker [data-chat-list] a{display:flex;gap:7px;align-items:center;min-width:0;line-height:1.18;min-height:54px;font:500 13px/1.24 var(--sans);padding:7px 8px;color:var(--text);background:linear-gradient(112deg,color-mix(in srgb,var(--ink) 9%,#101113),#101113);border:1px solid color-mix(in srgb,var(--ink) 17%,#17181b);border-radius:10px}
+.model-picker [data-chat-list] canvas{width:34px;height:34px;flex:none}
+.model-picker [data-chat-list] a:is(:hover,:focus-visible){color:var(--ink);border-color:var(--ink);text-decoration:none}
+.model-picker p{color:var(--muted);font:13px/1.48 var(--sans);margin:12px 0 0;max-width:none}
+#ai-on-arq .ai-modes{display:block;margin:4px 0}
+#ai-on-arq .proof-heading{margin:8px 0 0}
+#ai-on-arq>a{padding:5px 0}
+.studio-models{margin:16px 0;color:var(--amber);font:14px var(--sans)}
+.studio-models .model-picker{margin:14px 0}
+@container(min-width:610px){.model-picker [data-chat-list]{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@container(max-width:355px){.model-picker [data-chat-list] a{font-size:12px;gap:4px;padding:6px}.model-picker [data-chat-list] canvas{width:27px;height:27px}}
+@container(max-width:262px){.model-picker [data-chat-list]{grid-template-columns:1fr}}

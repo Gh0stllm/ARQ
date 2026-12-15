@@ -1,18 +1,7 @@
 import {badge,drawMark} from './signatures.js'
 import {roster} from '../network/roster.mjs'
 import {verify} from './verify.mjs'
-const models={
- phi:['Phi-4 Mini','#a0efd0','phi.arq.fyi/',2377,'88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a'],
- gemma:['Gemma 3 4B','#c4adff','gemma.arq.fyi/',2375,'04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19'],
- 'glm-open':['Huihui GLM-4.7','#ff95b8','phi.arq.fyi/glm-open/'],
- glm:['GLM-4.7 Flash','#a6d3ff','gemma.arq.fyi/glm/'],
- huihui:['Huihui Qwen3','#ffa575','gemma.arq.fyi/huihui/'],
- dolphin:['Dolphin 7B','#8abfff','phi.arq.fyi/dolphin/'],
- qwen:['Qwen3 1.7B','#ffe493','qwen.arq.fyi/'],
- 'gpt-distill':['GPT-5.2 Distill','#7de6bd','gpt.arq.fyi/'],
- 'kimi-distill':['Kimi 2.5 Distill','#b8adff','kimi.arq.fyi/'],
- 'opus-distill':['Opus 4.6 Distill','#ffa386','opus.arq.fyi/']
-}
+import {models,medianSeconds} from './directory.js'
 const $=id=>document.getElementById(id)
 const el=(t,s,c)=>{const a=document.createElement(t);a.textContent=s||'';if(c)a.className=c;return a}
 const link=(text,href)=>{const a=el('a',text);a.href=href;return a}
@@ -21,7 +10,6 @@ const rpc=async path=>{
  if(!response.ok)throw Error()
  return response.json()
 }
-const medianSeconds={"phi": 1.3, "gemma": 1.4, "glm-open": 1.8, "glm": 1.9, "huihui": 1.9, "dolphin": 2.7, "qwen": 8.4, "gpt-distill": 11.3, "kimi-distill": 13.5, "opus-distill": 17.0}
 const cards={},archives={},recent=new Map()
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let last=0
