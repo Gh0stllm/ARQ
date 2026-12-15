@@ -94,6 +94,20 @@ function paint(time=0){
     if(lit){const k=(t*.65+j/12)%1;dot(x*k,y*k,1.6)}
    }
    dot(0,0,6)
+  }else if(el.dataset.page==='launch'){
+   for(let j=0;j<6;j++)for(let k=0;k<90;k++){
+    const a=t*.18+k*tau/90
+    dot(cos(a)*48*(.74+.22*sin(t))+(j-2.5)*3,sin(a)*51+cos(a)*9,1.2,.33+j*.13)
+   }
+   for(let j=0;j<3;j++)for(let k=0;k<162;k++){
+    const a=k*tau/162+t*(j+1)*.38,x=(115+j*15)*cos(a)
+    if(sin(a)>0||Math.abs(x)>46)dot(x,sin(a)*22-x*.32,k?1:3,k?.55:1)
+   }
+  }else if(el.dataset.page==='dex'){
+   for(let j=0;j<23;j++)for(let k=0;k<98;k++){
+    const x=k/98,y=19*sin(x*9+t+j*.15)+12*cos(x*4-t)+43/(x*4+1)-23
+    dot(x*317-157,y+(j-11)*2.1,1,.55+.35*sin(t*3-x*9))
+   }
   }else{
    // One moving harmonic curve for each model, with a luminous travelling crest.
    for(let j=0;j<13;j++){

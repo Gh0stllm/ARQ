@@ -1,7 +1,7 @@
 // Cached page reachability only. Never send visitor data or call inference endpoints.
 export const config = { path: '/app-status' }
 const pages = [
-  'wallet','bridge','explorer','docs','mine','explorer/validators','explorer/models',
+  'wallet','bridge','explorer','docs','mine','launch','dex','explorer/validators','explorer/models',
   'phi','gemma','phi/glm-open','gemma/glm','gemma/huihui','phi/dolphin',
   'qwen','gpt','kimi','opus','qwen/public.html','gpt2'
 ]

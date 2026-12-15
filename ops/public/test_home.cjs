@@ -17,7 +17,7 @@ const site = process.argv[2] || 'https://arq.fyi/'
   await page.waitForFunction(()=>document.querySelector('#timeleft')?.textContent)
   assert.equal(await page.locator('main,header,footer,.tile').count(),0)
   await page.waitForSelector('#launch',{state:'detached'})
-  assert.equal(await page.locator('.tile').count(),18)
+  assert.equal(await page.locator('.tile').count(),20)
   await page.waitForSelector('.tile[data-up]')
   await page.click('header .add')
   await page.waitForSelector('dialog[open] #result')
