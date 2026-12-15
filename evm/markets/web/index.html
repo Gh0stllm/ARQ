@@ -12,7 +12,19 @@
 <a class="add" href="https://arq.fyi/network/">＋ Add ARQ to wallet</a></div></header>
 <main class="wrap">
 <div class="notice"><span class="tag">NETWORK_LABEL</span><span>8 markets · Up to 10 wGH0ST per pool · <a href="https://signer.arq.fyi/protected/">Protected account ↗</a></span></div>
-<div class="stage">
+<section id="board" class="launch" aria-labelledby="board-title">
+ <div class="bar board-top">
+  <h2 id="board-title">All <em>launches</em></h2>
+  <a href="#create">＋ Create token</a>
+ </div>
+ <div class="bar board-status"><span id="feed" role="status">Reading ARQ markets…</span><button id="sync">Refresh ↻</button></div>
+ <div id="cards"></div>
+ <details class="guide"><summary>How to read the bonding curve</summary>
+ <p>The dot marks the current price per million tokens before fees. Move along the line to explore how the price varies with the pool’s wGH0ST reserve. The line holds the current pool formula constant. Actual trades change the curve as the 0.30% fee stays in the pool.</p>
+ <p>The bar tracks real wGH0ST against the 10 wGH0ST cap. Buys fill it and sells reduce it. At the cap, further buys must wait for a sale. The 1,000 wGH0ST virtual offset affects pricing only. The trades chart shows actual execution prices over the latest 128 blocks.</p>
+ </details>
+</section>
+<div class="stage" id="create">
 <section class="scene">
  <p class="eyebrow"><span class="dots"></span> ARQ / TITLE</p>
  <h1 class="launch">Launch a <em>token.</em></h1>
@@ -52,8 +64,8 @@
 </div>
 </div>
 <div class="below">
- <section><div class="bar"><h2 class="launch">Markets</h2><h2 class="dex">Markets</h2><button id="reset">Refresh</button></div><div id="history"></div></section>
- <section><h2>How it works</h2>
+ <section class="dex"><div class="bar"><h2 class="dex">Markets</h2><button id="reset">Refresh</button></div><div id="history"></div></section>
+ <section class="guide"><h2>How it works</h2>
  <details><summary>What protects a trade?</summary><p>These contracts require ARQ accounts enrolled with ML-DSA-87 and SLH-DSA-SHAKE-256s. Standard EVM signatures alone cannot authorize a trade. Verify the ticker, price and minimum received in GH0ST Wallet before signing.</p></details>
  <details><summary>Where does the wGH0ST come from?</summary><p>Buyers deposit wGH0ST. A virtual offset of 1,000 wGH0ST sets the initial curve. It cannot be withdrawn. A sale pays only from actual purchases in this pool. Each trade retains 0.30% in the pool. There is no creator withdrawal.</p></details>
  <details><summary>What are the risks?</summary><p>Anyone with a protected account can launch a token. Names can be copied. Check its contract address. Fees can remain locked after all tokens are sold. A token may have no buyers.</p></details>

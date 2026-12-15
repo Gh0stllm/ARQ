@@ -9,6 +9,16 @@
 
 LUMA began with 1,000,000,000 tokens in the contract, zero creator allocation and zero wGH0ST in reserve. A sale can pay only from real buys. The pool retains a 0.30% fee. The limited release allows eight markets with up to 10 wGH0ST in real reserve per market. Trading requires an enrolled protected account. Check the registry and contract address before trading. Anyone can copy the [logo](web/luma.png).
 
+## Launch directory
+
+[All launches](https://launch.arq.fyi/#board) reads the pinned factory registry, validates each market runtime and symbol mapping and displays the newest launches first. The board checks for changes every 15 seconds while visible. A delayed update leaves the last successful block on screen. The board makes read-only calls. Trades open the corresponding DEX pair.
+
+* Reserve progress divides the tracked reserve by the 10 wGH0ST cap. It falls on sells. The 1,000 wGH0ST offset is excluded. At the cap the market accepts no further purchases until a sale creates room.
+* The curve plots indicative marginal wGH0ST per million tokens before fees. At reserve r, the price is 1,000,000 × (1,000 + r)² / k with k evaluated from current inventory and virtual plus real reserve, in whole units. Fees and rounding change k on every trade. The chart is unsuitable as an executable quote.
+* The Trades view uses the actual input and output from Trade events over the latest 128 blocks. It leaves empty history blank and renders one fill as a single point. The current RPC limits log ranges to 128 blocks.
+
+Run `node evm/markets/tests/curve.mjs` to check the pricing and reserve boundary cases. With Playwright and Chromium available, pass the output folder of a --mainnet --custom build to `node evm/markets/tests/board.mjs` to test the directory with eight isolated markets. This test intercepts all network requests.
+
 ## Market design
 
 * A launch creates one fixed-supply ERC-20 market with nine decimals. All one billion tokens start in inventory. There is no creator mint, owner withdrawal, external token hook, initial deposit or LP token.

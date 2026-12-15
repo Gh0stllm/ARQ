@@ -2,16 +2,20 @@ import {getAddress,keccak256,id,toBeHex,ZeroAddress} from 'ethers'
 import {factory,market} from '../compile.mjs'
 import {activation,factoryAddress,lumaAddress} from '../release.mjs'
 import {parse,format,validate} from './math.mjs'
+import {launchBoard} from './board.mjs'
 import {illustrate} from './art.mjs'
 const $=id=>document.getElementById(id),dex=document.documentElement.dataset.mode==='dex'
 const show=illustrate(dex),form=$(dex?'dex':'launch'),submit=form.querySelector('.action')
 const tell=s=>{$('message').textContent=s}
 const fail=reason=>{throw Error(reason)}
-const rpc=async(method,params=[])=>{
+const post=async body=>{
  const r=await fetch('https://rpc.arq.fyi/',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
-  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(9500),body:JSON.stringify({method,params,jsonrpc:'2.0',id:1})})
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(9500),body:JSON.stringify(body)})
  if(!r.ok)fail('RPC unavailable. Refresh before continuing.')
- const msg=await r.json()
+ return r.json()
+}
+const rpc=async(method,params=[])=>{
+ const msg=await post({method,params,jsonrpc:'2.0',id:1})
  if(msg.error||msg.id!==1||msg.result==null)fail('Unable to verify this request on ARQ. Check the amount and refresh.')
  return msg.result
 }
@@ -75,16 +79,12 @@ function logo(){
  img.src='/assets/luma.png';img.alt='Luma';img.className='token-logo'
  return img
 }
-async function load(){
- clear()
- pairs=[]
- $('market').replaceChildren()
- $('history').replaceChildren()
- tell('Checking contracts on ARQ…')
- await network()
- const count=Number(await pad('count'))
+async function registry(count,known=[]){
+ const pairs=[]
+ if(count<known.length)fail('Registry changed.')
  if(count>8)fail('Unexpected market count.')
  for(let i=0;i<count;i++){
+  if(known[i]){pairs.push(known[i]);continue}
   const to=getAddress(await pad('markets',i))
   await pin(to,market)
   const [ticker,name]=await Promise.all([pool(to,'symbol'),pool(to,'name')])
@@ -93,6 +93,21 @@ async function load(){
   if(to===lumaAddress&&(name!=='Luma'||ticker!=='LUMA'))fail('Luma identity mismatch.')
   pairs.push({ticker,name,market:to})
  }
+ return pairs
+}
+async function load(){
+ clear()
+ tell('Checking contracts on ARQ…')
+ await network()
+ if(!dex){
+  launchBoard({rpc,post,registry,logo,onCount:count=>{
+   submit.disabled=count>=8
+   tell(count===8?'All eight markets are in use.':(8-count)+' of 8 market slots available.')
+  }})
+  return
+ }
+ const count=Number(await pad('count'))
+ pairs=await registry(count)
  $('market').replaceChildren(...pairs.map(p=>new Option(p.ticker+' / wGH0ST',p.market)))
  for(const p of pairs){
   const row=document.createElement('div'),link=document.createElement('a')
@@ -113,16 +128,11 @@ async function load(){
  }
  if(!count)$('history').textContent='Waiting for the first launch.'
  tell('')
- if(dex){
-  const target=location.hash.slice(1)||lumaAddress
-  if(target&&!pairs.some(p=>p.market===target))fail('This pair is unavailable.')
-  if(target)$('market').value=target
-  if(!count){tell('No markets yet. Create the first token on Launchpad.');return}
-  await refresh()
- }else{
-  submit.disabled=count>=8
-  tell(count===8?'All eight markets are in use.':(8-count)+' of 8 market slots available.')
- }
+ const target=location.hash.slice(1)||lumaAddress
+ if(target&&!pairs.some(p=>p.market===target))fail('This pair is unavailable.')
+ if(target)$('market').value=target
+ if(!count){tell('No markets yet. Create the first token on Launchpad.');return}
+ await refresh()
 }
 $('max').hidden=true
 $('reset').textContent='Refresh'
@@ -156,4 +166,4 @@ form.onsubmit=async e=>{
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(dex)window.addEventListener('hashchange',()=>location.reload())
-load().catch(report)
+load().catch(e=>{report(e);if(!dex){$('feed').textContent='Markets unavailable. Refresh to retry.';$('sync').onclick=()=>location.reload()}})
