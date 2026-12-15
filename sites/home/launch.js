@@ -8,8 +8,8 @@ async function sync(){
  try{
   const r=await fetch('/launch.js',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(2600)})
   const server=Date.parse(r.headers.get('date'))
-  if(r.ok&&Number.isFinite(server)){time=server+500;then=performance.now()}
- }catch{}
+  if(r.ok&&Number.isFinite(server)){time=server;then=performance.now()}
+ }catch{time=Date.now();then=performance.now()}
 }
 function fit(){
  if(!pen)return
@@ -131,6 +131,7 @@ function reveal(){
 }
 async function resume(){if(!document.hidden&&!revealed){await sync();start()}}
 const resync=setInterval(resume,300000)
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
 window.addEventListener('resize',start)
 reduce.addEventListener('change',start)
 document.addEventListener('visibilitychange',resume)

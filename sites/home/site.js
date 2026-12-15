@@ -1,5 +1,23 @@
 import {roster} from './roster.mjs'
 import {sculpture,model} from './sculpture.js'
+// Tabs opened before this release still contain the old countdown template.
+if(!document.getElementById('models')){
+ try{
+  const response=await fetch('/',{cache:'no-store',signal:AbortSignal.timeout(3800)})
+  const doc=new DOMParser().parseFromString(await response.text(),'text/html')
+  const home=doc.querySelector('#home-content')?.content
+  if(response.ok&&home?.querySelector('#models')){
+   document.head.append(...doc.querySelectorAll('link[href="/projects.css"],link[href="/network/add.css"]'))
+   document.body.replaceChildren(home)
+  }
+ }catch{} // Preserve the embedded page if a visitor has lost connectivity.
+}
+let latestBlock,updateTiles
+import('./network/add.js').catch(()=>{}) // Plain links still open manual setup.
+import('./projects.js').then(m=>{
+ updateTiles=m.onBlock
+ if(latestBlock)updateTiles(latestBlock,document.body.classList.contains('online'))
+}).catch(()=>{})
 const $=id=>document.getElementById(id)
 const all=s=>Array.from(document.querySelectorAll(s))
 const pref=matchMedia('(prefers-reduced-motion: reduce)')
@@ -68,7 +86,7 @@ function onScroll(){
  for(const a of anchors)a.classList.toggle('active',a===active)
 }
 window.addEventListener('scroll',onScroll,{passive:true});onScroll()
-for(const a of all('.paths a'))a.onpointermove=e=>{if(!stopped)a.style.setProperty('--x',(e.clientX-a.getBoundingClientRect().left)+'px')}
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:"instant"})
 const tabs=all('#chapters button')
 const switches=document.querySelector('.switches')
 function select(n){
@@ -97,6 +115,7 @@ function age(t){
  return seconds<60?seconds+'s':seconds<3600?Math.floor(seconds/60)+'m':Math.floor(seconds/3600)+'h'
 }
 function health(live){
+ updateTiles?.(latestBlock,live)
  document.body.classList.toggle('online',live)
  $('health').textContent=live?'Mainnet live':'Feed delayed'
  $('retry').hidden=live
@@ -123,6 +142,7 @@ async function load(){
     b.height===blocks[0].height-i&&/^[0-9a-f]{64}$/.test(b.root)&&roster(b)&&Number.isFinite(b.proposed_at_unix)))throw Error()
   const latest=blocks[0]
   if(latest.height<tip)throw Error()
+  latestBlock=latest
   stamp=latest.proposed_at_unix
   if(latest.height>tip){
    if(tip&&!stopped){hero?.hit();$('tip').animate([{opacity:.2,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:470})}

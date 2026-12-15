@@ -1,0 +1,65 @@
+// Run with Playwright and its Chromium browser installed. Accepts a Netlify preview or live URL.
+const {chromium} = require('playwright')
+const assert = require('node:assert/strict')
+const site = process.argv[2] || 'https://arq.fyi/'
+;(async () => {
+ const browser = await chromium.launch()
+ try {
+  const page = await browser.newPage({reducedMotion:'reduce', viewport:{width:1440,height:900}})
+  const errors=[]
+  page.on('pageerror', e=>errors.push(e.message))
+  page.setDefaultTimeout(15000)
+  // Only the browser clock response is mocked. Keep public launch configuration intact.
+  const end=Date.parse('2026-12-15T14:31:53.074Z')
+  await page.route('**/launch.js',r=>r.request().method()==='HEAD'?
+   r.fulfill({status:200,headers:{date:new Date(end-2000).toUTCString()}}):r.continue())
+  await page.goto(site,{waitUntil:'domcontentloaded'})
+  await page.waitForFunction(()=>document.querySelector('#timeleft')?.textContent)
+  assert.equal(await page.locator('main,header,footer,.tile').count(),0)
+  await page.waitForSelector('#launch',{state:'detached'})
+  assert.equal(await page.locator('.tile').count(),18)
+  await page.waitForSelector('.tile[data-up]')
+  await page.click('header .add')
+  await page.waitForSelector('dialog[open] #result')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('body.online #rows a')
+  const first = await page.innerText('#tip')
+  assert.equal(await page.locator('#rows a').count(),5)
+  assert.match(await page.getAttribute('#rows a','href'),/^https:\/\/explorer\.arq\.fyi\/#block\/\d+$/)
+  assert.equal(await page.getAttribute('#motion','aria-label'),'Play motion')
+  await page.click('#next')
+  assert.equal(await page.textContent('#shapeName'),'Lattice')
+  await page.click('#next')
+  assert.equal(await page.textContent('#shapeName'),'Helix')
+  await page.press('#drag','ArrowRight')
+  assert.ok(+await page.getAttribute('#drag','aria-valuenow')>0)
+  await page.click('#motion')
+  assert.equal(await page.getAttribute('#motion','aria-label'),'Pause motion')
+  await page.click('#motion')
+  for(const width of [1920,1366,1024,941,820,768,760,430,390,360,320]){
+   await page.setViewportSize({width,height:840})
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector('h1 span').getBoundingClientRect().right<=innerWidth),'overflow at '+width)
+  }
+  await page.click('#menu')
+  await page.click('nav a[href="#protocol"]')
+  assert.equal(await page.getAttribute('#menu','aria-expanded'),'false')
+  await page.click('button[aria-controls="ex1"]')
+  assert.equal(await page.textContent('#modelCaption'),'SLH-DSA-SHAKE-256s')
+  await page.click('button[aria-controls="ex2"]')
+  for(const i of [1,2]){
+   await page.click('.switches button:nth-child('+i+')')
+   assert.equal(await page.textContent('#modelHint'),(12-i)+' of 12 votes')
+  }
+  await page.waitForFunction(h=>document.querySelector('#tip').textContent!==h,first)
+  console.log('Layouts, motion, models, mobile navigation, live blocks',first,'→',await page.innerText('#tip'))
+  await page.route('**/v1/blocks*',r=>r.fulfill({json:{blocks:[{height:1,chain:'wrong'}]}}))
+  await page.waitForSelector('#retry:visible')
+  assert.equal(await page.locator('#rows a').count(),5)
+  assert.equal(await page.textContent('#health'),'Feed delayed')
+  await page.unroute('**/v1/blocks*')
+  await page.click('#retry')
+  await page.waitForSelector('body.online')
+  assert.deepEqual(errors,[])
+  console.log('Invalid feed rejection, last known data and retry passed')
+ } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

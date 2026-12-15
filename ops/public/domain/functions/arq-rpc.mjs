@@ -23,7 +23,7 @@ const page = `<!doctype html>
 <div class="copy"><code id="url">https://rpc.arq.fyi</code><button type="button">Copy URL</button></div>
 <dl><div><dt>Network</dt><dd>ARQ EVM</dd></div><div><dt>Chain ID</dt><dd>1095913729</dd></div><div><dt>Gas token</dt><dd>wGH0ST</dd></div><div><dt>Decimals</dt><dd>18</dd></div></dl>
 </section>
-<footer><a href="https://wallet.arq.fyi/evm/">GH0ST Wallet ↗</a><a href="https://explorer.arq.fyi/">Explorer ↗</a><a href="https://docs.arq.fyi/">Docs ↗</a></footer>
+<footer><a href="https://arq.fyi/network/">+ Add ARQ to wallet</a><a href="https://wallet.arq.fyi/evm/">GH0ST Wallet ↗</a><a href="https://explorer.arq.fyi/">Explorer ↗</a><a href="https://docs.arq.fyi/">Docs ↗</a></footer>
 </main></body></html>`
 function fail(status,message){
   return Response.json({jsonrpc:'2.0',id:null,error:{code:-32000,message}}, {status,headers:base})

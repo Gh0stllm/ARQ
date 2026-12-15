@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/launch.css">
 <script type="module" src="/launch.js"></script>
-<link rel="stylesheet" href="/modes.css">
+<link rel="stylesheet" href="/projects.css">
+<link rel="stylesheet" href="/network/add.css">
 </head>
 <body>
 <div id="launch" data-end="2026-12-15T14:31:53.074Z">
@@ -35,17 +36,18 @@
  <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3"/></symbol>
  <symbol id="play" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z" fill="currentColor"/></symbol>
 </svg>
-<a href="#protocol" class="skip">Skip to protocol</a>
+<a href="#ecosystem" class="skip">Skip to projects</a>
 <header>
  <div class="wrap top">
   <a class="brand" href="#home" aria-label="ARQ home"><img src="/assets/arq-icon.png" alt="">ARQ</a>
   <nav id="nav" aria-label="Main">
-   <a href="#protocol">Protocol</a><a href="#network">Network</a><a href="#ecosystem">Ecosystem</a><a href="https://wallet.arq.fyi/">Wallet <svg><use href="#ne"/></svg></a>
+   <a href="#ecosystem">Projects</a><a href="#models">AI</a><a href="#protocol">Protocol</a><a href="#network">Network</a>
+   <a href="https://bridge.arq.fyi/">Bridge <svg><use href="#ne"/></svg></a>
    <a href="https://docs.arq.fyi/">Docs <svg><use href="#ne"/></svg></a>
   </nav>
   <div class="tools">
    <button id="motion" class="round" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
-   <a href="https://bridge.arq.fyi/" class="pill outline">Bridge GH0ST <svg><use href="#ne"/></svg></a>
+   <a href="/network/" class="pill outline add"><b aria-hidden="true">+</b> Add ARQ to wallet</a>
    <button id="menu" class="round" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation"><i></i><i></i></button>
   </div>
  </div>
@@ -58,10 +60,10 @@
   <div class="copy">
    <div class="kicker"><span class="spark"></span>GH0ST ECOSYSTEM</div>
    <h1><span>Post-quantum</span><em>Layer 1.</em></h1>
-   <p>ARQ secures every block with two kinds of signatures, one built on lattices and one on hashes.</p>
+   <p>One network for payments and AI. Twelve validators secure ARQ with lattice and hash-based signatures.</p>
    <div class="actions">
-    <a class="pill gold" href="https://explorer.arq.fyi/">Launch explorer <svg><use href="#ne"/></svg></a>
-    <a class="pill subtle" href="#protocol">How it works <svg class="down"><use href="#arr"/></svg></a>
+    <a class="pill gold" href="#ecosystem">Explore projects <svg class="down"><use href="#arr"/></svg></a>
+    <a class="pill subtle" href="https://wallet.arq.fyi/">Open wallet <svg><use href="#ne"/></svg></a>
    </div>
   </div>
   <div class="kinetic">
@@ -83,8 +85,119 @@
   <a href="#protocol" class="stat" data-step="0"><svg><use href="#shield"/></svg><span><small>Signature security</small><strong>Category 5</strong></span></a>
  </div>
 </section>
+<section id="ecosystem" class="band wrap reveal">
+ <div class="kicker"><span class="index">01</span>Ecosystem</div>
+ <div class="sectionHead"><h2>Explore <em>ARQ.</em></h2><a class="textLink" href="/network/">+ Add ARQ to wallet</a></div>
+ <div class="tiles">
+   <a class="tile" href="https://wallet.arq.fyi/" data-page="wallet">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>GH0ST Wallet</h3><p>Create a passkey wallet or open your existing one.</p></div>
+   </a>
+   <a class="tile" href="https://bridge.arq.fyi/" data-page="bridge">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>GH0ST Bridge</h3><p>Move GH0ST between Robinhood Chain and ARQ EVM.</p></div>
+   </a>
+   <a class="tile" href="https://explorer.arq.fyi/" data-page="explorer">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Explorer</h3><p>Follow each block, payment and certificate.</p></div>
+   </a>
+   <a class="tile" href="https://docs.arq.fyi/" data-page="docs">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Documentation</h3><p>Start with the wallet guide or explore the protocol.</p></div>
+   </a>
+   <a class="tile" href="https://explorer.arq.fyi/validators/" data-page="explorer/validators">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Validators</h3><p>See which seats voted and which votes made the certificate.</p></div>
+   </a>
+   <a class="tile" href="https://mine.arq.fyi/" data-page="mine">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Mining trial</h3><p>Try the browser or terminal miner. Rewards are off.</p></div>
+   </a>
+ </div>
+ <div class="more-links">
+  <a href="https://wallet.arq.fyi/download/">Wallet downloads ↗</a>
+  <a href="https://wallet.arq.fyi/evm/">ARQ EVM ↗</a>
+  <a href="https://rpc.arq.fyi/">RPC ↗</a>
+  <a href="https://docs.arq.fyi/formation/">Block formation ↗</a>
+  <a href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat">GitHub ↗</a>
+ </div>
+</section>
+<section class="band wrap reveal" id="models">
+ <div class="kicker"><span class="index">02</span>AI on ARQ</div>
+ <div class="sectionHead"><h2>Choose a <em>model.</em></h2><a href="https://explorer.arq.fyi/models/" class="textLink">Activity receipts ↗</a></div>
+ <p class="guide">Execution layer models are ordered by <a href="https://docs.arq.fyi/#chat-speed">median reply time</a>. Green dots show which pages responded.</p>
+ <div class="tiles" data-chat-list>
+   <a class="tile" href="https://phi.arq.fyi/" data-page="phi">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Phi-4 Mini</h3><p>Median 1.3s</p></div>
+   </a>
+   <a class="tile" href="https://gemma.arq.fyi/" data-page="gemma">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Gemma 3 4B</h3><p>Median 1.4s</p></div>
+   </a>
+   <a class="tile" href="https://phi.arq.fyi/glm-open/" data-page="phi/glm-open">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Huihui GLM-4.7</h3><p>Median 1.8s</p></div>
+   </a>
+   <a class="tile" href="https://gemma.arq.fyi/glm/" data-page="gemma/glm">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>GLM-4.7 Flash</h3><p>Median 1.9s</p></div>
+   </a>
+   <a class="tile" href="https://gemma.arq.fyi/huihui/" data-page="gemma/huihui">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Huihui Qwen3</h3><p>Median 1.9s</p></div>
+   </a>
+   <a class="tile" href="https://phi.arq.fyi/dolphin/" data-page="phi/dolphin">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Dolphin Mistral</h3><p>Median 2.7s</p></div>
+   </a>
+   <a class="tile" href="https://qwen.arq.fyi/" data-page="qwen">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Qwen3 1.7B</h3><p>Median 8.4s</p></div>
+   </a>
+   <a class="tile" href="https://gpt.arq.fyi/" data-page="gpt">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>GPT-5.2 Distill</h3><p>Median 11.3s</p></div>
+   </a>
+   <a class="tile" href="https://kimi.arq.fyi/" data-page="kimi">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Kimi 2.5 Distill</h3><p>Median 13.5s</p></div>
+   </a>
+   <a class="tile" href="https://opus.arq.fyi/" data-page="opus">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Opus 4.6 Distill</h3><p>Median 17.0s</p></div>
+   </a>
+   <a class="tile" href="https://qwen.arq.fyi/public.html" data-page="qwen/public.html">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>Public Qwen</h3><p>On-chain prompts</p></div>
+   </a>
+   <a class="tile" href="https://gpt2.arq.fyi/" data-page="gpt2">
+    <canvas aria-hidden="true" width="420" height="156"></canvas>
+    <div class="tile-head"><small>Checking page</small><svg><use href="#ne"/></svg></div>
+    <div class="tile-info"><h3>GPT-2</h3><p>Story completion</p></div>
+   </a>
+ </div>
+ <p class="guide">GPT, Kimi and Opus distills are Qwen derivatives. Public Qwen writes your prompt and reply to ARQ permanently.</p>
+</section>
 <section class="band wrap reveal" id="protocol">
- <div class="kicker"><span class="index">01</span>Protocol</div>
+ <div class="kicker"><span class="index">03</span>Protocol</div>
  <h2>Two signatures.<br>One <em>final block.</em></h2>
  <div class="lab">
   <div class="model">
@@ -98,14 +211,14 @@
    <article><h3><button aria-expanded="false" aria-controls="ex1"><span>02</span>Hash-based signature<i></i></button></h3>
     <div id="ex1" hidden><p>The same validator signs the same block again with SLH-DSA-SHAKE-256s. This time, verification follows a tree of hashes. Both signatures must pass for the vote to count.</p></div></article>
    <article><h3><button aria-expanded="false" aria-controls="ex2"><span>03</span>Validator quorum<i></i></button></h3>
-    <div id="ex2" hidden><p>Each server hosts four validators. Switch off any four seats and eight can still agree on a block. Switch off a fifth and the block waits.</p></div></article>
+    <div id="ex2" hidden><p>Each of three servers hosts four validators. A certificate needs eight votes. Try switching off five validators to see why a block would have to wait.</p></div></article>
    <a class="textLink" href="https://docs.arq.fyi/">Read the protocol docs <svg><use href="#ne"/></svg></a>
   </div>
  </div>
 </section>
 <section id="network" class="band reveal">
  <div class="wrap">
-  <div class="kicker"><span class="index">02</span>Network</div>
+  <div class="kicker"><span class="index">04</span>Network</div>
   <div class="sectionHead"><h2>Inside the <em>chain.</em></h2><a href="https://explorer.arq.fyi/" class="textLink">Open explorer <svg><use href="#ne"/></svg></a></div>
   <p class="lede">Open a block to inspect the signatures and the state its validators agreed on.</p>
   <div id="feed" role="region" aria-label="Recent blocks">
@@ -116,36 +229,7 @@
   <div class="note"><span id="feedStatus">Connecting to ARQ</span><button id="retry" hidden>Retry</button></div>
  </div>
 </section>
-<section id="ecosystem" class="band wrap reveal">
- <div class="kicker"><span class="index">03</span>Ecosystem</div>
- <h2>Step into <em>ARQ.</em></h2>
- <div class="paths">
-  <a href="https://wallet.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M26 10H6a3 3 0 0 1 0-6h17v6M3 7v18a3 3 0 0 0 3 3h20V10m2 6h-8v6h8z"/></svg></span><h3>GH0ST Wallet</h3><p>Set up your ARQ address and manage wGH0ST.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://bridge.arq.fyi/"><span class="badge"><img src="/assets/gh0st-mark.svg" alt=""></span><h3>GH0ST Bridge</h3><p>Move GH0ST between Robinhood and ARQ EVM with the same wallet.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://explorer.arq.fyi/"><span class="badge"><svg><use href="#cube"/></svg></span><h3>Explorer</h3><p>Look up a transaction, account or block.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://docs.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M16 8Q9 4 2 6v20q7-2 14 2 7-4 14-2V6q-7-2-14 2v20"/></svg></span><h3>Docs</h3><p>Learn about wallets, fees and finality.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://qwen.arq.fyi/public.html"><span class="badge"><svg viewBox="0 0 32 32"><path d="M4 7h9v9H4zM19 16h9v9h-9zM13 11h10v5"/></svg></span><h3>On-chain Qwen</h3><p>Mainnet validators run Qwen and record each step.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://gpt2.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M5 8l8 8-8 8m11-1h11"/></svg></span><h3>GPT-2 staging</h3><p>Mainnet archives GPT-2. Staging validators continue your story.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://mine.arq.fyi/"><span class="badge"><svg viewBox="0 0 32 32"><path d="M4 16l12-12 12 12-12 12zM4 16h24M16 4v24"/></svg></span><h3>Mining trial</h3><p>Try the browser or terminal miner.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://explorer.arq.fyi/validators/"><span class="badge"><svg><use href="#quorum"/></svg></span><h3>Validator map</h3><p>See mainnet votes and try the 12-seat staging layout.</p><svg><use href="#ne"/></svg></a>
-  <a href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat"><span class="badge"><svg viewBox="0 0 32 32"><path d="M11 9 3 16l8 7m10-14 8 7-8 7M19 4l-6 24"/></svg></span><h3>Source code</h3><p>Explore the Rust implementation on GitHub.</p><svg><use href="#ne"/></svg></a>
- </div>
-<h3>AI on ARQ · Fastest first</h3><p>Median time to a short reply. <a href="https://docs.arq.fyi/#chat-speed">How we measured ↗</a> · <a href="https://explorer.arq.fyi/models/">Live receipts ↗</a></p>
-<div class="paths" data-chat-list>
-<a href="https://phi.arq.fyi/" data-route="phi"><span class="badge">01</span><h3>Phi-4 Mini</h3><p>1.3s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://gemma.arq.fyi/" data-route="gemma"><span class="badge">02</span><h3>Gemma 3 4B</h3><p>1.4s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://phi.arq.fyi/glm-open/" data-route="glm-open"><span class="badge">03</span><h3>Huihui GLM-4.7</h3><p>1.8s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://gemma.arq.fyi/glm/" data-route="glm"><span class="badge">04</span><h3>GLM-4.7 Flash</h3><p>1.9s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://gemma.arq.fyi/huihui/" data-route="huihui"><span class="badge">05</span><h3>Huihui Qwen3</h3><p>1.9s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://phi.arq.fyi/dolphin/" data-route="dolphin"><span class="badge">06</span><h3>Dolphin Mistral</h3><p>2.7s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://qwen.arq.fyi/" data-route="qwen"><span class="badge">07</span><h3>Qwen3 1.7B</h3><p>8.4s · ARQ execution layer</p><svg><use href="#ne"/></svg></a>
-<a href="https://gpt.arq.fyi/" data-route="gpt-distill"><span class="badge">08</span><h3>GPT-5.2 Distill</h3><p>11.3s · Qwen derivative</p><svg><use href="#ne"/></svg></a>
-<a href="https://kimi.arq.fyi/" data-route="kimi-distill"><span class="badge">09</span><h3>Kimi 2.5 Distill</h3><p>13.5s · Qwen derivative</p><svg><use href="#ne"/></svg></a>
-<a href="https://opus.arq.fyi/" data-route="opus-distill"><span class="badge">10</span><h3>Opus 4.6 Distill</h3><p>17.0s · Qwen derivative</p><svg><use href="#ne"/></svg></a>
-</div>
-<div class="ai-modes"><dl aria-label="ARQ inference modes"><div><dt>Regular</dt><dd>Chat on the ARQ execution layer.</dd></div><div><dt>Private</dt><dd>Browser encryption. The model server can read your message.</dd></div><div><dt>Public</dt><dd>Fully transparent, reproducible on-chain inference.</dd></div></dl></div>
-</section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#home"><img src="/assets/arq-icon.png" alt="">ARQ</a><a href="https://gh0st.fyi/">GH0ST ecosystem ↗</a><a href="#home">Back to top ↑</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="/assets/arq-icon.png" alt="">ARQ</a><a href="/network/">+ Add ARQ to wallet</a><a href="https://gh0st.fyi/">GH0ST ecosystem ↗</a><a href="#home">Back to top ↑</a></div></footer>
 </template>
 </body></html>
