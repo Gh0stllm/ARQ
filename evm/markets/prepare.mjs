@@ -37,6 +37,11 @@ export async function prepare(rpc,account,request){
    const buying=action==='buy'
    ;[output]=market.abi.decodeFunctionResult('quote',await call(to,market.abi.encodeFunctionData('quote',[buying,amount])))
    minimum=(output*(10000n-bps)+9999n)/10000n
+   if(request.floor!=null){
+    const floor=BigInt(request.floor)
+    if(floor<=0n||floor>output)throw Error('Price moved below your minimum. Refresh the DEX.')
+    if(floor>minimum)minimum=floor
+   }
    if(buying)value=amount*unit
    data=market.abi.encodeFunctionData(action,buying?[minimum,deadline]:[amount,minimum,deadline])
   }

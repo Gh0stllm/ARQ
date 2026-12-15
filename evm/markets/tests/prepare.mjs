@@ -21,4 +21,6 @@ for(const [k,v] of Object.entries({arq_accountPolicy:'standard',eth_chainId:'0x1
  await assert.rejects(prepare((m,a)=>k===m?v:rpc(m,a),owner,request))
 }
 await assert.rejects(prepare(rpc,owner,{...request,market:owner}))
+await assert.rejects(prepare(rpc,owner,{...request,floor:1000001n}))
+assert.equal((await prepare(rpc,owner,{...request,floor:999999n})).minimum,999999n)
 console.log('Unsigned transaction preparation and refusal checks passed')

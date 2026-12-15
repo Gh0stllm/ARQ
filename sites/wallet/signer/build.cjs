@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto')
+const deps=path.resolve('../../../gh0st-wallet/extension/node_modules')
+const out='dist/'
+fs.mkdirSync(out+'assets',{recursive:true})
+const meta=require(path.join(deps,'esbuild')).buildSync({entryPoints:['sign.js'],nodePaths:[deps],bundle:true,minify:true,metafile:true,platform:'browser',target:'chrome120',format:'iife',outfile:out+'sign.js',legalComments:'eof'})
+if(Object.keys(meta.metafile.inputs).some(f=>f.includes('@icp-sdk')||f.includes('login/')))throw Error('Unexpected identity dependency')
+const hash='sha384-'+crypto.createHash('sha384').update(fs.readFileSync(out+'sign.js')).digest('base64')
+fs.writeFileSync(out+'index.html',fs.readFileSync('index.html','utf8').replace('src="/sign.js"','integrity="'+hash+'" src="/sign.js"'))
+fs.writeFileSync(out+'_headers',fs.readFileSync('_headers','utf8').replace('APP_HASH',hash))
+for(const f of ['sign.css','_redirects'])fs.copyFileSync(f,out+f)
+for(const f of ['space-grotesk.ttf','ibm-plex-mono.woff2','wallet-128.png','IBM-Plex-Mono-LICENSE.txt','font-licenses.txt'])fs.copyFileSync('../assets/'+f,out+'assets/'+f)
+require('child_process').execFileSync(process.execPath,[fs.existsSync('../../../evm/markets/signer/build.mjs')?'../../../evm/markets/signer/build.mjs':'../../../arq-chain/evm/markets/signer/build.mjs',path.resolve(out)],{stdio:'inherit'})
