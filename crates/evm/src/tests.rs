@@ -92,7 +92,7 @@ fn market_vectors() -> Result<()> {
         let body = hex::decode(step["body"].as_str().unwrap())?;
         let apply = |h, raw: &[u8]| execute([34; 32], h, [0; 32], &state, raw, &balances, route);
         if name == "deploy" {
-            let old = apply(1_899_999, &body)?;
+            let old = apply(live::policy::FIRST - 1, &body)?;
             assert_eq!(
                 serde_json::from_slice::<Value>(&old.receipt)?["status"],
                 "0x0"

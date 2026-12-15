@@ -150,6 +150,8 @@ impl Successor {
                       "2dbe037751f430b1ab0a7bc0a851c9a72287da805689e9e604f14b357926fb2b"),
             90411 => ("f60effdd97d278fb2134078a5219e5e6b8deefafb0098f13ed5baf18c36ac2d2",
                       "5f48a96c6d03cf220296f83fa4ca2d27dd31fda68b9d98eea7f2c70df12224d8"),
+            92925 => ("56339adceb7c0ef4326db9449480d383c4c5a74b7c7a7e5b15c6bc526297bf79",
+                      "777ef10da874fce814f7177e2fe80f752855e66af3ea63d6fce11540d2ed45e3"),
             _ => anyhow::bail!("unknown archive checkpoint"),
         };
         ensure!(

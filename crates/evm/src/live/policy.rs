@@ -1,5 +1,4 @@
-//! Read-only policy membership for contracts. The deployment height is deliberately
-//! unset. Consensus must fix the same height in both execution and simulation.
+//! Read-only enrollment at a consensus height shared by execution and RPC simulation.
 use super::*;
 use revm::{
     ContextPrecompile,
@@ -10,10 +9,7 @@ use revm::{
 };
 use std::{collections::BTreeSet, sync::Arc};
 
-#[cfg(not(test))]
-const FIRST: Option<u64> = None;
-#[cfg(test)]
-const FIRST: Option<u64> = Some(1_900_000);
+pub(crate) const FIRST: u64 = 93_160;
 const ADDRESS: &str = "0x41525101000000000000000000000000000000fb";
 const COST: u64 = 1200;
 struct Registered(BTreeSet<Address>);
@@ -39,16 +35,16 @@ pub(super) fn install(
     height: u64,
     view: &View,
 ) -> Result<()> {
-    if !FIRST.is_some_and(|first| height >= first) {
+    if height < FIRST {
         return Ok(());
     }
     let addr = address(ADDRESS)?;
-    let seats = view
+    let accounts = view
         .policies
         .keys()
         .map(|a| address(a))
         .collect::<Result<_>>()?;
-    let check = Precompile::Stateful(Arc::new(Registered(seats)));
+    let check = Precompile::Stateful(Arc::new(Registered(accounts)));
     let defaults = evm.handler.pre_execution.load_precompiles();
     evm.handler.pre_execution.load_precompiles = Arc::new(move || {
         let mut next = defaults.clone();
@@ -56,4 +52,39 @@ pub(super) fn install(
         next
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn activation_and_canonical_membership() -> Result<()> {
+        let mut view = View::default();
+        let owner = Address::from([0x12; 20]);
+        view.policies.insert(hx(owner), hx([42; 2656]));
+        let input = [&[0; 12][..], owner.as_slice()].concat();
+        let probe = |height, bytes: &[u8]| -> Result<String> {
+            let request = json!({"to": ADDRESS,"data":hx(bytes)});
+            let result: Value = serde_json::from_str(&simulate_for(
+                serde_json::from_slice(&serde_json::to_vec(&view)?)?,
+                height,
+                &request.to_string(),
+                true,
+            )?)?;
+            ensure!(result["success"] == true, "query failed");
+            Ok(result["output"].as_str().unwrap().to_string())
+        };
+        assert_eq!(probe(FIRST - 1, &input)?, "0x");
+        assert_eq!(probe(FIRST, &input)?, format!("0x{:064x}", 1));
+        for bad in [&input[1..], &[0u8; 32], &[0xffu8; 32], &[0u8; 33]] {
+            assert_eq!(probe(FIRST, bad)?, hx([0; 32]));
+        }
+        let check = Registered([owner].into_iter().collect());
+        assert!(
+            check
+                .call(&input.into(), COST - 1, &Env::default())
+                .is_err()
+        );
+        Ok(())
+    }
 }

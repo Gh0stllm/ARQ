@@ -1,7 +1,7 @@
 //! One signed EVM transaction per native consensus body. The only monetary
 //! state is the selected reserve ledger. Account records contain code and nonces.
 use super::*;
-mod policy;
+pub(crate) mod policy;
 mod returns;
 mod typed;
 pub use returns::{BURN_GAS, ReturnRoute, consume_return};

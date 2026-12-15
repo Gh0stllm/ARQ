@@ -340,7 +340,8 @@ pub fn serve(root: &Path, me: usize) -> Result<()> {
     let journal = epoch.signer(&dir.join("signer"), me as u8, &vote)?;
     let local = Store::read_snapshot(&dir.join("db"))?;
     #[cfg(feature = "model-archive")]
-    for (height, path) in [(90411, "/opt/arq-rolling-pin-90411/pin"),
+    for (height, path) in [(92925, "/opt/arq-rolling-pin-92925/pin"),
+                           (90411, "/opt/arq-rolling-pin-90411/pin"),
                            (86997, "/opt/arq-bind-86997/pin")] {
         let pin = Path::new(path);
         if local.height() >= height && pin.join("snapshot").try_exists()? {
