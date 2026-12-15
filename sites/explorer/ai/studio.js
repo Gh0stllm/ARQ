@@ -12,7 +12,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function endpoint(url){return fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error();return r.json()})}
 function route(){
   if(/^#ai\/?$/.test(location.hash)){
-    location.replace('#ai/runs');
+    location.replace('#ai-on-arq');
     return;
   }
   const match=/^#ai\/runs(?:\/(\d{1,14}))?\/?$/.exec(location.hash);

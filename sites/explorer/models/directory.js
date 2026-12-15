@@ -7,7 +7,7 @@ export const models={
  'glm-open':['Huihui GLM-4.7','#ff95b8','ai.arq.fyi/glm-open/'],
  glm:['GLM-4.7 Flash','#a6d3ff','ai.arq.fyi/glm/'],
  huihui:['Huihui Qwen3','#ffa575','ai.arq.fyi/huihui/'],
- dolphin:['Dolphin 7B','#8abfff','ai.arq.fyi/dolphin/'],
+ dolphin:['Dolphin Mistral','#8abfff','ai.arq.fyi/dolphin/'],
  qwen:['Qwen3 1.7B','#ffe493','ai.arq.fyi/qwen/'],
  'gpt-distill':['GPT-5.2 Distill','#7de6bd','ai.arq.fyi/gpt/'],
  'kimi-distill':['Kimi 2.5 Distill','#b8adff','ai.arq.fyi/kimi/'],

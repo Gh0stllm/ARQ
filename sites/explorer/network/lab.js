@@ -76,7 +76,7 @@ function map(){
     <div id="hosts" class="hosts"></div><p class="note">Each group shares one machine. The test stops validator processes and keeps the server running. If one group signs two conflicting blocks, either other group can supply the four votes needed to complete a quorum.</p></section>
     <section class="band"><span class="label">Contabo rehearsal · 14 Dec 2026</span><h2>Four validators offline at a time</h2>
     <p>All twelve histories agreed after 21 blocks and 26 catch-up replays. The 18 ordinary intervals averaged 5.000 seconds. The deliberate seven-vote stop and recovery produced intervals of 12.68 and 7.32 seconds. The repeat also averaged 5.000 seconds over 18 ordinary intervals, ranging from 4.601 to 5.402 seconds. All twelve histories matched again after 31 catch-up replays. Each host recovered its compressed archive from every pair of four fragments.</p>
-    <div class="tabs"><a class="tag" href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/failover">Test records ↗</a><a href="https://docs.arq.fyi/#finality">Consensus guide ↗</a></div></section>`
+    <div class="tabs"><a class="tag" href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat/ops/failover">Test records ↗</a><a href="https://docs.arq.fyi/#finality">Consensus guide ↗</a></div></section>`
   function update(){
     const votes=hosts.filter(Boolean).length*4
     stats([['Validator seats','12'],['Simulated hosts online',hosts.filter(Boolean).length+' / 3'],['Votes needed',8]])
@@ -128,7 +128,7 @@ async function replay(){
     <section class="band"><span class="label">Four validators · Category 5</span><h2>From signed history</h2>
     <p>ARQ stores ${phi?"Phi’s":"Gemma’s"} Q4_K_M weights on this staging chain. Regular chat runs on the ARQ execution layer using a restored copy of the model. Four staging validators reconstructed the model, generated the same token IDs and replayed the ledger after a restart. Each block also carried three payments. The animation follows five-second slots. The recorded work time varies by block.</p>
     <p class="note">These are fixed 120-token samples. The last sentence can end mid-thought. Open Regular chat to ask a new question on the ARQ execution layer.</p>
-    <div class="tabs"><a class="tag" href="https://${view}.arq.fyi/">Chat with ${phi?"Phi":"Gemma"} ↗</a><a href="https://${view}.arq.fyi/onchain.html">Ask on staging ↗</a><a href="https://github.com/Gh0stllm/ARQ/tree/staging/validator-failover/ops/qwen/dual">Measurements ↗</a></div></section>`
+    <div class="tabs"><a class="tag" href="https://ai.arq.fyi/${view}/">Chat with ${phi?"Phi":"Gemma"} ↗</a><a href="https://explorer.arq.fyi/models/">Activity and archives ↗</a><a href="https://github.com/Gh0stllm/ARQ/tree/mainnet/participation-private-chat/ops/qwen/dual">Measurements ↗</a></div></section>`
   let run=0,interval=0
   function show(i){
     step=i;const b=r.blocks[run*6+i],item=r.runs[run]

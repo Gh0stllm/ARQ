@@ -6,7 +6,10 @@ const pages = [
   'qwen','gpt','kimi','opus','qwen/public.html','gpt2'
 ]
 async function check(key) {
-  const [host,path=''] = key.split('/')
+  // Check the same AI hub destinations as the homepage tiles.
+  const models = {'phi/glm-open':'glm-open','gemma/glm':'glm','gemma/huihui':'huihui','phi/dolphin':'dolphin'}
+  const isChat = ['phi','gemma','qwen','gpt','kimi','opus','qwen/public.html','gpt2'].includes(key) || Object.hasOwn(models,key)
+  const [host,path=''] = isChat ? ['ai',models[key] || key] : key.split('/')
   const url = 'https://' + host + '.arq.fyi/' + path + (path && !path.endsWith('.html') ? '/' : '')
   try {
     const r = await fetch(url, {method:'HEAD', redirect:'error', signal:AbortSignal.timeout(3500)})

@@ -23,13 +23,19 @@ def page(src,dst,slug):
  text=src.read_text()
  text=re.sub(r'((?:href|src)=")/(?!/|assets/)',r'\1/'+slug+'/',text)
  text=text.replace('="./assets/','="/assets/')
- for old,new in links.items():text=text.replace('href="'+old,'href="'+new)
+ # Match the nested model paths before the parent host.
+ for old in sorted(links,key=len,reverse=True):
+  text=text.replace('href="'+old,'href="'+links[old])
+ text=text.replace('href="https://ai.arq.fyi/','href="/')
  text=text.replace('href="https://arq.fyi/"','href="/" title="All ARQ models"')
  text=text.replace('rel="canonical" href="/','rel="canonical" href="https://ai.arq.fyi/')
  if slug in ('dolphin','glm-open','huihui','opus'):
   text=text.replace(' · ARQ</title>',' (Uncensored) · ARQ</title>')
   text=text.replace('<span></span></div>\n<h1>', ' (Uncensored)<span></span></div>\n<h1>')
  text=text.replace('<div id="library"', '<a class="link" href="/">All ARQ models ↗</a>\n<div id="library"')
+ if 'data-route="' in text:
+  choices=re.findall(r'<a href="([^"]+)" data-route="([^"]+)"',text)
+  assert len(choices)==10 and all(url=='/'+model.removesuffix('-distill')+'/' for url,model in choices),choices
  dst.write_text(text)
 copy(here,out,'index.html hub.css hub.js signatures.js directory.js')
 (out/'assets').mkdir()

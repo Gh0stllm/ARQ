@@ -42,3 +42,5 @@
 
 #ecosystem .markets{margin-top:16px}
 @media(min-width:601px){#ecosystem .markets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#models .variant{display:block;color:var(--accent);font:500 13px/1.45 Space,system-ui;letter-spacing:normal;margin-top:2px}
+#models .api-preview{color:var(--gold);font-size:15px;line-height:1.5}

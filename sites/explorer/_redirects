@@ -1,5 +1,6 @@
-/gemma/* https://gemma.arq.fyi/ 302!
-/phi/* https://phi.arq.fyi/ 302!
+https://arq.gh0st.fyi/ https://explorer.arq.fyi/ 302!
+/gemma/* https://ai.arq.fyi/gemma/ 302!
+/phi/* https://ai.arq.fyi/phi/ 302!
 /docs/formation https://docs.arq.fyi/formation/ 301!
 /docs/formation/* https://docs.arq.fyi/formation/:splat 301!
 /docs https://docs.arq.fyi/ 301!
@@ -7,7 +8,7 @@
 /formation https://docs.arq.fyi/formation/ 301!
 /formation/* https://docs.arq.fyi/formation/:splat 301!
 /gpt2 /#ai/runs 302!
-/ai /#ai/runs 302!
+/ai /#ai-on-arq 302!
 /v1/inference/:key https://vmi3773799.contaboserver.net/v1/inference/:key 200!
 /v1/qwen/:root https://vmi3773799.contaboserver.net/v1/qwen/:root 200!
 /v1/participation https://vmi3773799.contaboserver.net/v1/participation 200!
