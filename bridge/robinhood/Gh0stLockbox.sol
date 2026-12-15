@@ -36,7 +36,7 @@ contract Gh0stLockbox is ReentrancyGuard {
         verifier = verifier_;
     }
 
-    function checkDepositRoute(address, bytes32, uint256) internal view virtual {}
+    function checkDepositRoute(address, bytes32, uint256) internal virtual {}
     function checkReturnRoute(address) internal view virtual {}
 
     function deposit(uint256 tokenAmount, bytes32 arqRecipient) external nonReentrant {
