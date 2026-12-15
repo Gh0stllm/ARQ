@@ -1,20 +1,72 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GH0ST Bridge · ARQ</title><link rel="icon" href="/assets/arq-icon.png"><link rel="stylesheet" href="/bridge.css"></head>
-<body><header><a href="https://arq.fyi"><img width="36" src="/assets/arq-icon.png" alt="">ARQ</a><a href="https://explorer.arq.fyi" id="head">Explorer ↗</a></header>
-<main><section><small>GH0ST &nbsp; / &nbsp; CROSS-CHAIN</small><h1>Bridge<span>.</span></h1>
-<canvas width="840" height="416" aria-label="A lattice connecting the two networks"></canvas>
-<div id="lights" aria-label="Certificate seats on the latest checked ARQ block"></div>
-<p id="cert">Checking the latest ARQ certificate…</p></section>
-<article><div class="row"><strong id="from">Robinhood</strong><button id="flip" aria-label="Reverse direction">⇄</button><strong id="to">ARQ EVM</strong></div>
-<label for="amount" id="label">Send GH0ST</label><div class="row entry"><input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"><img width="32" src="/assets/gh0st-mark.svg" alt=""></div>
-<p id="balance">Use the same wallet on both networks</p>
-<div class="row"><label>You receive</label><strong id="receive">—</strong></div>
-<div class="row"><label>Network fees</label><span id="fee">Robinhood ETH</span></div>
-<details><summary id="owner">Account details</summary><p id="address">Connect a standard EVM wallet to check your ARQ address.</p></details>
-<button id="go">Connect wallet</button><progress id="progress" max="4" value="0" hidden></progress>
-<p id="status" role="status">Select Rabby or your connected EVM wallet.</p><a id="receipt" hidden target="_blank" rel="noopener">View receipt ↗</a>
-</article></main>
-<aside><details><summary>What happens to my GH0ST?</summary><p>Robinhood holds your GH0ST. After ten more Robinhood blocks, the three ARQ servers check the deposit against two RPC providers. Your wGH0ST goes to your matching ARQ EVM account.</p><p>On return, your wallet signs an exact payout. ARQ charges 0.000142949 wGH0ST. After the burn, eight bridge keys authorize the payout and the relayer pays Robinhood gas. ARQ uses Category 5 certificates. Robinhood trusts eight Ethereum signatures, held on three servers. Two servers together hold enough keys to authorize a payout.</p><p>Capacity is 8,000,000 GH0ST. Each wallet can deposit 100,000 GH0ST per rolling 24 hours. Each payout can be up to 10,000 GH0ST. All wallets share a rolling 24-hour payout limit of 100,000 GH0ST. If others use that limit, your payout may have to wait. Use a standard EVM account you control. Smart contract wallets and protected accounts are unavailable here.</p></details></aside>
-<footer><a href="https://wallet.arq.fyi/">Wallet ↗</a><a href="https://docs.arq.fyi/#bridge">Docs ↗</a><a href="https://robinhoodchain.blockscout.com/address/0x832702ba2a6f584dd1fbb8c6659b766fb192a348">Escrow ↗</a></footer>
-<script defer src="/bridge.js" integrity="HASH"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0b">
+<title>GH0ST Bridge · Robinhood ↔ ARQ</title>
+<link rel="icon" href="/assets/gh0st-mark.svg">
+<link rel="stylesheet" href="/bridge.css">
+<script defer src="/bridge.js" integrity="HASH"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://arq.fyi/" aria-label="ARQ home"><img src="/assets/gh0st-mark.svg" alt="">GH0ST<span>Bridge</span></a>
+  <div class="tabs" role="tablist" aria-label="Bridge views">
+    <button id="moveTab" role="tab" aria-controls="bridgeView" aria-selected="true"><svg viewBox="0 0 20 20"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>Bridge</button>
+    <button id="storyTab" role="tab" aria-controls="story" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20"><path d="M8 4Q8 11 1 11Q8 11 8 18Q8 11 15 11Q8 11 8 4ZM15 1v6m-3-3h6"/></svg>What’s happening?</button>
+  </div>
+  <nav aria-label="ARQ"><a href="https://docs.arq.fyi/#bridge" target="_blank" rel="noopener">Docs ↗</a><a class="border" href="https://wallet.arq.fyi/" target="_blank" rel="noopener">Wallet ↗</a></nav>
+</header>
+<main>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div id="bridgeView" role="tabpanel" aria-labelledby="moveTab">
+  <section class="card">
+    <div class="heading"><h1>Bridge</h1>
+      <div class="readout"><div class="live" id="cert">Checking ARQ…</div><div id="lights" aria-label="Latest ARQ certificate seats"></div></div>
+    </div>
+    <div class="panel">
+      <div class="row"><span>From</span><strong class="network" id="from">Robinhood</strong></div>
+      <div class="row amount"><label hidden for="amount" id="label">Send GH0ST</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"><strong class="token"><img src="/assets/gh0st-mark.svg" alt=""><span id="token">GH0ST</span></strong></div>
+      <div class="small" id="balance">Use the same wallet on both networks</div>
+    </div>
+      <div class="swap"><button id="flip" aria-label="Reverse bridge direction" title="Reverse direction"><svg viewBox="0 0 22 22"><path d="M7 18V4L3 8M15 4v14l4-4"/></svg></button></div>
+    <div class="panel">
+      <div class="row"><span>To</span><strong class="network" id="to">ARQ EVM</strong></div>
+      <div class="row amount"><output for="amount" aria-label="You receive" id="receive" class="zero">—</output><strong class="token"><img src="/assets/gh0st-mark.svg" alt=""><span id="outToken">wGH0ST</span></strong></div>
+      <div class="small">1 GH0ST = 1 wGH0ST</div>
+    </div>
+    <details class="account"><summary id="owner">Account details</summary><p id="address">Connect a standard EVM wallet to check your ARQ address.</p></details>
+    <div class="row terms"><span>Network fee</span><span id="fee">Robinhood ETH</span></div>
+    <button id="go" class="primary">Connect wallet</button>
+    <progress id="progress" max="4" value="0" hidden aria-label="Bridge progress"></progress>
+    <p id="status" role="status">Select Rabby or your connected EVM wallet.</p>
+    <a id="receipt" hidden target="_blank" rel="noopener">View receipt ↗</a>
+  </section>
+  <div class="under"><button id="how"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-8v.3"/></svg>Route details</button><button id="proof"><svg viewBox="0 0 20 20"><path d="M10 2l7 3v5q0 5-7 8-7-3-7-8V5Z M7 10l2 2 4-4"/></svg>Category 5 signatures</button></div>
+  </div>
+  <section id="story" class="card" role="tabpanel" aria-labelledby="storyTab" hidden>
+    <div class="row storyhead"><h1>What’s happening?</h1><button id="storyClose" aria-label="Return to bridge">×</button></div>
+    <div class="routes" aria-label="Choose direction"><button id="inward" aria-pressed="true">Robinhood → ARQ</button><button id="outward" aria-pressed="false">ARQ → Robinhood</button></div>
+    <button id="follow" hidden></button>
+    <div class="theatre"><canvas id="diagram" aria-hidden="true"></canvas>
+      <div class="row frame"><span id="part"></span><button id="auto" aria-label="Pause walkthrough"></button></div>
+    </div>
+    <div id="chapters" aria-label="Walkthrough steps"></div>
+    <div class="words"><h2 id="topic"></h2><p id="narrative"></p></div>
+    <div id="quorum" hidden>
+      <div class="row"><span>Try the quorum rule</span><span id="quorumStatus" role="status"></span></div>
+      <div class="row" id="seats" role="group" aria-label="Toggle simulated validators"></div>
+    </div>
+    <details id="more"><summary>Under the hood</summary><p id="technical"></p></details>
+    <div class="row movieButtons"><button id="prev" class="secondary">← Back</button><button id="forward" class="primary">Next →</button></div>
+  </section>
+</main>
+<footer>
+ <div class="footLinks"><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener"><span id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="head">ARQ explorer ↗</span></a></div>
+ <button id="motion" aria-label="Pause animations" title="Pause animations"></button>
+ <div class="footLinks"><a href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">Validators ↗</a><a href="https://robinhoodchain.blockscout.com/address/0x832702ba2a6f584dd1fbb8c6659b766fb192a348">Escrow ↗</a></div>
+</footer>
+<dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title">Route details</h2><button id="close" aria-label="Close">×</button></div>
+<div id="content"><p>Robinhood holds your GH0ST. After ten more Robinhood blocks, the three ARQ servers check the deposit against two RPC providers. Your wGH0ST goes to your matching ARQ EVM account.</p><p>On return, your wallet signs an exact payout. ARQ charges 0.000142949 wGH0ST. After the burn, eight bridge keys authorize the payout and the relayer pays Robinhood gas. ARQ uses Category 5 certificates. Robinhood trusts eight Ethereum signatures, held on three servers. Two servers together hold enough keys to authorize a payout.</p><p>Capacity is 8,000,000 GH0ST. Each wallet can deposit 100,000 GH0ST per rolling 24 hours. Each payout can be up to 10,000 GH0ST. All wallets share a rolling 24-hour payout limit of 100,000 GH0ST. If others use that limit, your payout may have to wait. Use a standard EVM account you control. Smart contract wallets and protected accounts are unavailable here.</p></div></dialog>
+</body></html>

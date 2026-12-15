@@ -221,7 +221,7 @@ function render(){
  $('amount').disabled=busy||!!resume
  try{
   const n=units($('amount').value)-(out?totalFee:0n)
-  $('receive').textContent=n>0?fmt(n)+(out?' GH0ST':' wGH0ST'):'—'
+  $('receive').textContent=n>0?fmt(n):'—'
  }catch{$('receive').textContent='—'}
 }
 $('go').onclick=async()=>{if(busy)return;busy=true;render();try{if(!addr)await act();else await exclusive(navigator.locks,key(),act)}catch(e){say(e.message||'Check wallet activity before retrying.')}finally{busy=false;render()}}
@@ -236,16 +236,6 @@ $('amount').oninput=render
 $('flip').onclick=()=>{out=!out;render();$('receipt').hidden=$('progress').hidden=true;say('Check the direction before signing.');if(addr)balance().catch(e=>say(e.message))}
 function tick(){head().catch(()=>{$('cert').textContent='Checking ARQ connectivity…'})}
 tick();setInterval(tick,8000)
-const ctx=document.querySelector('canvas').getContext('2d')
-function draw(t){
- ctx.clearRect(0,0,840,416)
- for(let i=0;i<88;i++)for(let j=0;j<22;j++){
-  const u=i/87,v=(j-10.5)/10.5,phase=t*.001*(out?-1:1)
-  const z=4*Math.PI*u-phase+v*1.8,y=206+90*Math.sin(z*.54)*Math.sin(Math.PI*u)+v*(43+78*Math.cos(z)) 
-  const intensity=Math.pow(Math.max(0,Math.cos(6*u-phase*2)),8)
-  ctx.fillStyle='rgba(247,194,134,'+(.4+.52*intensity)+')'
-  ctx.beginPath();ctx.arc(22+u*794,y,1.85+2.1*intensity,0,Math.PI*2);ctx.fill()
- }
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(draw)
-}
-draw(0)
+// Only the presentation layer reads the rendered route and progress.
+import {mount} from './visuals.js'
+mount()

@@ -13,7 +13,7 @@ export const stories=[
  [
  ['wallet','Approval','Give the bridge a spending limit',
   'Your wallet checks the amount and the two addresses. If the bridge needs permission, it asks to spend exactly the GH0ST you entered.',
-  'Robinhood gas is paid in ETH. Wallets that support atomic calls can approve and deposit together. Other wallets show separate requests. For a smart account, the deposit event identifies the paying wallet even when another address submits the transaction.'],
+  'You pay Robinhood gas in ETH. If the allowance is zero, approve the exact amount first, then review the deposit. The same standard EVM account receives wGH0ST on ARQ.'],
  lock,
  ['confirm','Blocks','Count ten more blocks',
   'After the deposit lands, the bridge waits for ten more Robinhood blocks. Two RPC providers must report the same block hash at that height.',
@@ -25,11 +25,11 @@ export const stories=[
  ],
  [
  ['wallet','Wallet','Pin the return address',
-  'The connected Robinhood wallet is the destination. GH0ST Wallet shows its full address before signing, even if a smart wallet uses another account to submit transactions.',
-  'The ARQ wallet signs the exact beneficiary, amount and escrow. The bridge checks the signed transaction against the request and stops if the selected account changes. The private key stays in the wallet.'],
+  'The same 0x address holds your wGH0ST on ARQ EVM and receives GH0ST on Robinhood. Check the full address under Account details before signing.',
+  'Your EVM wallet signs a return request with the recipient, amount, fee and expiry block. The bridge checks the signature against your connected account.'],
  ['burn','Burn','Take wGH0ST out of circulation',
   'ARQ removes the amount you’re returning. This burn is permanent. Its receipt records who should receive GH0ST on Robinhood.',
-  'The ARQ burn fee is 0.000005981 wGH0ST. New accounts also pay 0.000007998 wGH0ST to register. You need enough wGH0ST for the amount and fees, including the network’s minimum gas balance.'],
+  'Each return costs 0.000142949 wGH0ST, including 0.000136968 for EVM gas and 0.000005981 for the burn. Enter 1 wGH0ST to receive 0.999857051 GH0ST.'],
  signatures,
  ['proof','Certificate','Check the burn certificate',
   'The GH0ST relayer checks the validator signatures, the burn ID and the exact Robinhood beneficiary before requesting a payout.',
@@ -39,7 +39,7 @@ export const stories=[
   'Robinhood checks the eight signatures, available backing and payout limits. Each burn can pay once. An unavailable signer quorum or a full daily limit can delay payment.'],
  ['credit','Receipt','Check the final transfer',
   'The bridge looks up the Robinhood receipt and checks that GH0ST moved from escrow to the exact wallet you chose.',
-  'The bridge checks both the token transfer and the release event for the same burn ID, amount and recipient. You can reopen the transfer in Activity on this browser to inspect both receipts.']
+  'The transfer and release events must match the same burn ID, amount and recipient. If you lose connection, use Resume tracking in the same browser.'],
  ]
 ]
 function text(c,s,x,y,color='#ddd3ef',size=12){
@@ -134,7 +134,7 @@ export function diagram({c,w,h},type,t,out,enabled){
     box(c,x+dx,y-23,8,6,mark,active?mark:'#251e34',2)
    }
    box(c,x,y,48,25,color,active?'#133235':'#1d192b',6)
-   text(c,'V'+(i+1),x,y+4,color,11)
+   text(c,'V'+i,x,y+4,color,11)
   }
   box(c,0,57,154,23,sufficient?green:warm)
   text(c,sufficient?'QUORUM REACHED':'NEED MORE VOTES',0,61,sufficient?green:warm,12)

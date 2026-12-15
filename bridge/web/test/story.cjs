@@ -35,7 +35,7 @@ const url=process.argv[2]||'https://bridge.gh0st.fyi'
   }
   await p.click('#forward');assert.equal(await p.inputValue('#amount'),'7.123456789')
   await p.click('#motion')
-  await p.click('#reverse')
+  await p.click('#flip, #reverse')
   await p.click('#proof')
   assert.equal(await p.innerText('#topic'),'Two signatures per validator')
   await p.screenshot({path:'quorum.png',fullPage:true,animations:'disabled'})

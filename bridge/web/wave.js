@@ -76,8 +76,8 @@ function followText(){
 }
 export function showStep(j,index){
  const map=j.out?[0,2,4,5,5]:[0,1,2,3,5,5]
- const status=j.out?['ARQ signature','Burn confirmation','Reserve payout','Delivery','Delivered']:['Approval','Deposit','Confirmations','Deposit proof','Credit','Delivered']
- const data={step:map[index],out:j.out,status:status[index]+(!j.out&&index===2?' '+(j.count||0)+'/10':'')}
+ const status=j.out?['ARQ signature','Burn confirmation','Escrow payout','Delivery','Delivered']:['Approval','Deposit','Confirmations','Deposit proof','Credit','Delivered']
+ const data={step:map[index],out:j.out,status:status[index]+(!j.out&&index===2&&Number.isInteger(j.count)?' '+(j.count||0)+'/10':'')}
  live=data;setRoute(j.out)
  if(opened&&following&&(chapter!==live.step||route!==live.out)){
   route=live.out;select(live.step)
@@ -101,8 +101,8 @@ function updateQuorum(){
 }
 for(let i=0;i<enabled.length;i++){
  const button=document.createElement('button')
- button.textContent='V'+(i+1)
- button.setAttribute('aria-label','Simulated validator '+(i+1))
+ button.textContent='V'+i
+ button.setAttribute('aria-label','Simulated validator '+i)
  button.onclick=()=>{
   playing=false;following=false;setPlayIcon();followText()
   enabled[i]=!enabled[i];updateQuorum()
