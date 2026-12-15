@@ -36,7 +36,11 @@
       <div class="row amount"><output for="amount" aria-label="You receive" id="receive" class="zero">—</output><strong class="token"><img src="/assets/gh0st-mark.svg" alt=""><span id="outToken">wGH0ST</span></strong></div>
       <div class="small">1 GH0ST = 1 wGH0ST</div>
     </div>
+    <div class="tools">
+    <button type="button" id="addRabby" aria-describedby="networkStatus"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add ARQ to Rabby</button>
     <details class="account"><summary id="owner">Account details</summary><p id="address">Connect a standard EVM wallet to check your ARQ address.</p></details>
+    </div>
+    <p id="networkStatus" role="status"></p>
     <div class="row terms"><span>Network fee</span><span id="fee">Robinhood ETH</span></div>
     <button id="go" class="primary">Connect wallet</button>
     <progress id="progress" max="4" value="0" hidden aria-label="Bridge progress"></progress>

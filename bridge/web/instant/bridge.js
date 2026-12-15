@@ -1,3 +1,4 @@
+import {arq,arqNetwork,mountRabby} from './rabby.js'
 import {exclusive,expiredUnused} from './session.mjs'
 import {getAddress,toQuantity} from 'ethers'
 import {instantBox as box,instantVerifier as verifier,instantRoster,chain,check,checkHead,verifyARQ,verifyRH,checkDeposit,evmAlias,abi,token,operator,scale,units,fmt,verifyBinding} from '../route.js'
@@ -5,7 +6,7 @@ import {makeReturn,totalFee} from '../../../evm/wallet/return.mjs'
 import {review} from '../../../evm/wallet/typed.mjs'
 const release={first:79125,epoch:'a7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15',roster:instantRoster,generation:2}
 const $=id=>document.getElementById(id),say=s=>$('status').textContent=s,sleep=t=>new Promise(r=>setTimeout(r,t))
-const one=1000000000n,ETH=one*one,arq='0x41525101',rh='0x1237'
+const one=1000000000n,ETH=one*one,rh='0x1237'
 let wallet,addr,out=false,busy=false,seq=0
 const wallets=new Set()
 window.addEventListener('eip6963:announceProvider',e=>wallets.add(e.detail.provider))
@@ -65,7 +66,7 @@ async function switchTo(id){
   try{await request('wallet_switchEthereumChain',[{chainId:id}])}
   catch(err){
    if(id!==arq||err.code===4001)throw err
-   await request('wallet_addEthereumChain',[{chainId:arq,chainName:'ARQ EVM',nativeCurrency:{name:'Wrapped GH0ST',symbol:'wGH0ST',decimals:18},rpcUrls:['https://rpc.arq.fyi']}])
+   await request('wallet_addEthereumChain',[arqNetwork()])
    await request('wallet_switchEthereumChain',[{chainId:id}])
   }
  }
@@ -217,14 +218,15 @@ function render(){
  const done=resume?.done===true
  $('go').textContent=!addr?'Connect wallet':done?'Start a new transfer':resume?'Resume tracking':out?'Review return':'Review deposit'
  $('flip').disabled=busy||!!resume
- $('go').disabled=busy
+ $('addRabby').disabled=$('go').disabled=busy||networkPending()
  $('amount').disabled=busy||!!resume
  try{
   const n=units($('amount').value)-(out?totalFee:0n)
   $('receive').textContent=n>0?fmt(n):'—'
  }catch{$('receive').textContent='—'}
 }
-$('go').onclick=async()=>{if(busy)return;busy=true;render();try{if(!addr)await act();else await exclusive(navigator.locks,key(),act)}catch(e){say(e.message||'Check wallet activity before retrying.')}finally{busy=false;render()}}
+const networkPending=mountRabby(()=>busy)
+$('go').onclick=async()=>{if(busy||networkPending())return;busy=true;render();try{if(!addr)await act();else await exclusive(navigator.locks,key(),act)}catch(e){say(e.message||'Check wallet activity before retrying.')}finally{busy=false;render()}}
 window.addEventListener('storage',e=>{
  if(addr&&e.key===key()){
   $('amount').value=''

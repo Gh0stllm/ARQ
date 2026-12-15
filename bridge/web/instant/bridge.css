@@ -192,7 +192,7 @@ footer{font-size:10px;padding:0 14px;height:48px}.footLinks{gap:13px}#motion{pos
 #lights .on{background:var(--mint);box-shadow:0 0 6px #79e7be40}
 .network:before{content:'';width:21px;height:21px;border-radius:50%;background:#15111d url(/assets/arq-icon.png) center/contain no-repeat}
 body:not(.returning) #from:before,body.returning #to:before{content:'R';background:#c5ff41;color:#131709;display:grid;place-items:center;font:700 12px Space}
-.account{margin:17px 4px 0;color:#d9d2e9;font-size:13px}
+.account{margin:0;color:#d9d2e9;font-size:13px}
 .account summary{cursor:pointer;width:fit-content}
 .account summary:hover,#receipt{color:var(--accent)}
 #address,#balance,#status{overflow-wrap:anywhere}
@@ -204,3 +204,13 @@ body:not(.returning) #from:before,body.returning #to:before{content:'R';backgrou
 #progress{accent-color:var(--mint);margin:14px 0 0;display:block;width:100%;height:7px}
 #content p{color:#cbc6d9;font-size:14px;line-height:1.6;margin:14px 0 0}
 @media(max-width:460px){.amount{gap:6px}.token img{width:23px}.token{font-size:14px;gap:5px}#balance{font-size:10px}#lights{gap:3px}#seats button:before{margin-right:2px}#seats button{font-size:10px}#motion{padding:6px}.footLinks{gap:7px}}
+
+.tools{margin:12px 3px 0;display:flow-root}
+.account summary{line-height:34px}
+#address{clear:both}
+#addRabby{float:right;display:flex;align-items:center;gap:5px;padding:8px 11px;font-size:13px;color:#dac6ff;background:#261e39;border:1px solid #54406f;border-radius:12px;font-weight:550}
+#addRabby svg{width:15px;height:15px}
+#addRabby:hover:not(:disabled){background:#382955;border-color:#9874d7;color:white}
+#networkStatus{color:#d7c7f1;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#networkStatus:not(:empty){margin:10px 4px 0}
+@media(max-width:380px){.tools{margin-inline:0}.account,#addRabby{font-size:12px}#addRabby{padding:8px 6px;gap:2px}}
