@@ -4,7 +4,10 @@ import {chain} from '../../epoch-certificate.mjs'
 import {fetchCertificate,certify} from '../../wallet/certificates.mjs'
 import {sha3_256} from '@noble/hashes/sha3.js'
 import {id as symbolHash,ZeroAddress,hexlify,getAddress,getCreateAddress,keccak256,toBeHex,zeroPadValue} from 'ethers'
-import {factory,market} from '../compile.mjs'
+import {seedReview,preflight,verifySeed} from '../funded.mjs'
+import {fundedAddress,issuer} from '../luma-config.mjs'
+import {lumaAddress} from '../release.mjs'
+import {factory,market,funded} from '../compile.mjs'
 import {prepare} from '../prepare.mjs'
 import {activation,factoryAddress,expectedFactory} from '../release.mjs'
 import {format,unit,parse,validate,supply} from '../web/math.mjs'
@@ -218,6 +221,11 @@ async function dashboard(){
  }
  note('Enrolled · ML-DSA-87 + SLH-DSA-SHAKE-256s')
  if(!factoryAddress&&s.nonce===1&&getCreateAddress({from,nonce:1})===expectedFactory)control('Review Launchpad deployment',()=>review(v,{action:'deploy'}))
+ if(location.hash==='#action=seedLuma'){
+  check(!fundedAddress&&s.nonce===3&&from===issuer,'LUMA deployment unavailable for this account.')
+  control('Review permanent LUMA seed',()=>review(v,{action:'seedLuma'}),true)
+  return
+ }
  const req=intent()
  if(req)control('Review '+req.action+' · '+req.ticker,()=>review(v,req),true)
  control('Send wGH0ST to an ARQ EVM account',()=>transfer(v))
@@ -236,7 +244,9 @@ async function review(v,req){
  const enrollment=action==='enroll'
  check(enrollment?s.kind==='standard'&&s.nonce===0:s.kind==='protected','Account policy changed.')
  let result
- if(enrollment||action==='transfer'){
+ const seeding=action==='seedLuma'
+ if(seeding)result=await seedReview(rpc,from)
+ else if(enrollment||action==='transfer'){
   const to=enrollment?reg:req.to,value=enrollment?0n:req.amount*unit,gasLimit=enrollment?80000n:21000n
   if(!enrollment){
    check(value>0n&&to!==from&&!/^0x41525101/i.test(to)&&BigInt(to)>65535n,'Invalid transfer.')
@@ -251,7 +261,7 @@ async function review(v,req){
  check(s.balance>=maxFee+tx.value,'Insufficient wGH0ST for amount and gas.')
  if(action==='launch')check(maxFee<=1100000n*unit,'Launch fee exceeds 0.0011 wGH0ST.')
  if(action==='deploy')check(maxFee<=1700000n*unit&&await rpc('eth_getCode',[expectedFactory,'latest'])==='0x'&&BigInt(await rpc('eth_getTransactionCount',[expectedFactory,'latest']))===0n,'Deployment terms changed.')
- const address=action==='deploy'?getCreateAddress({from,nonce:tx.nonce}):null
+ const address=(action==='deploy'||seeding)?getCreateAddress({from,nonce:tx.nonce}):null
  start()
  const launching=action==='launch'
  if(launching){
@@ -259,6 +269,16 @@ async function review(v,req){
   note('2 / 2  ·  Review launch on ARQ')
   note('1 billion tokens in the pool · You receive 0\nNo starting deposit · 0.30% trading fee\n10 wGH0ST reserve cap · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
   add('h2','Max fee '+format(maxFee/unit)+' wGH0ST')
+ }else if(seeding){
+  add('h2','Permanently seed LUMA')
+  note('10,000 wGH0ST · No refund or owner withdrawal. You receive no tokens or LP shares.')
+  note('All 1 billion LUMA enter the pool. Trading opens immediately at 10 wGH0ST per million before fees. No reserve cap. Pool fee 0.30%.')
+  note('The legacy contract remains callable at')
+  add('code',lumaAddress)
+  note('New token and pool')
+  add('code',address)
+  note('Expected runtime hash')
+  add('code',funded.hash)
  }else if(req.draft){
   launchTitle(req.draft)
   note('First launch · Enroll this wallet once. You will review the token separately.')
@@ -266,22 +286,24 @@ async function review(v,req){
  note('ARQ EVM · Account')
  add('code',from)
  if(enrollment){note('Permanently require both post-quantum signatures for this account. Standard Rabby signing will no longer work for it.');add('code',v.publicKeyHash)}
- if(address){note('Create the fixed Launchpad contract at');add('code',address);note('Expected runtime hash');add('code',factory.hash)}
+ if(action==='deploy'){note('Create the fixed Launchpad contract at');add('code',address);note('Expected runtime hash');add('code',factory.hash)}
  if(tx.to){note('Destination');add('code',tx.to)}
- if(address)note('Limited release · 8 markets · 10 wGH0ST reserve limit each\n1 billion tokens per market · Zero creator allocation\n0.30% trading fee · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
+ if(action==='deploy')note('Limited release · 8 markets · 10 wGH0ST reserve limit each\n1 billion tokens per market · Zero creator allocation\n0.30% trading fee · 1,000 virtual wGH0ST for pricing only. Residual fees stay locked.')
+ if(minimum&&tx.to===fundedAddress)note('LUMA · Funded pool · No reserve cap')
  if(minimum){
   const buy=action==='buy',asset=buy?req.ticker:'wGH0ST'
   note('Pay '+format(req.amount)+' '+(buy?'wGH0ST':req.ticker)+'\nQuoted '+format(output)+' '+asset+'\nMinimum '+format(minimum)+' '+asset+' · '+(Number(req.slippageBps)/100).toFixed(2)+'% tolerance')
  }
  if(launching)note('Value 0 wGH0ST · Nonce '+tx.nonce+' · Valid through block '+deadline)
  else note('Value '+format(tx.value/unit)+' wGH0ST\nMaximum fee '+format(maxFee/unit)+' wGH0ST\nNonce '+tx.nonce+(deadline?' · Valid through block '+deadline:''))
- control(launching?'Sign and launch '+req.ticker+' with passkey':'Sign and submit with passkey',()=>exclusive(async()=>{
+ control(seeding?'Sign and seed 10,000 wGH0ST':launching?'Sign and launch '+req.ticker+' with passkey':'Sign and submit with passkey',()=>exclusive(async()=>{
   check(!read(pending)&&read(storage).cipher===v.cipher,'Account changed or submission pending.')
   status.textContent='Verifying your passkey and preparing both signatures…'
   const signed=await unlock(v,async k=>{
    check(k.account===from,'Check your account.')
    return k.sign({...tx,nonce:Number(tx.nonce),data:enrollment?k.data:tx.data})
   })
+  if(seeding)await preflight(rpc,from)
   const fresh=await snapshot(from)
   check(fresh.active&&fresh.kind===s.kind&&fresh.nonce===Number(tx.nonce)&&fresh.balance>=maxFee+tx.value&&
    (!deadline||fresh.height+1n<deadline)&&!read(pending),'Quote or account changed. Review again.')
@@ -325,7 +347,8 @@ async function settle(row){
  const cert=certify(await fetchCertificate('/v1/blocks/'+height+'/finality/certificate.bin'),{chain,height,root:r.blockHash.slice(2)})
  check(hexlify(sha3_256(cert.body))===row.bodyHash&&new Set(cert.seats).size>=8,'The certified transaction differs.')
  const ok=r.status==='0x1'
- if(ok&&row.address)check(getAddress(r.contractAddress)===row.address&&keccak256(await rpc('eth_getCode',[row.address,'latest']))===factory.hash,'Unexpected deployed contract.')
+ if(ok&&row.action==='seedLuma')await verifySeed(rpc,r)
+ else if(ok&&row.address)check(getAddress(r.contractAddress)===row.address&&keccak256(await rpc('eth_getCode',[row.address,'latest']))===factory.hash,'Unexpected deployed contract.')
  if(ok&&row.action==='enroll')check((await snapshot(row.from)).kind==='protected','Enrollment unverified.')
  const launch=row.action==='launch'&&row.token
  const token=ok&&launch?await issued(row,r):null

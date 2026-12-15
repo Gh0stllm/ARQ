@@ -9,7 +9,8 @@ import {id,toBeHex,toQuantity,ZeroAddress} from 'ethers'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const launch=resolve(process.argv[2],'launch'),signer=resolve(process.argv[3])
 const csp=readFileSync(signer+'/_headers','utf8').match(/Content-Security-Policy: (.*)/)[1]
-const account='0x'+'22'.repeat(20)
+import {issuer,predicted} from '../luma-config.mjs'
+const account=issuer
 const b=await chromium.launch()
 try{
  const p=await b.newPage({viewport:{width:340,height:820}})
@@ -33,7 +34,7 @@ try{
    }
   }else{
    if(method.includes('send'))writes++
-   result={eth_chainId:'0x41525101',eth_gasPrice:'0x3b9aca00',eth_blockNumber:'0x18abc',eth_getTransactionCount:toQuantity(nonce),
+   result={eth_chainId:'0x41525101',eth_gasPrice:'0x3b9aca00',eth_blockNumber:'0x18abc',eth_getTransactionCount:toQuantity(params[0]===predicted?0:nonce),
     eth_getBalance:toQuantity(balance*1000000000n),arq_accountPolicy:kind,eth_getLogs:[],eth_estimateGas:toQuantity(gas)}[method]
    assert.notEqual(result,undefined)
   }
@@ -51,6 +52,15 @@ try{
    headers:wallet?{'content-security-policy':csp}:{}})
  })
  await p.addInitScript(a=>{if(location.hostname==='signer.arq.fyi')localStorage.setItem('gh0st.protected.v1',JSON.stringify({account:a,cipher:'unused'}))},account)
+ balance=10000001562961n
+ await p.goto('https://signer.arq.fyi/protected/#action=seedLuma')
+ await p.getByText('Review permanent LUMA seed').click()
+ await p.getByText('Sign and seed 10,000 wGH0ST').waitFor()
+ const panel=await p.innerText('#panel')
+ assert(panel.includes(predicted)&&panel.includes(lumaAddress)&&panel.includes('Value 10000 wGH0ST')&&panel.includes('Maximum fee 0.00101467'))
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.equal(writes,0)
+ balance=2000000n
  await p.goto('https://launch.arq.fyi/#launch')
  await p.fill('#name','Luma')
  await p.getByText('LUMA is taken.',{exact:false}).waitFor()

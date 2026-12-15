@@ -6,6 +6,7 @@ import {resolve} from 'node:path'
 import {getAddress,id,toQuantity} from 'ethers'
 import {factory,market} from '../compile.mjs'
 import {lumaAddress,factoryAddress} from '../release.mjs'
+import {legacyHistory} from '../luma-config.mjs'
 import {unit,supply,swap} from '../web/math.mjs'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const root=resolve(process.argv[2],'launch')
@@ -74,7 +75,7 @@ try{
   await p.setViewportSize({width,height:800})
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&Array.from(document.querySelectorAll('.launch-card')).every(n=>n.scrollWidth<=n.clientWidth+1)),String(width))
  }
- assert.deepEqual(await p.locator('.trade-link').evaluateAll(links=>links.map(a=>a.hash.slice(1))),pairs.map(x=>x.address).reverse())
+ assert.deepEqual(await p.locator('.trade-link').evaluateAll(links=>links.map(a=>a.hash.slice(1))),pairs.map((x,i)=>i?x.address:new URL(legacyHistory).hash.slice(1)).reverse())
  fail=true
  await p.click('#sync')
  await p.waitForSelector('#feed.stale')

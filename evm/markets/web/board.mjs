@@ -1,7 +1,8 @@
 import {getAddress,toQuantity} from 'ethers'
 import {market,factory} from '../compile.mjs'
 import {lumaAddress,factoryAddress} from '../release.mjs'
-import {unit,format} from './math.mjs'
+import {fundedAddress,legacyHistory} from '../luma-config.mjs'
+import {supply,unit,format} from './math.mjs'
 import {cap,curve,trade} from './curve.mjs'
 
 const el=(tag,cls='',text='')=>{
@@ -31,7 +32,9 @@ function chart(host,uid,state,trades,height,history){
   host.append(el('div','empty-plot','No fills'))
   return
  }
- const samples=history?trades.map(t=>t.price):Array.from({length:101},(_,i)=>state.priceAt(cap*BigInt(i)/100n))
+ const at=i=>state.start+(state.end-state.start)*BigInt(i)/100n
+ const position=Number(state.reserve-state.start)/Number(state.end-state.start)*100
+ const samples=history?trades.map(t=>t.price):Array.from({length:101},(_,i)=>state.priceAt(at(i)))
  const high=Math.max(...samples),low=Math.min(...samples)
  const spread=high-low||Math.max(high*.01,1e-12)
  const y=v=>80-68*((v-low+(high===low?spread/2:0))/spread)
@@ -55,24 +58,24 @@ function chart(host,uid,state,trades,height,history){
   return dot
  }
  if(history)trades.forEach((t,i)=>marker(xs[i],t.price,'fill-dot '+(t.buy?'buy':'sell')))
- else marker(Number(state.reserve)/Number(cap)*100,state.spot,'now-dot')
+ else marker(position,state.spot,'now-dot')
  const cursor=marker(0,low,'inspect-dot')
  const range=el('input','scan')
  range.type='range';range.min=0;range.max=samples.length-1;range.step=1
  range.setAttribute('aria-label',history?'Inspect trades by block':'Explore reserve amounts in wGH0ST')
  const axis=el('div','bar axis')
- const first=history?'#'+num(height-127):'0',last=history?'#'+num(height):'10'
+ const first=history?'#'+num(height-127):format(state.start),last=history?'#'+num(height):format(state.end)
  axis.append(el('span','',first),el('span','',history?'ARQ block':'Reserve · wGH0ST'),el('span','',last))
  function read(i){
   const active=i!=null
-  i=i??(history?trades.length-1:Math.round(Number(state.reserve)/1e8))
+  i=i??(history?trades.length-1:Math.round(position))
   range.value=i
   cursor.hidden=!active
   if(active){
    cursor.style.left=xs[i]+'%';cursor.style.top=y(samples[i])/92*100+'%'
   }
   const t=trades[i]
-  const r=active?cap*BigInt(i)/100n:state.reserve
+  const r=active?at(i):state.reserve
   value.textContent=price(history||active?samples[i]:state.spot)+' wGH0ST / 1M'
   label.textContent=history?(t.buy?'Buy':'Sell')+' · '+format(t.paid)+' wGH0ST · #'+num(t.height):
    (active?'Curve at '+format(r)+' wGH0ST':'Current price · before fees')
@@ -88,17 +91,18 @@ function chart(host,uid,state,trades,height,history){
 }
 function card(p,logo){
  const item=el('article','launch-card'),left=el('div','identity'),right=el('div','graph')
- if(p.market===lumaAddress)item.classList.add('luma')
+ if(p.market===lumaAddress||p.seeded)item.classList.add('luma')
  const heading=el('div','entry')
  const badge=el('span','monogram',p.ticker.slice(0,2))
  const title=el('h3','',p.name),symbol=el('span','pair-symbol',p.ticker+' / wGH0ST')
  title.append(symbol)
  const link=el('a','trade-link','Trade ↗')
  link.href='https://dex.arq.fyi/#'+p.market
- heading.append(p.market===lumaAddress?logo():badge,title,link)
+ if(p.market===lumaAddress){link.href=legacyHistory;link.textContent='History ↗';title.prepend('Legacy · ')}
+ heading.append((p.market===lumaAddress||p.seeded)?logo():badge,title,link)
  const contract=el('code','asset-id',p.market)
  const meter=el('progress'),stats=el('dl'),status=el('span'),progress=el('strong')
- meter.max=Number(cap);meter.setAttribute('aria-label',p.ticker+' reserve cap used')
+ meter.max=Number(p.seeded?supply:cap);meter.setAttribute('aria-label',p.ticker+(p.seeded?' in circulation':' reserve cap used'))
  const bar=el('div','bar capacity')
  bar.append(status,progress)
  const row=label=>{
@@ -107,9 +111,14 @@ function card(p,logo){
  }
  const reserve=row('Real reserve'),outside=row('Outside pool'),inventory=row('Pool inventory')
  left.append(heading,contract,bar,meter,stats)
- if(p.market===lumaAddress){
+ if(p.market===lumaAddress||p.seeded){
   const a=el('a','asset-download','Download LUMA logo ↓')
   a.href='/assets/luma.png';a.download='LUMA.png';left.append(a)
+ }
+ if(p.seeded){
+  const a=el('a','asset-download','Legacy LUMA · Launch history ↗')
+  a.href=legacyHistory
+  left.append(el('span','asset-id','Permanent seed · 10,000 wGH0ST'),a,el('code','asset-id',lumaAddress))
  }
  const toggles=el('div','switches'),line=el('button','','Bonding curve'),recent=el('button','','Trades')
  const host=el('div','view')
@@ -126,10 +135,10 @@ function card(p,logo){
   last={state,trades,height}
   recent.textContent='Trades · '+trades.length
   if(changed){
-   status.textContent=state.state;progress.textContent=state.percent+'% of cap'
-   meter.value=Number(state.reserve)
-   meter.setAttribute('aria-valuetext',state.percent+'% of reserve cap')
-   reserve.textContent=format(state.reserve)+' / 10 wGH0ST'
+   status.textContent=state.state;progress.textContent=state.percent+(state.seeded?'% circulating':'% of cap')
+   meter.value=Number(state.seeded?state.circulating:state.reserve)
+   meter.setAttribute('aria-valuetext',progress.textContent)
+   reserve.textContent=format(state.reserve)+(state.seeded?' wGH0ST':' / 10 wGH0ST')
    outside.textContent=tokens(state.circulating)
    inventory.textContent=tokens(state.inventory)
   }
@@ -149,7 +158,7 @@ async function snapshot(post,pairs){
   id,method:'eth_call',params:[{to,data},'latest'],jsonrpc:'2.0'
  })))
  const values=queries.map(({name},i)=>market.abi.decodeFunctionResult(name,responses.find(r=>r.id===i).result)[0])
- return pairs.map((_,i)=>curve(values[2*i],values[2*i+1]))
+ return pairs.map((_,i)=>curve(values[2*i],values[2*i+1],pairs[i].seeded))
 }
 const topic=market.abi.getEvent('Trade').topicHash
 export function launchBoard({rpc,post,registry,logo,onCount}){
@@ -174,7 +183,7 @@ export function launchBoard({rpc,post,registry,logo,onCount}){
     const address=getAddress(log.address),h=Number(log.blockNumber)
     if(log.removed||!next.some(p=>p.market===address)||h<start||h>height)throw Error()
     const args=market.abi.decodeEventLog('Trade',log.data,log.topics)
-    return {...trade(args,h),address}
+    return {...trade(args,h,address===fundedAddress),address}
    })
    const trades=(reset?[]:events.filter(t=>t.height>height-128)).concat(fresh).sort((a,b)=>a.height-b.height)
    const reload=reset||fresh.length||height-checked>=60

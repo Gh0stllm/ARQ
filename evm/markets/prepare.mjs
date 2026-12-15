@@ -1,6 +1,9 @@
 // Wallet-side read-only preparation. No key import or send method.
 // Supply a trusted factory address from the eventual published deployment.
 import {getAddress,keccak256,id,zeroPadValue,toQuantity,toBeHex,ZeroAddress} from 'ethers'
+import {fundedAddress} from './luma-config.mjs'
+import {lumaAddress,factoryAddress} from './release.mjs'
+import {verifyPool} from './funded.mjs'
 import {factory,market} from './compile.mjs'
 import {validate,unit} from './web/math.mjs'
 const policy='0x41525101000000000000000000000000000000fb'
@@ -30,8 +33,13 @@ export async function prepare(rpc,account,request){
   }else{
    if(!['buy','sell'].includes(action)||address===ZeroAddress)throw Error('Unknown market')
    to=getAddress(request.market)
-   if(address!==to)throw Error('Market changed')
-   await pinned(to,market)
+   if(address===lumaAddress||ticker==='LUMA'){
+    if(!fundedAddress||ticker!=='LUMA'||request.factory!==factoryAddress||address!==lumaAddress||to!==fundedAddress)throw Error('Legacy LUMA is read-only. Check the new listing.')
+    await verifyPool(rpc,to)
+   }else{
+    if(address!==to)throw Error('Market changed')
+    await pinned(to,market)
+   }
    const amount=BigInt(request.amount),bps=BigInt(request.slippageBps)
    if(amount<=0n||bps<0n||bps>100n)throw Error('Invalid terms')
    const buying=action==='buy'

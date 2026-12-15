@@ -12,3 +12,4 @@ function load(name){
  return {abi:new Interface(entry.abi),code,runtime,hash:keccak256(runtime)}
 }
 export const factory=load('Launchpad'),market=load('Market')
+export {funded} from './compile-funded.mjs'

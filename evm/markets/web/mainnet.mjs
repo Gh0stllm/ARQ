@@ -2,6 +2,8 @@ import {getAddress,keccak256,id,toBeHex,ZeroAddress} from 'ethers'
 import {factory,market} from '../compile.mjs'
 import {activation,factoryAddress,lumaAddress} from '../release.mjs'
 import {parse,format,validate} from './math.mjs'
+import {fundedAddress,legacyHistory} from '../luma-config.mjs'
+import {verifyPool} from '../funded.mjs'
 import {launchBoard} from './board.mjs'
 import {illustrate} from './art.mjs'
 const $=id=>document.getElementById(id),dex=document.documentElement.dataset.mode==='dex'
@@ -53,11 +55,16 @@ async function refresh(){
  if(!item)return
  const {ticker,market:to}=item
  $('ticker').textContent=ticker
- if(to===lumaAddress)$('ticker').prepend(logo())
+ if(to===lumaAddress||item.seeded)$('ticker').prepend(logo())
+ if(to===lumaAddress){
+  $('sublabel').textContent='Legacy LUMA · Read only'
+  tell('This address is retired from the DEX. See the original launch below.')
+  return
+ }
  $('from').textContent=buying?'wGH0ST':ticker
  $('to').textContent=buying?ticker:'wGH0ST'
  $('available').textContent='Wallet balance checked at review'
- $('holding').textContent='0.30% pool fee included'
+ $('holding').textContent=item.seeded?'10,000 wGH0ST seed · Uncapped · 0.30% fee included':'0.30% pool fee included'
  tell('')
  try{
   const amount=parse($('pay').value)
@@ -91,7 +98,9 @@ async function registry(count,known=[]){
   validate(name,ticker)
   if(await pad('marketOf',id(ticker))!==to)fail('Market registry mismatch.')
   if(to===lumaAddress&&(name!=='Luma'||ticker!=='LUMA'))fail('Luma identity mismatch.')
-  pairs.push({ticker,name,market:to})
+  const seeded=Boolean(to===lumaAddress&&fundedAddress)
+  if(seeded)await verifyPool(rpc,fundedAddress)
+  pairs.push({ticker,name,market:seeded?fundedAddress:to,seeded})
  }
  return pairs
 }
@@ -99,6 +108,13 @@ async function load(){
  clear()
  tell('Checking contracts on ARQ…')
  await network()
+ const legacy=document.createElement('p'),historyLink=document.createElement('a')
+ historyLink.textContent='Original launch ↗'
+ historyLink.href=legacyHistory
+ const old=document.createElement('code')
+ old.className='asset-id';old.textContent=lumaAddress
+ legacy.append('Legacy LUMA · ',historyLink,old)
+ if(lumaAddress&&dex)$('history').append(legacy)
  if(!dex){
   launchBoard({rpc,post,registry,logo,onCount:count=>{
    submit.disabled=count>=8
@@ -113,13 +129,14 @@ async function load(){
   const row=document.createElement('div'),link=document.createElement('a')
   row.className='entry';row.textContent=p.name+' · '+p.ticker
   link.href='https://dex.arq.fyi/#'+p.market;link.textContent='View pair ↗'
-  if(p.market===lumaAddress)row.prepend(logo())
+  if(p.market===lumaAddress)continue
+  if(p.seeded){row.prepend(logo());link.textContent='Uncapped ↗'}
   row.append(link);$('history').append(row)
   const contract=document.createElement('code')
   contract.className='asset-id'
   contract.textContent=p.market
   $('history').append(contract)
-  if(p.market===lumaAddress){
+  if(p.seeded){
    const download=document.createElement('a')
    download.download='LUMA.png';download.href='/assets/luma.png'
    download.textContent='Download LUMA logo ↓';download.className='asset-download'
@@ -128,7 +145,14 @@ async function load(){
  }
  if(!count)$('history').textContent='Waiting for the first launch.'
  tell('')
- const target=location.hash.slice(1)||lumaAddress
+ const target=location.hash.slice(1)||fundedAddress||lumaAddress
+ if(lumaAddress&&target.toLowerCase()===lumaAddress.toLowerCase()){
+  form.style.display='none'
+  $('ticker').textContent='Legacy LUMA'
+  $('sublabel').textContent='Read only'
+  tell(fundedAddress?'Legacy LUMA. Choose the new pair below to trade.':'Legacy LUMA. Trading here is closed while the replacement awaits verification.')
+  return
+ }
  if(target&&!pairs.some(p=>p.market===target))fail('This pair is unavailable.')
  if(target)$('market').value=target
  if(!count){tell('No markets yet. Create the first token on Launchpad.');return}
