@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-15",
+  "scope": "ARQ mainnet bridge software upgrade while paused",
+  "guardianReceipt": "../../bridge/robinhood/evm/epoch/mainnet-bound.json",
+  "robinhoodTransaction": "0x3287a91d804cf1b218880765e023a5ba3209f7d803f08e8998c0df9f288c9bd3",
+  "liveTransfers": false,
+  "checkpoint": {
+    "start": 79125,
+    "end": 86997,
+    "blocks": 7873,
+    "matchedHosts": 3,
+    "root": "a532c8d7f10adf09d747ac7cb4afa696f1ae6da708f984a49b409958fbd5819b",
+    "snapshotSHA256": "3ac53224e822d8b7551478ce9fb5098379445e3ebeb51fca382896df6995f4d5"
+  },
+  "binaries": {
+    "arq-local-validator": "1370fc20b4390f94af0f197ef75f1cefd3477c1cfd6fb715a8869befbc65b8f1",
+    "arq-node": "19353f5f89a0ae1602773b074bcb068937099b67f5bd0f22c2776db388bbb3f9"
+  },
+  "rejoins": [
+    {
+      "seat": 0,
+      "before": 87093,
+      "rejoined": 87095,
+      "replayCheckSeconds": 3.307
+    },
+    {
+      "seat": 1,
+      "before": 87100,
+      "rejoined": 87102,
+      "replayCheckSeconds": 3.046
+    },
+    {
+      "seat": 2,
+      "before": 87109,
+      "rejoined": 87111,
+      "replayCheckSeconds": 3.071
+    },
+    {
+      "seat": 3,
+      "before": 87114,
+      "rejoined": 87116,
+      "replayCheckSeconds": 3.267
+    },
+    {
+      "seat": 4,
+      "before": 87119,
+      "rejoined": 87121,
+      "replayCheckSeconds": 4.161
+    },
+    {
+      "seat": 5,
+      "before": 87124,
+      "rejoined": 87126,
+      "replayCheckSeconds": 4.344
+    },
+    {
+      "seat": 6,
+      "before": 87129,
+      "rejoined": 87131,
+      "replayCheckSeconds": 4.414
+    },
+    {
+      "seat": 7,
+      "before": 87137,
+      "rejoined": 87139,
+      "replayCheckSeconds": 4.549
+    },
+    {
+      "seat": 8,
+      "before": 87142,
+      "rejoined": 87144,
+      "replayCheckSeconds": 4.831
+    },
+    {
+      "seat": 9,
+      "before": 87147,
+      "rejoined": 87149,
+      "replayCheckSeconds": 5.522
+    },
+    {
+      "seat": 10,
+      "before": 87152,
+      "rejoined": 87154,
+      "replayCheckSeconds": 5.571
+    },
+    {
+      "seat": 11,
+      "before": 87162,
+      "rejoined": 87164,
+      "replayCheckSeconds": 6.395
+    }
+  ],
+  "certificateChecks": {
+    "first": 87091,
+    "last": 87167,
+    "certificates": 77,
+    "minVotes": 8,
+    "distinctSeats": 12,
+    "minimum": 4.455,
+    "maximum": 5.548,
+    "mean": 4.99991,
+    "lastRoot": "eab174963b4415e5cd562afdfe886b27fed66decf725b2b580ec1d4d9119650b"
+  },
+  "notes": [
+    "Proposal intervals in seconds. Each seat rejoined at the same state root as its local peers.",
+    "All twelve validators agreed on the final root. The admission pause and guardian pause remain separate.",
+    "No live deposits, burns, releases, relayer transfers or treasury transactions in this rollout."
+  ]
+}
