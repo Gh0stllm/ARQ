@@ -50,11 +50,9 @@ def idle(height, parent):
 
 
 def maintenance(worker, body):
-    # Enforce the same pause on proposals from any host. No bridge credits
-    # without a separately verified witness path for the new committee.
-    require(not body.startswith(b'ARQ_GH0ST_DEPOSIT_V1'))
-    if body.startswith(b'\x01\x00'):
-        require(len(body)>114 and body[114] not in (8,10))
+    from instant_link import policy
+    policy(body)
+    if body.startswith(b'\x01\x00'):require(len(body)>114)
     if body.startswith(b'ARQ_EVM_LIVE_V1'):
         with tempfile.NamedTemporaryFile() as f:
             f.write(body)
@@ -63,8 +61,7 @@ def maintenance(worker, body):
                 worker.V,'preview-batch',worker.home/'db',f.name).split())
         require(fields['tx']==digest(body).hex() and fields['success']=='true')
         to=json.loads(bytes.fromhex(fields['output']))['to']
-        require(to is None or (isinstance(to,str) and len(to)==42 and
-                to.lower()!='0x41525101000000000000000000000000000000fc'))
+        policy(body,to)
 
 
 def choose(worker, pool, height, parent, target):
@@ -168,6 +165,10 @@ def serve(seat, release_path):
         try:
             with worker.Listener(tuple(config['endpoints'][seat]),worker.Handler) as server:
                 threading.Thread(target=server.serve_forever,daemon=True).start()
+                if seat==0:
+                    from instant_link import collect
+                    for host in (1,2):
+                        threading.Thread(target=collect,args=(worker,host),daemon=True).start()
                 try:
                     with concurrent.futures.ThreadPoolExecutor(11) as pool:
                         run(worker,pool,config)

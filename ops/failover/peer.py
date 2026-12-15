@@ -4,7 +4,7 @@ import struct, subprocess, sys, threading, time
 from pathlib import Path
 
 V = './arq-local-validator'
-PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval','selection','accepted')
+PHASES = ('prevote','precommit','cat5','archive','body','promise','offer','approval','selection','accepted','instant')
 LIMIT = 600000
 
 def atomic(path, data):
@@ -44,6 +44,8 @@ def allowed(peer):
     return peer != me and not (path.exists() and str(peer) in path.read_text().split())
 
 def location(h, kind, seat):
+    if kind=='instant':
+        return Path('/var/lib/arq-instant-verified/public.json')
     if kind == 'archive':
         return home/'blocks'/str(h)
     if kind=='approval':

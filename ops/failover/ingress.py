@@ -10,7 +10,7 @@ from agreement import agreement
 from coordination import LIMIT, REPORT, Round, require
 
 MAX_ARCHIVE = LIMIT + 41 + 12 * (3312 + 34622)
-BOUNDS = dict(promise=REPORT.size, accepted=LIMIT, offer=36+LIMIT,
+BOUNDS = dict(instant=65536, promise=REPORT.size, accepted=LIMIT, offer=36+LIMIT,
               archive=MAX_ARCHIVE, body=LIMIT, prevote=3312, precommit=3312,
               cat5=34622, selection=8192, approval=1024)
 HEADER = struct.Struct('!BII')
