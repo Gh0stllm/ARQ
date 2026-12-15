@@ -19,7 +19,7 @@ impl Ledger {
     fn return_route(&self) -> Result<live::ReturnRoute> {
         Ok(live::ReturnRoute {
             escrow: self.evm_asset()?.escrow(),
-            limit: if self.instant.is_some() { deposit::SINGLE } else { u128::MAX },
+            limit: if self.instant.is_some() { deposit::single_limit(self.evm_asset()?.escrow()) } else { u128::MAX },
         })
     }
 

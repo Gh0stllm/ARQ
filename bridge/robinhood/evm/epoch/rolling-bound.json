@@ -1,0 +1,11 @@
+{
+  "hash": "0x756d2b206e73625017caee89c7e9ae09c7859cd8d7669b60b81ab16fe608ea94",
+  "block": 138502760,
+  "verifier": "0x5c752de7693D448239cbd4c164872EFe00dd7Fa4",
+  "escrow": "0x832702BA2A6f584Dd1fbB8C6659b766fb192A348",
+  "first": 79125,
+  "epoch": "0xa7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15",
+  "paused": true,
+  "gasWei": "2711941036000",
+  "maxWei": "5113194460000"
+}

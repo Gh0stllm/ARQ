@@ -40,8 +40,12 @@ impl Store {
             b.extend(wrapped.encode());
         }
         if let Some(fast) = &l.fast { b.extend(fast.encode()); }
-        if let Some(instant) = &l.instant {
+        if let Some(old) = &l.retired_instant {
             b.extend(deposit::INSTANT_TAG);
+            b.extend(old.encode());
+        }
+        if let Some(instant) = &l.instant {
+            b.extend(deposit::route_tag(instant.asset.escrow()));
             b.extend(instant.encode());
         }
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
@@ -140,13 +144,23 @@ impl Store {
         };
         let wrapped = if remaining_extensions(r.0) { Some(wrapped::Wrapped::read(&mut r, false)?) } else { None };
         let fast = if remaining_extensions(r.0) { Some(wrapped::FastReserve::read(&mut r)?) } else { None };
-        let instant = if r.0.len() > 32 && r.0.starts_with(deposit::INSTANT_TAG) {
+        let mut instant = if r.0.len() > 32 && r.0.starts_with(deposit::INSTANT_TAG) {
             r.take(deposit::INSTANT_TAG.len())?;
             let (escrow, _) = deposit::INSTANT_ROUTE.context("instant route disabled")?;
             ensure!(fast.is_some() && deposit::instant_allowed(chain, height, escrow), "inactive route");
             let route = wrapped::FastReserve::read_route(&mut r, escrow)?;
             ensure!(route.asset.supply <= deposit::CAPACITY, "escrow balance exceeds capacity");
             Some(route)
+        } else { None };
+        let retired_instant = if r.0.len() > 32 && r.0.starts_with(deposit::ROLLING_TAG) {
+            let prior = instant.take().context("missing predecessor")?;
+            deposit::require_drained(&prior)?;
+            r.take(deposit::ROLLING_TAG.len())?;
+            ensure!(deposit::instant_allowed(chain, height, deposit::ROLLING), "inactive replacement");
+            let next = wrapped::FastReserve::read_route(&mut r, deposit::ROLLING)?;
+            ensure!(next.asset.supply <= deposit::ROLLING_CAP, "replacement capacity");
+            instant = Some(next);
+            Some(prior)
         } else { None };
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         let evm = if r.0.len() == 32 || !r.0.starts_with(arq_evm::TAG) { vec![] } else {
@@ -184,6 +198,7 @@ impl Store {
             accounts,
             wrapped,
             fast,
+            retired_instant,
             instant,
             #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             evm,

@@ -101,6 +101,7 @@ pub struct Ledger {
     accounts: BTreeMap<Id, Account>,
     wrapped: Option<wrapped::Wrapped>,
     fast: Option<wrapped::FastReserve>,
+    retired_instant: Option<wrapped::FastReserve>,
     instant: Option<wrapped::FastReserve>,
     #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
     evm: Vec<u8>,
@@ -164,6 +165,7 @@ impl Ledger {
             accounts,
             wrapped: None,
             fast: None,
+            retired_instant: None,
             instant: None,
             #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
             evm: vec![],
@@ -217,7 +219,8 @@ impl Ledger {
             Some(wrapped) => hash(&[b"ARQ_WGH0ST_STATE_V1", &native_root, &wrapped.encode()]),
         };
         let root = self.fast.as_ref().map_or(legacy_root, |fast| hash(&[b"ARQ_FAST_RESERVE_V1", &legacy_root, &fast.encode()]));
-        let root = self.instant.as_ref().map_or(root, |asset| hash(&[deposit::INSTANT_TAG, &root, &asset.encode()]));
+        let root = self.retired_instant.as_ref().map_or(root, |old| hash(&[deposit::INSTANT_TAG, &root, &old.encode()]));
+        let root = self.instant.as_ref().map_or(root, |asset| hash(&[deposit::route_tag(asset.asset.escrow()), &root, &asset.encode()]));
         #[cfg(any(feature = "evm-trial", feature = "evm-mainnet"))]
         let root = if self.evm.is_empty() {
             root

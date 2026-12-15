@@ -1,0 +1,18 @@
+{
+  "hash": "0x130e4f997bdbcd706fa2b3cf4c7f174f7a2437c95f0a264aabd4da1467b09a42",
+  "block": 138498227,
+  "confirmedAt": 138499204,
+  "escrow": "0x832702BA2A6f584Dd1fbB8C6659b766fb192A348",
+  "verifier": "0x5c752de7693D448239cbd4c164872EFe00dd7Fa4",
+  "init": "0xde02039276dcb29b640cba0ceadd46517da9d430b671a3a8afa429c8c59ed378",
+  "runtime": "0xf14d8e03d115676d044bf6f1c74c66590623bef032b9d6af1c930967149df544",
+  "gasWei": "57838252780000",
+  "signedMaxWei": "108586936560000",
+  "reviewCapWei": "90000000000000",
+  "signedMaximumExceeded": true,
+  "paused": true,
+  "members": 12,
+  "depositNonce": 0,
+  "reserve": "0",
+  "first": 0
+}

@@ -130,7 +130,7 @@ impl Ledger {
                 ensure!(!to.starts_with(b"ARQ-EVM-0001"), "native recipient required");
             }
             if let Action::WrappedBurn { units, recipient, .. } = &t.action {
-                ensure!(*units <= deposit::SINGLE && recipient != escrow && bytes.len() == 3481
+                ensure!(*units <= deposit::single_limit(*escrow) && recipient != escrow && bytes.len() == 3481
                     && bytes[171] == 1, "unsupported instant withdrawal");
             }
             self.instant.as_ref().map(|r| &r.asset)

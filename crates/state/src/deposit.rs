@@ -14,9 +14,7 @@ const DESTINATION: &str = "8d6b11cfdf079e27c17e05cb7ea81235887691c6";
 pub const FAST_ESCROW:[u8;20] = [0xda,0x36,0x9b,0x5a,0x21,0x09,0x44,0x1e,0x9d,0x74,0xd9,0xe9,0x09,0xc6,0x5d,0x0a,0x66,0x1e,0xe6,0x09];
 // Set only in a release that has verified the deployed escrow and handover.
 // No proposal, RPC data or environment variable can select a contract.
-// The guardian bound the verifier to ARQ height 79,125 at Robinhood
-// height 138,341,736. Admission stays paused in the scheduler. Historical
-// replay through the pre-upgrade checkpoint must never use this escrow.
+// Preserve the first instant escrow for historical replay and fee accounting.
 const BOUND_ESCROW: [u8;20] = [0x06,0x74,0x9a,0x71,0x62,0xb0,0xde,0x81,0xff,0x6d,
                               0x28,0x46,0x6b,0x6f,0x58,0x42,0x87,0x78,0xa0,0x1a];
 #[cfg(not(test))]
@@ -27,9 +25,33 @@ pub(super) const INSTANT_TAG: &[u8] = b"ARQ_INSTANT_ESCROW_V1";
 pub(super) const SINGLE: u128 = 1_000_000_000;
 pub(super) const CAPACITY: u128 = 10 * SINGLE;
 
+// Robinhood mainnet deployment 138498227. A verified first deposit activates
+// this route only after the predecessor holds fees alone. Until then its
+// snapshot encoding, state commitment and historical limits remain unchanged.
+pub(super) const ROLLING: [u8;20] = [0x83,0x27,0x02,0xba,0x2a,0x6f,0x58,0x4d,0xd1,0xfb,
+    0xb8,0xc6,0x65,0x9b,0x76,0x6f,0xb1,0x92,0xa3,0x48];
+pub(super) const ROLLING_TAG: &[u8] = b"ARQ_ROLLING_ESCROW_V1";
+pub(super) const ROLLING_CAP:u128=8_000_000*SINGLE;
+const DEPOSIT_MAX:u128=100_000*SINGLE;
+#[cfg(test)]
+const ROLLING_FLOOR:u64=9;
+#[cfg(not(test))]
+const ROLLING_FLOOR:u64=90_225;
+pub(super) fn route_tag(address:[u8;20])->&'static [u8] {
+    if address==ROLLING { ROLLING_TAG } else { INSTANT_TAG }
+}
+pub(super) fn single_limit(address:[u8;20])->u128 {
+    if address==ROLLING { 10_000*SINGLE } else { SINGLE }
+}
+pub(super) fn require_drained(prior:&wrapped::FastReserve)->Result<()> {
+    ensure!(prior.asset.escrow()==BOUND_ESCROW && prior.asset.supply==prior.asset.fees
+        && prior.asset.balances.is_empty(),"unsettled predecessor balance");
+    Ok(())
+}
 pub(super) fn instant_allowed(chain: Id, height: u64, escrow: [u8;20]) -> bool {
-    INSTANT_ROUTE.is_some_and(|(address, first)| address == escrow && first > 4 && height >= first
-        && address != [0;20] && address != FAST_ESCROW && hex::encode(chain) == MAINNET)
+    hex::encode(chain)==MAINNET && ((escrow==ROLLING && height>=ROLLING_FLOOR) ||
+        INSTANT_ROUTE.is_some_and(|(address,first)| address==escrow && first>4 && height>=first
+            && address!=[0;20] && address!=FAST_ESCROW))
 }
 
 pub struct VerifiedDeposit {
@@ -49,11 +71,11 @@ impl VerifiedDeposit {
     pub fn verify(body: &[u8], proofs: &Path) -> Result<Self> {
         let suffix=body.strip_prefix(TAG).context("invalid deposit tag")?;
         let (digest,fast,escrow)=if suffix.len()==101 && suffix[0]==3 {
-            let (allowed, _) = INSTANT_ROUTE.context("instant route disabled")?;
-            ensure!(suffix[1..21] == allowed && allowed != FAST_ESCROW && allowed != [0;20], "wrong instant escrow");
+            let allowed:[u8;20]=suffix[1..21].try_into()?;
+            ensure!(allowed==ROLLING || allowed==BOUND_ESCROW, "wrong instant escrow");
             let receiver: Id = suffix[21..53].try_into()?;
             let units = u128::from_le_bytes(suffix[53..69].try_into()?);
-            ensure!(units > 0 && units <= CAPACITY && receiver != [0;32], "invalid instant deposit");
+            ensure!(units > 0 && units <= (if allowed==ROLLING { DEPOSIT_MAX } else { CAPACITY }) && receiver != [0;32], "invalid instant deposit");
             (&suffix[69..], Some((receiver,units)), allowed)
         } else if suffix.len()==81 && suffix[0]==2 {
             let receiver:Id=suffix[1..33].try_into()?;
@@ -127,9 +149,25 @@ impl Ledger {
                             && !arq_evm::live::pending_return(&self.evm)?, "unresolved legacy EVM balance or return");
                     }
                 }
-                let mut route = self.instant.clone().unwrap_or_else(|| wrapped::FastReserve::for_escrow(proof.escrow));
+                let rolling = proof.escrow == ROLLING;
+                if rolling {
+                    ensure!(units <= DEPOSIT_MAX && receiver.starts_with(b"ARQ-EVM-0001"),
+                        "invalid rolling deposit");
+                    ensure!(self.instant.is_some(), "missing predecessor");
+                }
+                let switching = self.instant.as_ref().is_some_and(|old| old.asset.escrow()!=proof.escrow);
+                let mut route = if switching {
+                    ensure!(rolling && self.retired_instant.is_none(), "retired route");
+                    require_drained(self.instant.as_ref().context("missing predecessor")?)?;
+                    #[cfg(feature="evm-mainnet")]
+                    ensure!(!arq_evm::live::pending_return(&self.evm)?, "pending EVM return");
+                    wrapped::FastReserve::for_escrow(ROLLING)
+                } else {
+                    self.instant.clone().unwrap_or_else(|| wrapped::FastReserve::for_escrow(proof.escrow))
+                };
                 route.credit(proof.id,receiver,units)?;
-                ensure!(route.asset.supply <= CAPACITY,"instant capacity");
+                ensure!(route.asset.supply <= if rolling { ROLLING_CAP } else { CAPACITY },"instant capacity");
+                if switching { self.retired_instant=self.instant.take(); }
                 self.instant = Some(route);
                 self.height = next;
                 return Ok(Receipt{height:next,tx_id:proof.body_hash,gas:0,success:true,root:self.root(),output:vec![],events:vec![],deployed:None});
@@ -168,7 +206,7 @@ impl Ledger {
         })
     }
     pub fn instant_escrow(&self) -> Option<[u8;20]> {
-        let (address, _) = INSTANT_ROUTE?;
+        let address = self.instant.as_ref().map(|r| r.asset.escrow()).unwrap_or(INSTANT_ROUTE?.0);
         instant_allowed(self.chain, self.height(), address).then_some(address)
     }
 
@@ -325,7 +363,34 @@ mod tests {
         assert_eq!(paid.root,end.root());
         assert_eq!(end.wrapped_balance(&sender),11_000_000_000);
         assert_eq!(end.instant_balance(&sender),0);
-        assert_eq!(end.instant.unwrap().asset.supply,5981);
+        assert_eq!(end.instant.as_ref().unwrap().asset.supply,5981);
+        let mut owner=[0x66;32];
+        owner[..12].copy_from_slice(b"ARQ-EVM-0001");
+        let replacement=credit(ROLLING,71,Some((owner,DEPOSIT_MAX)));
+        let mut blocked=end.clone();
+        blocked.instant.as_mut().unwrap().credit([77;32],sender,1)?;
+        let frozen=blocked.root();
+        assert!(blocked.admit_deposit(&replacement).is_err());
+        assert_eq!(blocked.root(),frozen);
+        assert!(db.commit_deposit(&credit(ROLLING,72,Some((owner,DEPOSIT_MAX+1)))).is_err());
+        assert_eq!(db.load()?.root(),paid.root);
+        let switched=db.commit_deposit(&replacement)?;
+        drop(db);
+        let db=disk::Store::open(&base)?;
+        let new=db.load()?;
+        assert_eq!(new.root(),switched.root);
+        assert_eq!(new.instant_escrow(),Some(ROLLING));
+        assert_eq!(new.instant_balance(&owner),DEPOSIT_MAX);
+        assert_eq!(new.retired_instant.as_ref().unwrap().asset.fees,5981);
+        assert!(db.commit_deposit(&replacement).is_err());
+        assert!(db.commit_deposit(&credit(escrow,73,Some((sender,1)))).is_err());
+        assert_eq!(db.load()?.root(),switched.root);
+        let mut full=new.clone();
+        for id in 80..159 { full.admit_deposit(&credit(ROLLING,id,Some((owner,DEPOSIT_MAX))))?; }
+        let full_root=full.root();
+        assert_eq!(full.instant_balance(&owner),ROLLING_CAP);
+        assert!(full.admit_deposit(&credit(ROLLING,159,Some((owner,1)))).is_err());
+        assert_eq!(full.root(),full_root);
         drop(db);
         fs::remove_dir_all(base)?;
         Ok(())
