@@ -1,7 +1,9 @@
+import {certify,fetchCertificate} from './certificates.mjs'
+const verifiedBlock=async row=>certify(await fetchCertificate('/v1/blocks/'+row.height+'/finality/certificate.bin'),row)
 import {chain,checkHead,checkReceiptRoster} from './roster.mjs'
 import {getAddress,parseEther,formatEther,toQuantity,sha256} from 'ethers'
 // Never let a saved bridge destination be used as an ordinary payment recipient.
-const blocked=new Set(['af8058c91c26820bcda6f8a24fd079b2d27e8b9659591bbd06dd5af389337e78', '50dc25246e2fc39eda59e7e2915b09ec74d1e19de357200266656192287f1228', '510ac91842c1304f7e4eef5e04742cd9f6ad9bc9e93a6e935f68d0988bf9a0d7', 'd1e106a8b3da9f62ece781985fb3df379a6c5134ed455388eab521053d3bc7f6'])
+const blocked=new Set(['5449db4e447375a75ecdea057adc3c244b91d09a1987b6cf8f105e375e27a014', 'e05991c4f505055057e7b9650f7ab0678f9e8523c864c8dfdc4ddbeafc93050b', 'af8058c91c26820bcda6f8a24fd079b2d27e8b9659591bbd06dd5af389337e78', '50dc25246e2fc39eda59e7e2915b09ec74d1e19de357200266656192287f1228', '510ac91842c1304f7e4eef5e04742cd9f6ad9bc9e93a6e935f68d0988bf9a0d7', 'd1e106a8b3da9f62ece781985fb3df379a6c5134ed455388eab521053d3bc7f6'])
 const $=id=>document.getElementById(id)
 const say=msg=>$('status').textContent=msg
 const EVM='0x41525101', fee=1000000000n
@@ -41,11 +43,12 @@ async function head(requireRecent=false){
  check(id===EVM&&native.chain===chain&&Math.abs(native.height-Number(block.number))<=2&&native.idle_block_target_seconds===5,'Check ARQ network status.')
  const row=await read('/evm/blocks/'+Number(block.number))
  checkHead(row)
+ if(requireRecent)await verifiedBlock(row)
  check(block.hash==='0x'+row.root&&row.height===Number(block.number),'Block and native ARQ head disagree.')
  // A service heartbeat alone can stay fresh during validator restarts.
  if(requireRecent)check(Number.isFinite(row.proposed_at_unix)&&Math.abs(Date.now()-row.proposed_at_unix*1000)<30000,
   'ARQ is waiting for a fresh block. No transaction requested.')
- $('block').textContent='ARQ · #'+row.height
+ $('block').textContent='ARQ · #'+row.height+' · 8 of 12 required'
  return block
 }
 async function refresh(addr){
@@ -149,9 +152,10 @@ action('transfer',async addr=>{
  const r=await wait(()=>arq('eth_getTransactionReceipt',[hash]))
  const row=await read('/evm/blocks/'+Number(r.blockNumber))
  checkReceiptRoster(row)
+ const certified=await verifiedBlock(row)
  check(row.height===Number(r.blockNumber)&&row.evm.transactionHash===hash&&r.transactionHash===hash&&r.blockHash==='0x'+row.root&&r.status==='0x1'&&getAddress(r.from)===addr&&getAddress(r.to)===to&&BigInt(row.evm.transaction.value)===value&&row.fee_asset==='wGH0ST'&&BigInt(r.gasUsed)*BigInt(r.effectiveGasPrice)===21000n*fee,'Receipt mismatch. Check the transaction before retrying.')
  const after=await refresh(addr)
- say('Confirmed in ARQ block '+row.height+' with '+row.seats.length+' validator signatures. Gas paid · 0.000021 wGH0ST.'+(after===before-21000n*fee-(to===addr?0n:value)?' Balance verified.':' Check account activity for other changes.'))
+ say('Confirmed in ARQ block '+row.height+' with '+certified.seats.length+' of 12 validator signatures. Gas paid · 0.000021 wGH0ST.'+(after===before-21000n*fee-(to===addr?0n:value)?' Balance verified.':' Check account activity for other changes.'))
 })
 head().then(()=>{$('connect').disabled=false}).catch(e=>say(e.message))
 setInterval(()=>{if(!busy)head().then(()=>{$('connect').disabled=false;if(account)return refresh(account)}).catch(()=>{$('block').textContent='Reconnecting…'})},10000)

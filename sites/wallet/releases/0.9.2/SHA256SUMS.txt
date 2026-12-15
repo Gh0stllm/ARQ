@@ -1,0 +1,2 @@
+bbd39f59d32ed99d274fc2e49f87f5164cb66fa90ee0beb60ebff0679c81347d  GH0ST-Wallet-0.9.2-Chrome.zip
+38015bfcb64498c31829d257f608694b484ce42a643d9002ff68eedce9128e71  GH0ST-Wallet-0.9.2-beta.apk

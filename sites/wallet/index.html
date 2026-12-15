@@ -6,10 +6,10 @@
 <script defer src="./identity.js"></script><script defer src="./hub.js"></script></head>
 <body>
 <header><div class="wrap bar"><a class="brand" href="https://arq.fyi/" target="_blank" rel="noopener"><img src="./assets/wallet-128.png" alt="">GH0ST <span>Wallet</span></a>
-<nav><a href="/evm/">ARQ EVM</a><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener">Bridge status ↗</a><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Explorer ↗</a><a href="https://docs.arq.fyi/#wallet" target="_blank" rel="noopener">Docs ↗</a></nav>
+<nav><a href="/evm/">ARQ EVM</a><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener">Bridge ↗</a><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Explorer ↗</a><a href="https://docs.arq.fyi/#wallet" target="_blank" rel="noopener">Docs ↗</a></nav>
 <div class="tools"><button id="motion" aria-label="Pause animation">Ⅱ</button><button class="outline" id="account">Accounts</button></div></div></header>
 <main class="wrap">
-<div class="strip"><span><i></i> ARQ mainnet <b>Beta</b></span><a id="height" href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Checking network</a></div>
+<div class="strip"><span><i></i> ARQ mainnet <b>8 of 12</b></span><a id="height" href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Checking network</a></div>
 <section id="welcome" class="welcome">
 <div class="intro"><h1>GH0ST <em>Wallet.</em></h1>
 <p>One wallet for ARQ and wGH0ST. Sign in to get started, then approve payments with your passkey.</p>
@@ -19,7 +19,7 @@
 <small>Google and Apple sign in through Internet Identity. Your wallet passkey authorizes payments.</small>
 <div class="other"><button id="connect">Connect Chrome</button><button id="viewAddress">View address</button></div>
 </div>
-<div class="downloads"><a href="/download/">App availability ↗</a><button id="backupHelp">Recovery guide →</button></div>
+<div class="downloads"><a href="/download/">Android &amp; Chrome ↗</a><button id="backupHelp">Recovery guide →</button></div>
 </div>
 <div class="art"><canvas id="space" aria-hidden="true"></canvas><div id="drag" role="slider" aria-label="Rotate the GH0ST mark" tabindex="0" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0"></div></div>
 </section>
@@ -28,12 +28,12 @@
  <button class="addr" id="address"></button>
  <div class="tokens"><div><span><img src="./assets/wallet-128.png" alt="">wGH0ST</span><strong id="wrapped">—</strong></div>
  <div><span><img src="./assets/arq-icon.png" alt="">ARQ</span><strong id="native">—</strong></div></div>
- <div class="actions"><button class="gold" id="prepare">Prepare ↗</button><button class="outline" id="receive">Receive ↓</button><button class="outline" id="bridge">Bridge paused</button></div>
+ <div class="actions"><button class="gold" id="prepare">Prepare ↗</button><button class="outline" id="receive">Receive ↓</button><button class="outline" id="bridge">Bridge ⇄</button></div>
  <p id="accountState" role="status"></p></div>
  <div class="card activity"><div class="head"><h2>Account</h2><a href="https://explorer.arq.fyi/" id="historyLink" target="_blank" rel="noopener">Explorer ↗</a></div><div id="history"></div></div>
 </section>
 <p id="notice" role="alert"></p>
-<div class="links"><a href="/evm/"><span class="symbol">◇</span><span>ARQ EVM<small>Rabby · wGH0ST gas</small></span><span>→</span></a><button id="proof"><span class="symbol">◇</span><span>Verify a payment<small>Category 5 signatures</small></span><span>→</span></button><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">⇄</span><span>GH0ST Bridge<small>Robinhood ⇄ ARQ</small></span><span>↗</span></a><a href="https://docs.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">▤</span><span>Field manual<small>Wallet, fees and recovery</small></span><span>↗</span></a></div>
+<div class="links"><a href="/evm/"><span class="symbol">◇</span><span>ARQ EVM<small>Rabby · wGH0ST gas</small></span><span>→</span></a><button id="proof"><span class="symbol">◇</span><span>Verify a payment<small>Category 5 signatures</small></span><span>→</span></button><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">⇄</span><span>GH0ST Bridge<small>Robinhood ⇄ ARQ EVM</small></span><span>↗</span></a><a href="https://docs.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">▤</span><span>Field manual<small>Wallet, fees and recovery</small></span><span>↗</span></a></div>
 <footer><span id="platform">Web wallet · Passkey beta</span><a href="https://explorer.arq.fyi/validators/" target="_blank" rel="noopener">Validators ↗</a><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener">ARQ explorer ↗</a></footer>
 <p class="disclosure">Keep the encrypted file and recovery code separate. This dashboard never asks for either. Check the signer address before approving. For stronger isolation, use the installed wallet on a trusted device. This beta has no independent security audit.</p>
 </main>

@@ -19,7 +19,7 @@ function paint(){
   if(step===0) draw({progress:p(0,5000),land:p(5000,420),time:Math.min(t,5420)});
   if(step===1){
     reveal(scenes[1].querySelector('.demo-core'),p(0,470),-20);
-    lights.forEach((light,i)=>{const order=[0,2,3].indexOf(i);light.classList.toggle('on',order>=0&&t>=540+order*330);});
+    lights.forEach((light,i)=>{const order=[0,1,2,3,8,9,10,11].indexOf(i);light.classList.toggle('on',order>=0&&t>=330+order*160);});
   }
   if(step===2)families.forEach((el,i)=>{
     const cover=100-p(i*540,950)*100;

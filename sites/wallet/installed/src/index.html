@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GH0ST Wallet · ARQ</title><meta name="theme-color" content="#080808"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="./assets/wallet-128.png"><link rel="stylesheet" href="./hub.css">
+<script defer src="./hub.js"></script></head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="https://arq.fyi/" target="_blank" rel="noopener"><img src="./assets/wallet-128.png" alt="">GH0ST <span>Wallet</span></a>
+<nav><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener">Bridge ↗</a><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Explorer ↗</a><a href="https://docs.arq.fyi/#wallet" target="_blank" rel="noopener">Docs ↗</a></nav>
+<div class="tools"><button id="motion" aria-label="Pause animation">Ⅱ</button><button class="outline" id="account">Accounts</button></div></div></header>
+<main class="wrap">
+<div class="strip"><span><i></i> ARQ mainnet <b>8 of 12</b></span><a id="height" href="https://explorer.arq.fyi/" target="_blank" rel="noopener">Checking network</a></div>
+<section id="welcome" class="welcome">
+<div class="intro"><h1>GH0ST <em>Wallet.</em></h1>
+<p>Send ARQ and wGH0ST, receive payments and check validator signatures on this device.</p>
+<div class="actions"><button class="gold" id="create">Create wallet <span>↗</span></button><button class="outline" id="restore">Restore wallet</button></div>
+<button id="watch">Watch a public address →</button>
+</div>
+<div class="art"><canvas id="space" aria-hidden="true"></canvas><div id="drag" role="slider" aria-label="Rotate the GH0ST mark" tabindex="0" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0"></div></div>
+</section>
+<section id="dashboard" hidden>
+ <div class="card balance"><div class="head"><span class="eyebrow" id="kind"></span><button id="refresh" aria-label="Refresh balances">↻</button></div>
+ <button class="addr" id="address"></button>
+ <div class="tokens"><div><span><img src="./assets/wallet-128.png" alt="">wGH0ST</span><strong id="wrapped">—</strong></div>
+ <div><span><img src="./assets/arq-icon.png" alt="">ARQ</span><strong id="native">—</strong></div></div>
+ <div class="actions"><button class="gold" id="send">Send ↗</button><button class="outline" id="receive">Receive ↓</button><button class="outline" id="bridge">Bridge ⇄</button></div>
+ <p id="accountState" role="status"></p></div>
+ <div class="card activity"><div class="head"><h2>Activity</h2><a href="https://explorer.arq.fyi/" id="historyLink" target="_blank" rel="noopener">Explorer ↗</a></div><div id="history"></div><button id="backup">Export encrypted backup ↓</button></div>
+</section>
+<p id="notice" role="alert"></p>
+<div class="links"><button id="proof"><span class="symbol">◇</span><span>Verify a payment<small>Category 5 signatures</small></span><span>→</span></button><a href="https://bridge.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">⇄</span><span>GH0ST Bridge<small>Robinhood ⇄ ARQ EVM</small></span><span>↗</span></a><a href="https://docs.arq.fyi/" target="_blank" rel="noopener"><span class="symbol">▤</span><span>Field manual<small>Wallet, fees and recovery</small></span><span>↗</span></a></div>
+<footer><span id="platform">Local wallet · Beta</span><a href="https://explorer.arq.fyi/" target="_blank" rel="noopener">ARQ explorer ↗</a><button type="button" id="legacy" hidden>Import signing file</button></footer>
+<p class="disclosure">Beta software. Use small amounts only. Your ARQ password and encrypted backup are separate from your Robinhood recovery words. GH0ST cannot reset this password. Clearing app or browser data can erase your local copy.</p>
+</main>
+<dialog id="modal" aria-labelledby="title"><form id="form" autocomplete="off">
+<div class="head"><span class="eyebrow">ARQ mainnet</span><button type="button" id="close" aria-label="Close">×</button></div>
+<h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p>
+<button class="gold" id="submit">Continue</button></form></dialog>
+<noscript>This wallet requires JavaScript and local storage.</noscript>
+</body></html>
