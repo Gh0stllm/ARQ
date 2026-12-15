@@ -143,6 +143,13 @@ export function historyFor(storage,address){
  return raw.filter(j=>j&&typeof j==='object'&&(j.escrow===undefined?box:j.escrow)===address)
 }
 
+// The public bridge never uses the historical replay default.
+export function publicBridge(release=cutover){
+ check(release?.first===79125&&release.epoch==='a7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15'&&
+       depositRoute(release)===instantBox,'Bridge paused. Wait for the verified 12-validator route.')
+ return routeContext(instantBox)
+}
+
 export function depositRoute(release=cutover){
  if(release===null)return box
  check(Number.isSafeInteger(release.first)&&release.first>4&&valid(release.epoch)&&
@@ -159,7 +166,7 @@ export function verifyBinding(release,first,epoch,generation){
 
 export function validateNewJob(j,release=cutover){
  const route=escrowFor(j)
- check(route===depositRoute(release),'This route is closed for new signatures. Check the original transfer receipt.')
+ check(route===publicBridge(release).box,'This route is closed for new signatures. Check the original transfer receipt.')
  return route
 }
 

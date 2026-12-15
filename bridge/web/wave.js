@@ -2,7 +2,7 @@ import {screen,cosmos} from './cosmos.js'
 import {diagram,stories} from './story.js'
 const $=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const enabled=[true,true,true,true]
+const enabled=Array(12).fill(true)
 const hover={x:-100,y:-100,click:[-9,-9]}
 let paused=reduced.matches,opened=false,out=false,route=false,live=null,following=false
 let clock=2,last=0,scene,stage,sky={},chapter=0,playing=false,started=0,raf
@@ -94,12 +94,12 @@ function setPlayIcon(){
 }
 function updateQuorum(){
  const count=enabled.filter(Boolean).length
- $('quorumStatus').textContent=count+' of 4 votes'
- $('quorumStatus').classList.toggle('short',count<3)
- for(let i=0;i<4;i++)$('seats').children[i].setAttribute('aria-pressed',String(enabled[i]))
+ $('quorumStatus').textContent=count+' of 12 votes'
+ $('quorumStatus').classList.toggle('short',count<8)
+ for(let i=0;i<enabled.length;i++)$('seats').children[i].setAttribute('aria-pressed',String(enabled[i]))
  if(paused)repaint()
 }
-for(let i=0;i<4;i++){
+for(let i=0;i<enabled.length;i++){
  const button=document.createElement('button')
  button.textContent='V'+(i+1)
  button.setAttribute('aria-label','Simulated validator '+(i+1))

@@ -1,7 +1,7 @@
 import {ml_dsa65 as ml} from '@noble/post-quantum/ml-dsa.js'
 import {sha3_256} from '@noble/hashes/sha3.js'
 import {getBytes,hexlify,getAddress,toUtf8Bytes,toQuantity,concat,toBeArray} from 'ethers'
-import {instantBox,chain,burnFee,scale,check,cutover,depositRoute,evmAlias} from '../../bridge/web/route.js'
+import {instantBox,chain,burnFee,scale,check,cutover,publicBridge,evmAlias,box as oldBox} from '../../bridge/web/route.js'
 
 export const gateway=getAddress('0x41525101000000000000000000000000000000fc')
 export const gas=136968n,totalFee=gas+burnFee
@@ -12,7 +12,15 @@ const le=(n,size=8)=>{
  return cat(b.reverse(),new Uint8Array(size-b.length))
 }
 export function makeReturn(addr,nonce,units,release=cutover){
- const box=depositRoute(release)
+ return encodeReturn(addr,nonce,units,publicBridge(release).box)
+}
+
+// Only for replaying historical ledger tests. Never used by the public bridge.
+export function legacyFixture(addr,nonce,units){
+ return encodeReturn(addr,nonce,units,oldBox)
+}
+
+function encodeReturn(addr,nonce,units,box){
  if(box===instantBox){
   evmAlias(addr)
   check(units<=1000000000n,'Maximum withdrawal is 1 GH0ST.')

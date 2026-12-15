@@ -176,7 +176,7 @@ footer{font-size:10px;padding:0 14px;height:48px}.footLinks{gap:13px}#motion{pos
 #quorum{margin-top:10px;background:#1c1828;border-radius:14px;padding:12px;font-size:13px}
 #quorumStatus{font:12px Mono;color:var(--mint)}
 #quorumStatus.short{color:var(--gold)}
-#seats{gap:7px;margin-top:9px}
+#quorum #seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:9px}
 #seats button{font:12px Mono;padding:9px 0;border-radius:9px;background:#292436;border:1px solid #383049;color:#aea3be;flex:1}
 #seats button:before{content:'−';margin-right:7px}
 #seats button[aria-pressed=true]{color:#9defcf;border-color:#36534d;background:#1d3034}

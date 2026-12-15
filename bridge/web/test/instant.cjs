@@ -76,14 +76,17 @@ r.verifyBinding(release,501n,BigInt('0x'+release.epoch),2n)
 for(const vals of [[500n,BigInt('0x'+release.epoch),2n],[501n,0n,2n],[501n,BigInt('0x'+release.epoch),3n]]){
  assert.throws(()=>r.verifyBinding(release,...vals))
 }
+const main={...release,first:79125,epoch:'a7511138cc2c2fd969408546a3271d9d5928961f42bc75b0433dd17f7c0fdf15'}
 const original={id:'prior',arq:'11'.repeat(32),out:false,n:'1000'}
 const upgraded={...original,id:'next',escrow:instantBox}
-assert.equal(r.validateNewJob(original,null),box)
-assert.equal(r.validateNewJob(upgraded,release),instantBox)
+assert.throws(()=>r.validateNewJob(original,null))
+assert.throws(()=>r.validateNewJob(upgraded,release))
+assert.equal(r.validateNewJob(upgraded,main),instantBox)
+assert.throws(()=>r.validateNewJob(original,main))
 assert.throws(()=>r.validateNewJob(upgraded,null))
 assert.throws(()=>r.validateNewJob(original,release))
 assert.throws(()=>r.validateNewJob({...original,out:true},release))
-assert.equal(r.validateNewJob({...original,out:true},null),box)
+assert.throws(()=>r.validateNewJob({...original,out:true},null))
 const memory=new Map()
 const storage={getItem:k=>memory.get(k)}
 for(const b of [instantBox,box])memory.set(r.routeContext(b).storeKey,JSON.stringify([original,upgraded]))
@@ -98,3 +101,8 @@ assert.throws(()=>r.checkReceiptRoster({...nextHead,height:500},release))
 assert.throws(()=>r.checkReceiptRoster({...nextHead,votes:9},release))
 assert.throws(()=>r.checkReceiptRoster({...oldHead,seats:[1,1,2,3]},release))
 console.log('PASS historical and successor receipt checks on either side of activation')
+
+for(const invalid of [undefined,null,release,{...main,first:79126},{...main,epoch:'ab'.repeat(32)},{...main,generation:1}])
+ assert.throws(()=>r.publicBridge(invalid))
+assert.equal(r.publicBridge(main).box,instantBox)
+console.log('PASS public bridge refuses legacy, unbound and stale releases')

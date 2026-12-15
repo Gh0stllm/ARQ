@@ -4,7 +4,7 @@ const lock=['escrow','Escrow','Where your GH0ST goes',
  'The Robinhood contract holds your GH0ST. Its deposit receipt records the amount, the paying wallet and all 32 bytes of your ARQ address.',
  'One GH0ST backs one wGH0ST. The contract records a unique deposit number. ARQ uses it to prevent the same deposit from being credited twice.']
 const signatures=['quorum','Signatures','Two signatures per validator',
- 'At least three of four ARQ validators must agree on the same block. Each vote needs both a lattice-based signature and a hash-based signature.',
+ 'At least eight of twelve ARQ validators must agree on the same block. Each vote needs both a lattice-based signature and a hash-based signature.',
  'ARQ uses ML-DSA-87 and SLH-DSA-SHAKE-256s. Their Category 5 signatures bind the block height, transaction, outcome and state root. This protects ARQ consensus. Robinhood and its wallets use their own security rules.']
 const proof=['proof','Proof','Find the receipt in the block',
  'The bridge follows a path of hashes from the deposit receipt to the block’s receipts root. Changing even one byte breaks the match.',
@@ -34,12 +34,12 @@ export const stories=[
  ['proof','Certificate','Check the burn certificate',
   'The GH0ST relayer checks the validator signatures, the burn ID and the exact Robinhood beneficiary before requesting a payout.',
   'The signed burn must match the registered escrow, destination and amount. The relayer checks for an existing payout or a settled burn to avoid a second payment.'],
- ['reserve','Reserve','Pay from the reserve',
-  'The operator can advance GH0ST from a funded reserve while the slower reimbursement proof waits. The relayer pays the Robinhood gas.',
-  'A fast payout uses operator-controlled liquidity. It depends on available GH0ST, relayer ETH and both networks. The reserve is replenished separately when a matching proof settles. Delays are possible.'],
+ ['reserve','Escrow','Release GH0ST on Robinhood',
+  'Eight of twelve bridge keys sign the same withdrawal. The relayer delivers their signatures and pays the Robinhood gas.',
+  'Robinhood checks the eight signatures, available backing and payout limits. Each burn can pay once. An unavailable signer quorum or a full daily limit can delay payment.'],
  ['credit','Receipt','Check the final transfer',
-  'The bridge looks up the Robinhood receipt and checks that GH0ST moved from the reserve to the exact wallet you chose.',
-  'The bridge checks both the token transfer and the advance event for the same burn ID, amount and recipient. You can reopen the transfer in Activity on this browser to inspect both receipts.']
+  'The bridge looks up the Robinhood receipt and checks that GH0ST moved from escrow to the exact wallet you chose.',
+  'The bridge checks both the token transfer and the release event for the same burn ID, amount and recipient. You can reopen the transfer in Activity on this browser to inspect both receipts.']
  ]
 ]
 function text(c,s,x,y,color='#ddd3ef',size=12){
@@ -122,34 +122,19 @@ export function diagram({c,w,h},type,t,out,enabled){
   box(c,134,0,45,45,green,'#193033',12);tick(c,134,0,green)
   labels.forEach((s,i)=>text(c,s,(i-1)*130,66,'#dfd2ef'))
  }else if(type==='quorum'){
-  for(let i=0;i<4;i++){
-   const x=(i-1.5)*86,active=enabled[i]
+  const sufficient=enabled.filter(Boolean).length>=8
+  for(let i=0;i<12;i++){
+   const x=(i%6-2.5)*61,y=i<6?-53:4,active=enabled[i]
    const color=active?green:'#736586'
+   if(active&&i>=6)beam(c,x,y+15,x*.45,45,t*.65+i*.12,sufficient?green:warm)
    for(let j=0;j<2;j++){
-    const s=active?(j?cool:warm):'#50465e'
-    const y=-31+Math.sin(t*2+i*1.5+j)*2
-    if(active)beam(c,x+(j?25:-25),y,x,10,t*.56+i*.19,s)
-    else routeLine(c,[[x+(j?25:-25),y],[x,10]],s)
-    if(j){
-     for(let k=-1;k<=1;k++){
-      const dx=3*sin(t*2+i)
-      routeLine(c,[[x+25+6*k-dx,y-13],[x+25+6*k+dx,y+4]],s)
-      routeLine(c,[[x+16,y-4+k*6],[x+34,y-4+k*6]],s)
-     }
-    }else{
-     for(let k=-1;k<=1;k+=2){
-      routeLine(c,[[x-25+k*10,y-13],[x-25+k*6,y-6],[x-25,y+2]],s,1.5)
-      routeLine(c,[[x-25+k*2,y-13],[x-25+k*6,y-6]],s,1.5)
-     }
-    }
+    const mark=active?(j?cool:warm):'#50465e'
+    const dx=j?12:-12
+    if(active)beam(c,x+dx,y-23,x+dx,y-12,t*.56+i*.19,mark)
+    box(c,x+dx,y-23,8,6,mark,active?mark:'#251e34',2)
    }
-   box(c,x,14,47,30,color,active?'#133235':'#1d192b',7)
-   if(active)tick(c,x,14,color);else text(c,'V'+(i+1),x,18)
-  }
-  const sufficient=enabled.filter(Boolean).length>=3
-  for(let i=0;i<4;i++){
-   const x=(i-1.5)*86
-   if(enabled[i])beam(c,x,30,x*.45,52,t*.65+i*.12,sufficient?green:warm)
+   box(c,x,y,48,25,color,active?'#133235':'#1d192b',6)
+   text(c,'V'+(i+1),x,y+4,color,11)
   }
   box(c,0,57,154,23,sufficient?green:warm)
   text(c,sufficient?'QUORUM REACHED':'NEED MORE VOTES',0,61,sufficient?green:warm,12)
@@ -173,7 +158,7 @@ export function diagram({c,w,h},type,t,out,enabled){
   if(start)vault(c,128,0,warm,t)
   else ghost(c,128,0,3,out?0:1,t)
   coin(c,-85+170*p,0,start?warm:to)
-  text(c,reserve?'RESERVE':start?'GH0ST':'VERIFIED',-128,60,start||reserve?warm:green)
+  text(c,reserve?'ESCROW':start?'GH0ST':'VERIFIED',-128,60,start||reserve?warm:green)
   text(c,start?'ESCROW':out?'GH0ST':'wGH0ST',128,60,start?warm:to)
  }
  c.restore()

@@ -1,5 +1,5 @@
 // Disposable signed inputs. Only the test binary overlays test credit.
-import {makeReturn} from './wallet/return.mjs'
+import {makeReturn,legacyFixture} from './wallet/return.mjs'
 import {review} from './wallet/typed.mjs'
 import {Wallet,getBytes,keccak256} from 'ethers'
 import fs from 'node:fs'
@@ -7,7 +7,7 @@ const folder=process.argv[2],owner=Wallet.createRandom(),amount=999836051n
 fs.mkdirSync(folder,{recursive:true})
 const save=(name,b)=>fs.writeFileSync(folder+'/'+name,b)
 save('owner',getBytes(owner.address))
-const intent=makeReturn(owner.address,0,amount)
+const intent=legacyFixture(owner.address,0,amount)
 save('burn',intent.wire)
 async function sign(name,{tx},overrides={}){
  const {gas,...rest}=tx
@@ -16,11 +16,11 @@ async function sign(name,{tx},overrides={}){
  save(name,Buffer.concat([Buffer.from('ARQ_EVM_LIVE_V1'),n,raw]))
 }
 await sign('return',intent)
-await sign('redirect',makeReturn(Wallet.createRandom().address,0,amount))
-await sign('stale',makeReturn(owner.address,1,amount))
+await sign('redirect',legacyFixture(Wallet.createRandom().address,0,amount))
+await sign('stale',legacyFixture(owner.address,1,amount))
 await sign('short',intent,{value:BigInt(intent.tx.value)-10n**9n})
 await sign('altered',intent,{data:intent.tx.data.slice(0,-2)+(intent.tx.data.endsWith('41')?'42':'41')})
-const partial=makeReturn(owner.address,0,900000000n)
+const partial=legacyFixture(owner.address,0,900000000n)
 await sign('partial',partial)
 save('partial-burn',partial.wire)
 await sign('high-gas',partial,{gasLimit:205452})

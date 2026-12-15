@@ -4,3 +4,13 @@
 /withdraw / 302!
 /return / 302!
 /fund / 302!
+/gl3 / 302!
+/gl3/* / 302!
+/legacy / 302!
+/legacy/* / 302!
+/fast / 302!
+/fast/* / 302!
+/deposit/* / 302!
+/withdraw/* / 302!
+/return/* / 302!
+/fund/* / 302!
