@@ -1,0 +1,25 @@
+[Unit]
+Description=Verify finalized ARQ burns and attest with four local bridge seats, group %i
+After=arq-instant-observer@%i.service network-online.target
+Wants=arq-instant-observer@%i.service
+[Service]
+WorkingDirectory=/opt/arq-instant-79125
+ExecStart=/usr/bin/python3 -B /opt/arq-instant-79125/instant_service.py sign %i
+ReadWritePaths=/var/lib/arq-instant-verified
+InaccessiblePaths=-/etc/gh0st-relayer -/etc/arq-transport-v1 -/var/lib/arq-cat5 -/var/lib/arq-bridge -/var/lib/arq-chain/activity
+UMask=0077
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectProc=invisible
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+LimitCORE=0
+MemoryMax=512M
+CPUQuota=80%
+Nice=6
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

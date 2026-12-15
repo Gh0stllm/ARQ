@@ -1,0 +1,24 @@
+[Unit]
+Description=ARQ escrow witness distribution and burn observation, host %i
+After=arq-instant-scan.service
+Wants=arq-instant-scan.service
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/arq-instant-79125/instant_observer.py %i
+WorkingDirectory=/opt/arq-instant-79125
+ReadWritePaths=/var/lib/arq-instant-verified
+InaccessiblePaths=-/etc/gh0st-relayer -/var/lib/arq-instant-standby-v1 -/etc/arq-transport-v1 -/var/lib/arq-cat5 -/var/lib/arq-bridge
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectProc=invisible
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+LimitCORE=0
+MemoryMax=512M
+Nice=10
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

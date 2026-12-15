@@ -1,0 +1,24 @@
+[Unit]
+Description=Single nonce writer for the ARQ 79125 escrow
+After=network-online.target arq-payouts.service
+Conflicts=arq-payouts.service
+[Service]
+User=gh0st-relayer
+Group=gh0st-relayer
+WorkingDirectory=/opt/arq-instant-79125
+LoadCredential=operator.key:/etc/gh0st-relayer/operator.key
+ExecStart=/usr/bin/python3 -B /opt/arq-instant-79125/instant_service.py pay
+ReadWritePaths=/var/lib/gh0st-relayer/advance.lock /var/lib/arq-instant-journal /var/lib/arq-instant-payouts
+InaccessiblePaths=-/var/lib/arq-instant-standby-v1 -/etc/arq-transport-v1
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+UMask=0077
+LimitCORE=0
+MemoryMax=512M
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

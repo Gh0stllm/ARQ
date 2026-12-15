@@ -28,7 +28,7 @@ def preview(state, path, body, parent):
     return row
 
 
-def submit(path):
+def submit(path, *, internal=False):
     state=fleet.STATE
     body=path.read_bytes()
     if not 0 < len(body) <= 60000:
@@ -58,8 +58,22 @@ def submit(path):
                 if existing==body:
                     once(index,json.dumps(row,sort_keys=True).encode())
                     return
-        receipt=preview(state,path,body,parent)
+        if internal and body.startswith(b'ARQ_GH0ST_DEPOSIT_V1'):
+            from instant_link import policy
+            policy(body)
+            receipt=fleet.fields(fleet.run('arq-local-validator','preview-deposit',state,path))
+            receipt['chain']=parent['chain']
+        else:
+            receipt=preview(state,path,body,parent)
         fleet.check_bridge(body,receipt)
+        if body[:2]==b'\x01\x00' and len(body)>114 and body[114] in (8,10):
+            from instant_link import policy
+            policy(body)
+        if body.startswith(b'ARQ_EVM_LIVE_V1') and receipt.get('output'):
+            destination=json.loads(bytes.fromhex(receipt['output']))['to']
+            if destination and destination.lower()==fleet.RETURN_GATEWAY:
+                from instant_link import policy
+                policy(body,destination)
         if fleet.status(0)!=parent:
             raise RuntimeError('Parent changed during admission')
         queue=state/'bodies'

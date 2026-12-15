@@ -1,0 +1,27 @@
+[Unit]
+Description=ARQ verified credit admission and authorized EVM return completion
+After=arq-admission.service
+[Service]
+User=arq-chain
+Group=arq-chain
+WorkingDirectory=/opt/arq-instant-79125
+Environment=PYTHONPATH=/opt/arq-public:/opt/arq-chain:/opt/arq-epoch12
+Environment=ARQ_BIN=/opt/arq-epoch12
+Environment=ARQ_FINALITY_DIR=/opt/arq-instant-79125
+Environment=ARQ_PROOF_BIN=/opt/arq-instant-79125
+ExecStart=/usr/bin/python3 -B /opt/arq-instant-79125/instant_queue.py
+ReadWritePaths=/var/lib/arq-chain/bodies /var/lib/arq-chain/receipts /var/lib/arq-chain/pending /var/lib/arq-chain/submit.lock /var/lib/arq-instant-inbound /var/lib/arq-instant-credits
+BindReadOnlyPaths=/var/lib/arq-instant-verified/proofs:/var/lib/arq-chain/bridge-proofs
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+UMask=0077
+LimitCORE=0
+MemoryMax=512M
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

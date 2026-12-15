@@ -34,7 +34,8 @@ export function outbox(dir,payer,box,ceiling=10000000000000n){
    const address=await payer.getAddress()
    const [nonce,pending]=await Promise.all(['latest','pending'].map(t=>rpc.getTransactionCount(address,t)))
    assert.equal(nonce,pending,'operator transaction pending')
-   const req=await payer.populateTransaction({to:box.target,data:tx.data,value:0n,chainId:4663n,nonce})
+   const pricing=tx.type===0?{type:0,gasPrice:tx.gasPrice,gasLimit:tx.gasLimit}:{}
+   const req=await payer.populateTransaction({...pricing,to:box.target,data:tx.data,value:0n,chainId:4663n,nonce})
    assert(req.gasLimit>0n && req.gasLimit*(req.maxFeePerGas??req.gasPrice)<=ceiling,'gas ceiling')
    raw=await payer.signTransaction(req)
    persist(dir,file,raw)

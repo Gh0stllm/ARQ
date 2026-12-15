@@ -16,7 +16,7 @@ const dir=instant?(process.env.ARQ_SCAN_HOME || '/var/lib/arq-instant-inbound'):
 async function rpc(host, method, params=[]) {
     const res=await fetch(host,{method:'POST', headers:{'content-type':'application/json'},
         body:JSON.stringify({id:1,jsonrpc:'2.0',method,params}),signal:AbortSignal.timeout(12000)});
-    assert(res.ok,'RPC HTTP '+res.status);
+    assert(res.ok,method+' '+new URL(host).hostname+' HTTP '+res.status);
     const response=await res.json();
     assert(!response.error && response.result!=null, method+' unavailable');
     return response.result;
@@ -126,6 +126,6 @@ if(process.argv[2]==='test'){
                     save(dir+'/status.json',JSON.stringify({height:head,at:Date.now(),escrow,active:true}));
             }else if(from<=end)continue;
         }catch(e){console.error('Deposit scan paused',e.message.slice(0,160));await delay(5000);}
-        await delay(1100);
+        await delay(instant?2650:1100);
     }
 }

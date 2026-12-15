@@ -4,11 +4,11 @@ import {ethers as e} from 'ethers'
 import {readFileSync as read,existsSync,writeFileSync,renameSync,mkdirSync,openSync,fsyncSync,closeSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
-import {box,verifier,token,guardian,operator,epoch,unit,loadPins,localBurn,signLocal,collect,heartbeat} from './production.mjs'
+import {box,verifier,token,guardian,operator,epoch,unit,loadPins,localBurn,signerAddress,signLocal,collect,heartbeat} from './production.mjs'
 import {relay} from './relay.mjs'
 import {outbox} from './outbox.mjs'
 const [mode,group]=process.argv.slice(2),host=Number(group)
-assert(['watch','sign','pay','verify'].includes(mode)&&['0','1','2'].includes(group))
+assert(['watch','sign','pay','verify','keys','checkpayer'].includes(mode)&&['0','1','2'].includes(group))
 const pub='/var/lib/arq-instant-verified',folder='/var/lib/arq-instant-journal'
 const context=loadPins(process.cwd())
 const rpc=new e.JsonRpcProvider('https://rpc.mainnet.chain.robinhood.com',4663,{staticNetwork:true,batchMaxCount:1,cacheTimeout:-1})
@@ -77,7 +77,7 @@ async function approvals(h,st){
   if(id===undefined)id=req.value.burnId
   assert.equal(id,req.value.burnId)
   const cost=req.value.units*1000000000n
-  if(await escrow.consumed(id))return {consumed:true,id}
+  if(seat===host*4&&await escrow.consumed(id))return {consumed:true,id}
   assert(!st.paused&&st.reserve>=cost&&st.used+cost<=2n*unit)
   if(mode==='sign'){
    assert(enabled())
@@ -89,8 +89,11 @@ async function approvals(h,st){
 async function pay(h,packets){
  assert(host===0&&mode==='pay'&&enabled())
  const st=await status(true)
- const {data,commit}=committed(0,h)
- const [id,expiry]=['0x'+commit.tx,packets[0]?.expiry??st.now+120]
+ const {commit}=json(pub+'/burns/'+h+'.json')
+ assert.equal(commit.height,h)
+ const data=read(pub+'/burns/'+h+'.bin')
+ const id='0x'+commit.tx
+ const expiry=packets.length?packets[0].expiry:st.now+120
  const req=localBurn(data,commit,context,st.generation,expiry,st.now)
  const done=await escrow.consumed(id)
  let signatures=[]
@@ -102,14 +105,40 @@ async function pay(h,packets){
   assert(enabled()&&burn===id)
   const payer=new e.Wallet(read(process.env.CREDENTIALS_DIRECTORY+'/operator.key','utf8').trim(),rpc)
   assert.equal(payer.address,operator)
-  return outbox(folder,payer,escrow)(tx,burn)
+  const estimate=await rpc.estimateGas({...tx,from:operator})
+  const price=BigInt(await rpc.send('eth_gasPrice',[]))
+  const gasPrice=(price*115n+99n)/100n,gasLimit=(estimate*125n+99n)/100n
+  assert(gasLimit*gasPrice<=10000000000000n)
+  return outbox(folder,payer,escrow)(Object.assign(tx,{gasPrice,gasLimit,type:0}),burn)
  }
  const result=await relay({box:escrow,verifier:members,seats:context.seats,request:req,signatures,
     fromBlock:json(pub+'/burns/'+h+'.json').fromBlock,submit})
  atomic('/var/lib/arq-instant-payouts/'+commit.tx+'.json',result)
 }
 async function main(){
- const st=await status(true)
+ if(mode==='pay'){
+  const h=Number(process.argv[4])
+  assert(Number.isSafeInteger(h)&&h>86998)
+  return pay(h,JSON.parse(read(0,'utf8')))
+ }
+ const st=await status(mode==='verify'||mode==='sign')
+ if(mode==='keys'){
+  // Check possession without signing any digest or writing key material.
+  for(let i=host*4;i<host*4+4;i++){
+   const path='/var/lib/arq-instant-standby-v1/seat-'+i+'.pem'
+   assert.equal(signerAddress(path),context.seats[i])
+  }
+  console.log(JSON.stringify({host,keys:4,paused:st.paused,generation:String(st.generation)}))
+  return
+ }
+ if(mode==='checkpayer'){
+  const payer=new e.Wallet(read(process.env.CREDENTIALS_DIRECTORY+'/operator.key','utf8').trim(),rpc)
+  assert.equal(payer.address,operator)
+  assert((await rpc.getBalance(operator))>=10000000000000n)
+  assert.equal(await rpc.getTransactionCount(operator,'latest'),await rpc.getTransactionCount(operator,'pending'))
+  console.log(JSON.stringify({operator,paused:st.paused,generation:String(st.generation)}))
+  return
+ }
  if(mode==='verify'){
   const h=Number(process.argv[4])
   console.log(JSON.stringify({host,height:h,root:verifySeats(h),head:st.block,paused:st.paused,reserve:String(st.reserve),generation:String(st.generation)}))
@@ -117,7 +146,6 @@ async function main(){
  }
  const h=Number(process.argv[4])
  assert(Number.isSafeInteger(h)&&h>86998)
- if(mode==='pay')await pay(h,JSON.parse(read(0,'utf8')))
- else process.stdout.write(JSON.stringify(await approvals(h,st)))
+ process.stdout.write(JSON.stringify(await approvals(h,st)))
 }
 try{await main()}catch{console.error('Local certificate or routing check pending');process.exitCode=1}finally{rpc.destroy()}

@@ -1,6 +1,6 @@
 // No RPC-supplied transaction fields or digest may enter this signer.
 import {ethers as e} from 'ethers'
-import {createHash,createPrivateKey} from 'node:crypto'
+import {createHash,createPrivateKey,createPublicKey} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync as read,lstatSync} from 'node:fs'
 import {join} from 'node:path'
@@ -37,6 +37,18 @@ export function localBurn(data,commit,context,generation,expiry,now){
  const gas=data.readBigUInt64LE(40+3481+3312*data[39+3481]+1+193)
  assert.equal(BigInt(commit.gas),gas)
  return req
+}
+
+export function signerAddress(path){
+ const stat=lstatSync(path)
+ assert(stat.isFile()&&stat.uid===0&&(stat.mode&0o077)===0&&stat.nlink===1)
+ const pem=read(path)
+ try{
+  const key=createPrivateKey(pem)
+  assert.equal(key.asymmetricKeyDetails.namedCurve,'secp256k1')
+  const {x,y}=createPublicKey(key).export({format:'jwk'})
+  return e.computeAddress(e.concat(['0x04',Buffer.from(x,'base64url'),Buffer.from(y,'base64url')]))
+ }finally{pem.fill(0)}
 }
 
 export function signLocal(req,seat,path,seats){
