@@ -11,7 +11,7 @@
 <nav><a href="LAUNCH_URL" data-link="launch">Launchpad</a><a href="DEX_URL" data-link="dex">DEX</a><a href="https://bridge.arq.fyi/">Bridge ↗</a></nav>
 <a class="add" href="https://arq.fyi/network/">＋ Add ARQ to wallet</a></div></header>
 <main class="wrap">
-<div class="notice"><span class="tag">Preview</span><span>Practice with simulated balances. No wallet signatures or real trades.</span></div>
+<div class="notice"><span class="tag">NETWORK_LABEL</span><span>8 markets · Up to 10 wGH0ST per pool · <a href="https://signer.arq.fyi/protected/">Protected account ↗</a></span></div>
 <div class="stage">
 <section class="scene">
  <p class="eyebrow"><span class="dots"></span> ARQ / TITLE</p>
@@ -20,7 +20,7 @@
  <p class="sub launch">One billion tokens. The full supply starts in the pool, with no allocation for the creator.</p>
  <p class="sub dex">Trade against a wGH0ST pool. Review the price and the least you’ll receive before each swap.</p>
  <canvas aria-hidden="true"></canvas>
- <div class="legend"><span id="ticker">NOVA</span><span id="sublabel">1,000,000,000 tokens</span><button id="motion">Pause motion</button></div>
+ <div class="legend"><span id="ticker">ARQ</span><span id="sublabel">1,000,000,000 tokens</span><button id="motion">Pause motion</button></div>
 </section>
 <div class="panel">
  <form class="launch" id="launch" autocomplete="off">
@@ -30,12 +30,12 @@
   <label for="symbol">Ticker</label>
   <input id="symbol" placeholder="TICKER" maxlength="8" required spellcheck="false">
   <dl><div><dt>Fixed supply</dt><dd>1,000,000,000</dd></div><div><dt>Pair</dt><dd id="pair">TOKEN / wGH0ST</dd></div><div><dt>Creator share</dt><dd>0%</dd></div><div><dt>Starting deposit</dt><dd>0 wGH0ST</dd></div></dl>
-  <button class="action">Review launch <span>→</span></button>
+  <button class="action" disabled>Review launch <span>→</span></button>
  </form>
  <form class="dex" id="dex" autocomplete="off">
   <div class="bar"><h2>Swap</h2><div><label class="sr" for="market">Market</label><select id="market"></select></div></div>
   <div class="amount">
-   <div class="bar"><label for="pay">You pay</label><button id="max" type="button">Max</button></div>
+   <div class="bar"><label for="pay">You pay</label><button id="max" hidden type="button">Max</button></div>
    <div class="bar"><input id="pay" inputmode="decimal" value="1" maxlength="32" required><strong id="from"></strong></div>
    <small id="available"></small>
   </div>
@@ -46,17 +46,17 @@
    <small id="holding"></small>
   </div>
   <dl><div><dt><label for="slip">Slippage limit</label></dt><dd><select id="slip"><option value="10">0.1%</option><option value="50" selected>0.5%</option><option value="100">1%</option></select></dd></div><div><dt>Minimum received</dt><dd id="minimum">—</dd></div><div><dt>Pool fee</dt><dd>0.30%</dd></div></dl>
-  <button class="action">Review swap <span>→</span></button>
+  <button class="action" disabled>Review swap <span>→</span></button>
  </form>
  <p id="message" role="status"></p>
 </div>
 </div>
 <div class="below">
- <section><div class="bar"><h2 class="launch">Your launches</h2><h2 class="dex">Your swaps</h2><button id="reset">Reset preview</button></div><div id="history"></div></section>
+ <section><div class="bar"><h2 class="launch">Markets</h2><h2 class="dex">Markets</h2><button id="reset">Refresh</button></div><div id="history"></div></section>
  <section><h2>How it works</h2>
- <details><summary>What protects a trade?</summary><p>The proposed contracts require ARQ accounts enrolled with ML-DSA-87 and SLH-DSA-SHAKE-256s. Standard EVM signatures alone cannot authorize a trade. Mainnet still needs the contract-level account check. This preview uses no keys.</p></details>
+ <details><summary>What protects a trade?</summary><p>These contracts require ARQ accounts enrolled with ML-DSA-87 and SLH-DSA-SHAKE-256s. Standard EVM signatures alone cannot authorize a trade. Verify the ticker, price and minimum received in GH0ST Wallet before signing.</p></details>
  <details><summary>Where does the wGH0ST come from?</summary><p>Buyers deposit wGH0ST. A virtual offset of 1,000 wGH0ST sets the initial curve. It cannot be withdrawn. A sale pays only from actual purchases in this pool. Each trade retains 0.30% in the pool. There is no creator withdrawal.</p></details>
- <details><summary>What happens to my preview?</summary><p>Launch names and trades stay in this browser. Opening a new pair in the DEX passes its name and ticker in the link. NOVA and LUMA are sample pairs. Each site has its own reset. The preview omits network fees.</p></details>
+ <details><summary>What are the risks?</summary><p>Anyone with a protected account can launch a token. Names can be copied. Check its contract address. Fees can remain locked after all tokens are sold. A token may have no buyers.</p></details>
  </section>
 </div>
 </main>

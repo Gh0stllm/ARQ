@@ -1,6 +1,6 @@
 import {getAddress,keccak256,id,toBeHex,ZeroAddress} from 'ethers'
 import {factory,market} from '../compile.mjs'
-import {activation,factoryAddress} from '../release.mjs'
+import {activation,factoryAddress,lumaAddress} from '../release.mjs'
 import {parse,format,validate} from './math.mjs'
 import {illustrate} from './art.mjs'
 const $=id=>document.getElementById(id),dex=document.documentElement.dataset.mode==='dex'
@@ -44,10 +44,12 @@ function clear(){
 async function refresh(){
  clear()
  const n=serial
+ $('ticker').replaceChildren()
  const item=pairs.find(p=>p.market===$('market').value)
  if(!item)return
  const {ticker,market:to}=item
  $('ticker').textContent=ticker
+  if(to===lumaAddress)$('ticker').prepend(logo())
  $('from').textContent=buying?'wGH0ST':ticker
  $('to').textContent=buying?ticker:'wGH0ST'
  $('available').textContent='Wallet balance checked at review'
@@ -68,6 +70,11 @@ async function refresh(){
   submit.disabled=false
  }catch(e){if(n===serial)report(e)}
 }
+function logo(){
+ const img=new Image(36,36)
+ img.src='/assets/luma.png';img.alt='Luma';img.className='token-logo'
+ return img
+}
 async function load(){
  clear()
  pairs=[]
@@ -83,6 +90,7 @@ async function load(){
   const [ticker,name]=await Promise.all([pool(to,'symbol'),pool(to,'name')])
   validate(name,ticker)
   if(await pad('marketOf',id(ticker))!==to)fail('Market registry mismatch.')
+  if(to===lumaAddress&&(name!=='Luma'||ticker!=='LUMA'))fail('Luma identity mismatch.')
   pairs.push({ticker,name,market:to})
  }
  $('market').replaceChildren(...pairs.map(p=>new Option(p.ticker+' / wGH0ST',p.market)))
@@ -90,6 +98,7 @@ async function load(){
   const row=document.createElement('div'),link=document.createElement('a')
   row.className='entry';row.textContent=p.name+' · '+p.ticker
   link.href='https://dex.arq.fyi/#'+p.market;link.textContent='View pair ↗'
+  if(p.market===lumaAddress)row.prepend(logo())
   row.append(link);$('history').append(row)
  }
  if(!count)$('history').textContent='Waiting for the first launch.'

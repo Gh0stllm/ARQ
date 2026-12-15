@@ -23,7 +23,7 @@ async function sign(label,nonce,to,data,value=0n,success=true,who=owner){
  cases.push({label,body:Buffer.concat(parts).toString('hex'),success})
 }
 const deadline=1900050
-const launch=(ticker='NOVA')=>factory.abi.encodeFunctionData('launch',['Nova',ticker,deadline])
+const launch=(ticker='LUMA')=>factory.abi.encodeFunctionData('launch',['Luma',ticker,deadline])
 const call=(method,...args)=>market.abi.encodeFunctionData(method,args)
 await sign('enroll',0,'0x41525101000000000000000000000000000000fd',concat([a.publicKey,b.publicKey]))
 await sign('deploy',1,null,factory.code)
