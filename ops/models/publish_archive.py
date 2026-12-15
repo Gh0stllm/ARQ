@@ -33,6 +33,20 @@ def healthy():
         raise RuntimeError('health guard')
 
 
+def wait_for_guard():
+    # The guard removes its file while refreshing or restarting. Revoke
+    # permission immediately. A bad health report still stops the controller.
+    for attempt in range(61):
+        try:
+            healthy()
+            return
+        except FileNotFoundError as exc:
+            FLAG.unlink(missing_ok=True)
+            if exc.filename != '/run/arq-qwen-guard/health.json' or attempt == 60:
+                raise
+            time.sleep(1)
+
+
 def wait_for_head(height, prior):
     # The indexer writes the part first, then the snapshot and finally head.
     # Never accept the part early or retry a failed body/certificate check.
@@ -43,7 +57,7 @@ def wait_for_head(height, prior):
             return
         if attempt == 30:
             raise RuntimeError('archive index ahead of published head')
-        healthy()
+        wait_for_guard()
         time.sleep(.2)
 
 
@@ -63,8 +77,8 @@ def run():
                 indexed=read(f'inference/{name}-part-{index}.json')
             except FileNotFoundError:
                 if time.monotonic()-changed>300:raise RuntimeError('no progress')
-                healthy()
-                if index>=policy[name]:
+                wait_for_guard()
+                if index>=policy[name] or not FLAG.exists():
                     policy[name]=min(index+8,count)
                     publish(FLAG,policy)
                 time.sleep(1)

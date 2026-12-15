@@ -38,3 +38,20 @@ class PublisherTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'guard'):
             self.c.wait_for_head(81180,81179)
         self.c.time.sleep.assert_not_called()
+
+    def test_missing_guard_suspends_permit_until_fresh(self):
+        missing = FileNotFoundError(2, 'missing', '/run/arq-qwen-guard/health.json')
+        self.c.FLAG = Mock()
+        self.c.healthy.side_effect = [missing, None]
+        self.c.wait_for_guard()
+        self.c.FLAG.unlink.assert_called_once_with(missing_ok=True)
+        self.c.time.sleep.assert_called_once_with(1)
+        self.assertEqual(self.c.healthy.call_count, 2)
+
+    def test_missing_guard_is_bounded(self):
+        self.c.FLAG = Mock()
+        self.c.healthy.side_effect = FileNotFoundError(2, 'missing', '/run/arq-qwen-guard/health.json')
+        with self.assertRaises(FileNotFoundError):
+            self.c.wait_for_guard()
+        self.assertEqual(self.c.time.sleep.call_count, 60)
+        self.assertEqual(self.c.FLAG.unlink.call_count, 61)
