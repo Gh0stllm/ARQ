@@ -71,3 +71,21 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(10px)}
 @media(max-width:950px){.wrap{width:92%}.stage,.below{gap:5%;grid-template-columns:minmax(0,1fr) minmax(350px,1fr)}.legend{gap:8px}.sub{font-size:16px}.top nav{gap:20px}}
 @media(max-width:760px){.top{flex-wrap:wrap;gap:10px;padding:14px 0}.brand{font-size:24px}.brand img{width:29px;height:32px}.add{font-size:12px;padding:9px 12px}nav{order:3;width:100%;justify-content:space-between;padding:7px 0 0}.notice{font-size:12px;gap:9px;padding:20px 0}.tag{padding:4px 7px}.stage,.below{grid-template-columns:100%;gap:28px;padding:18px 0 32px}.wrap{width:min(91%,550px)}h1{font-size:clamp(41px,11.5vw,66px);margin:12px 0}.eyebrow{font-size:10px}.sub{font-size:15px}canvas{height:164px}.legend{font-size:10px;padding-top:12px}.panel{border-radius:22px}.amount input,output{font-size:23px}.below{padding-top:24px}footer{gap:16px;font-size:12px}footer a:first-child{width:100%}.bar{gap:6px}small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html[data-mode].pending{--a:#d7ff28;--t:#9cf239;--bg:#19200e}
+.pending .panel h2{font-size:clamp(30px,3vw,44px);line-height:1.07;margin:20px 0 14px;letter-spacing:-.05em}
+.pending .panel p:not(.eyebrow){color:#c6c9bf}
+.pending .below a{color:var(--a)}
+.pending[data-mode=dex] h1{font-size:clamp(33px,4.45vw,68px)}
+.orbit{isolation:isolate;position:relative;display:grid;place-items:center;aspect-ratio:1.74;overflow:hidden;background:radial-gradient(ellipse,#c1ff3018,transparent 70%)}
+.orbit:before{content:"";position:absolute;inset:0;background:radial-gradient(#d7ff2860 1px,transparent 1.1px) 0 0/14px 14px;mask-image:radial-gradient(ellipse,black,transparent 72%)}
+.orbit img{border-radius:50%;width:34%;height:auto;position:relative;box-shadow:0 0 55px #b6ef191f;animation:float 5s ease-in-out infinite}
+.orbit i{position:absolute;width:79%;aspect-ratio:1;border-radius:50%;border:1px solid #ddff544d;transform:rotate(-18deg) scaleY(.39)}
+.orbit i:nth-child(2){width:67%;transform:rotate(27deg) scaleY(.49)}
+.orbit i:nth-child(3){width:50%;transform:rotate(-55deg) scaleY(.76)}
+.orbit i:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 5px 8px at 50% 1%,#efff6d 70%,transparent);animation:spin 6s linear infinite}
+.orbit i:nth-child(2):after{animation-duration:9s;animation-direction:reverse}
+.orbit i:nth-child(3):after{animation-delay:-4s}
+@keyframes spin{to{transform:rotate(1turn)}}@keyframes float{50%{transform:translateY(-4%)}}
+.still .orbit img,.still .orbit i:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.orbit img,.orbit i:after{animation:none}}
+.token-logo{width:36px;height:36px;vertical-align:middle;border-radius:50%;margin-right:9px}

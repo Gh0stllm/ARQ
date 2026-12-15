@@ -1,6 +1,6 @@
 # ARQ Launchpad and DEX
 
-The default practice builds simulate balances in session storage. They read the mainnet height and chain ID. They have no signing or transaction submission code. Anyone can open a sample pair link. A ticker or a preview link is never evidence of a real market.
+The default build shows the pending Luma launch, its logo, proposed terms and the actual ARQ block height. It contains no sample pairs, fabricated balances or trading controls. LUMA is a proposed ARQ EVM token. The logo is a website asset and cannot authenticate a contract. Only associate it with the verified deployment after checking the certified launch and the factory registry.
 
 ## Design under test
 

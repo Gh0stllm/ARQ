@@ -13,12 +13,17 @@ const url=name=>domain?'https://'+name+'.arq.fyi/':'https://arq-'+name+'-gh0st.n
 for(const mode of ['launch','dex']){
  const output=join(folder,mode)
  fs.mkdirSync(join(output,'assets'),{recursive:true})
- for(const name of ['app.mjs','art.mjs','math.mjs','_headers','style.css'])fs.copyFileSync(join(root,'web',name),join(output,name))
+ fs.copyFileSync(join(root,'web/luma.png'),join(output,'assets/luma.png'))
+ for(const name of ['app.mjs','_headers','style.css'])fs.copyFileSync(join(root,'web',name),join(output,name))
  for(const name of ['arq-icon.png','editorial.woff2','space-grotesk.ttf','ibm-plex-mono.woff2','font-licenses.txt','IBM-Plex-Mono-LICENSE.txt']){
   const source=join(root,'../../sites/qwen/assets',name)
   fs.copyFileSync(fs.existsSync(source)?source:join(root,'../../../arq-home/site/assets',name),join(output,'assets',name))
  }
  let page=fs.readFileSync(join(root,'web/index.html'),'utf8').replaceAll('MODE',mode).replaceAll('TITLE',mode==='launch'?'Launchpad':'DEX').replaceAll('DEX_URL',url('dex')).replaceAll('LAUNCH_URL',url('launch'))
+ if(!real&&!fixture){
+  const body=fs.readFileSync(join(root,'web/pending.html'),'utf8').replaceAll('TITLE',mode==='launch'?'Launchpad':'DEX').replaceAll('DEX_URL',url('dex')).replaceAll('LAUNCH_URL',url('launch'))
+  page=page.replace('<html lang','<html class="pending" lang').replace(/<main class="wrap">[\s\S]*?<\/main>/,'<main class="wrap">'+body+'</main>').replace(/<dialog[\s\S]*?<\/dialog>/,'').replace('ARQ · ','Luma · ARQ · ')
+ }
  if(real||fixture){
   const {factoryAddress,expectedFactory}=await import('./release.mjs')
   if(real&&factoryAddress!==expectedFactory)throw Error('Verified factory required')
