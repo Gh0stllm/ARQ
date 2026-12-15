@@ -65,3 +65,112 @@ fn cannot_choose_weaker_policy() {
     }
     assert!(apply(&fixture(), json!([{"raw":LEGACY,"proof":"0x01"}])).is_err());
 }
+
+#[test]
+#[ignore = "run node evm/markets/tests/execute.mjs to supply disposable fixtures"]
+fn market_vectors() -> Result<()> {
+    use live::{PREFIX, ReturnRoute, execute, read};
+    let v: Value = serde_json::from_reader(std::io::stdin().lock())?;
+    let id = |name: &str| -> Id {
+        [PREFIX.as_slice(), &data(v[name].as_str().unwrap()).unwrap()]
+            .concat()
+            .try_into()
+            .unwrap()
+    };
+    let number = |name: &str| v[name].as_str().unwrap().parse::<u128>().unwrap();
+    let route = ReturnRoute {
+        escrow: [0; 20],
+        limit: 0,
+    };
+    let initial = 1000_000_000_000_u128;
+    let mut balances = BTreeMap::from([(id("owner"), initial), (id("guest"), initial)]);
+    let mut state = vec![];
+    let mut fees = 0u128;
+    let mut height = 1_900_000;
+    for step in v["cases"].as_array().unwrap() {
+        let name = step["label"].as_str().unwrap();
+        let body = hex::decode(step["body"].as_str().unwrap())?;
+        let apply = |h, raw: &[u8]| execute([34; 32], h, [0; 32], &state, raw, &balances, route);
+        if name == "deploy" {
+            let old = apply(1_899_999, &body)?;
+            assert_eq!(
+                serde_json::from_slice::<Value>(&old.receipt)?["status"],
+                "0x0"
+            );
+        }
+        if name == "buy" {
+            let cut = body.len() - 34419;
+            assert!(apply(height, &body[..cut]).is_err());
+            for at in [cut, body.len() - 1] {
+                let mut broken = body.clone();
+                broken[at] ^= 1;
+                assert!(apply(height, &broken).is_err());
+            }
+        }
+        let result = apply(height, &body)?;
+        let receipt: Value = serde_json::from_slice(&result.receipt)?;
+        println!("{name}: {} gas, status {}", result.gas, receipt["status"]);
+        assert_eq!(
+            receipt["status"],
+            if step["success"] == true {
+                "0x1"
+            } else {
+                "0x0"
+            },
+            "{name}"
+        );
+        if name == "deploy" {
+            assert_eq!(receipt["contractAddress"], v["pad"]);
+        }
+        if name == "launch" {
+            assert_eq!(receipt["logs"][0]["address"], v["pool"]);
+        }
+        assert!(result.gas <= live::LIMIT);
+        fees += u128::from(result.gas);
+        balances = result.balances;
+        state = result.state;
+        assert_eq!(balances.values().sum::<u128>() + fees, initial * 2);
+        let inspect = |method: &str| -> Result<u128> {
+            let q = json!({"from":v["owner"],"to":v["pool"],"data":v[method]});
+            let resp: Value = serde_json::from_str(&read(
+                &state,
+                &balances,
+                height,
+                [0; 32],
+                Some(&q.to_string()),
+            )?)?;
+            assert_eq!(resp["success"], true);
+            Ok(u128::from_str_radix(
+                &resp["output"].as_str().unwrap()[2..],
+                16,
+            )?)
+        };
+        if name == "launch" {
+            assert_eq!(inspect("quote")?, number("tokens"));
+        }
+        if name == "buy" {
+            assert_eq!(inspect("balance")?, number("tokens"));
+            assert_eq!(inspect("reserve")?, number("amount"));
+            assert!(
+                execute(
+                    [34; 32],
+                    height + 1,
+                    [0; 32],
+                    &state,
+                    &body,
+                    &balances,
+                    route
+                )
+                .is_err()
+            );
+        }
+        if name == "sell" {
+            assert_eq!(inspect("balance")?, 0);
+            assert_eq!(inspect("stock")?, number("supply"));
+            assert_eq!(inspect("reserve")?, number("amount") - number("back"));
+            assert_eq!(balances[&id("pool")], inspect("reserve")?);
+        }
+        height += 1;
+    }
+    Ok(())
+}

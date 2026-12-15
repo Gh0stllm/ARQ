@@ -1,6 +1,7 @@
 //! One signed EVM transaction per native consensus body. The only monetary
 //! state is the selected reserve ledger. Account records contain code and nonces.
 use super::*;
+mod policy;
 mod returns;
 mod typed;
 pub use returns::{BURN_GAS, ReturnRoute, consume_return};
@@ -19,8 +20,14 @@ const BENEFICIARY: &str = "0x41525101000000000000000000000000000000fe";
 const REGISTER: &str = "0x41525101000000000000000000000000000000fd";
 const EXIT: &str = "0x41525101000000000000000000000000000000ff";
 type Balances = BTreeMap<Id, u128>;
-pub(super) fn machine(db: &mut InMemoryDB, h: u64) -> Result<Evm<'_, (), &mut InMemoryDB>> {
-    engine_for(db, h, NETWORK, LIMIT, START, BENEFICIARY)
+pub(super) fn machine<'a>(
+    db: &'a mut InMemoryDB,
+    h: u64,
+    view: &View,
+) -> Result<Evm<'a, (), &'a mut InMemoryDB>> {
+    let mut evm = engine_for(db, h, NETWORK, LIMIT, START, BENEFICIARY)?;
+    policy::install(&mut evm, h, view)?;
+    Ok(evm)
 }
 fn overlay(old: &[u8], balances: &Balances) -> Result<(View, U256)> {
     let mut view: View = if old.is_empty() {
@@ -158,7 +165,7 @@ pub fn execute(
     view.history.insert(height - 1, hx(parent));
     view.history.retain(|h, _| height.saturating_sub(*h) <= 256);
     let mut db = view.db()?;
-    let mut evm = machine(&mut db, height)?;
+    let mut evm = machine(&mut db, height, &view)?;
     let value = tx.value;
     let fields = json!({"hash":hx(id),"from":from,"to":to,"nonce":format!("0x{:x}",tx.nonce.context("nonce")?),"value":format!("0x{value:x}"),"gas":format!("0x{:x}",tx.gas_limit),"gasPrice":format!("0x{FEE:x}"),"chainId":format!("0x{NETWORK:x}"),"input":hx(&tx.data),"type":if typed_return{"0x7e"}else if raw[0]==2{"0x2"}else{"0x0"}});
     evm.context.evm.env.tx = tx;

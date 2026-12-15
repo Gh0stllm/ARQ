@@ -249,7 +249,7 @@ fn simulate_for(view: View, height: u64, request: &str, live: bool) -> Result<St
     let q: Value = serde_json::from_str(request)?;
     let mut db = view.db()?;
     let mut evm = if live {
-        live::machine(&mut db, height)?
+        live::machine(&mut db, height, &view)?
     } else {
         engine(&mut db, height)?
     };
