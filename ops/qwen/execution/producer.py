@@ -6,7 +6,7 @@ from guard_health import healthy
 from gate import Gate,decode
 
 ROOT=Path('/var/lib/arq-chain')
-BIN=Path('/opt/arq-chain/bin/arq-local-validator')
+BIN=Path(os.environ.get('ARQ_BIN','/opt/arq-chain/bin'))/'arq-local-validator'
 RUNTIME=Path('/run/arq-q20')
 CONFIG=Path('/opt/arq-q20')
 MODEL=Path('/opt/arq-qwen/model.gguf')

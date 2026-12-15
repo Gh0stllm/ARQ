@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bridge status · ARQ</title>
-<meta name="description" content="GH0ST bridging between ARQ and Robinhood is paused. Check an existing transaction in the ARQ explorer.">
+<meta name="description" content="The ARQ bridge interface is paused while the first Robinhood payout is verified.">
 <link rel="icon" href="/assets/arq-icon.png"><link rel="stylesheet" href="/status.css">
 </head>
 <body>
@@ -12,9 +12,9 @@
 <div class="field" aria-hidden="true"><i></i><i></i></div>
 <small>ROBINHOOD &nbsp; ⇄ &nbsp; ARQ</small>
 <h1>Bridge paused.</h1>
-<p>ARQ is running with 12 validators. Robinhood has recorded the handover at <a href="https://explorer.arq.fyi/#block/79125">block 79,125</a>. Deposits and returns remain closed while the new route is checked.</p>
+<p>The Robinhood escrow is open. ARQ’s 12-validator network confirmed two deposits at <a href="https://explorer.arq.fyi/#block/87644">block 87,644</a> and <a href="https://explorer.arq.fyi/#block/87654">block 87,654</a>. The transfer form will open after we verify a withdrawal back to Robinhood.</p>
 <aside><strong>Keep your funds in your wallet.</strong> Do not send tokens to a saved bridge address or sign a pending bridge request. A direct deposit could leave your funds stranded.</aside>
-<p><a href="https://robinhoodchain.blockscout.com/tx/0x3287a91d804cf1b218880765e023a5ba3209f7d803f08e8998c0df9f288c9bd3">View the handover on Robinhood ↗</a></p>
+<p><a href="https://robinhoodchain.blockscout.com/tx/0x127effd3206673cecd9636e572756faf5fdd188fb503366e1984d24767e5d9e4">View the escrow opening on Robinhood ↗</a></p>
 <p>Already sent a transfer? Keep the transaction hash and check your wallet history before taking any further action.</p>
 <nav><a href="https://explorer.arq.fyi/">ARQ explorer ↗</a><a href="https://docs.arq.fyi/#bridge">Bridge updates ↗</a></nav>
 </main>

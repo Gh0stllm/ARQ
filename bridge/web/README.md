@@ -1,12 +1,25 @@
 # GH0ST bridge
 
 The public site at https://bridge.arq.fyi/ shows the status of the
-12-validator bridge. While paused it ships no script or signing controls.
+12-validator bridge. The escrow is open. The status page ships no signing controls while the mainnet return is being verified.
 Old route URLs redirect to the status page. Build into a new directory.
 
 ```sh
 node build.cjs "$PWD/site"
 node test/public-only.cjs
+```
+
+The successor transfer form is built separately. It supports standard EVM
+accounts with matching addresses and the 12-seat escrow only. Never deploy
+the transfer bundle until the return has a matching burn and payout receipt.
+A same-origin browser lock serializes reviews. Resume tracking checks an
+existing request without sending it again. Only a past deadline, an unchanged
+nonce, an idle gateway and an absent burn allow an expired return to clear.
+No signed payload is kept in browser storage.
+
+```sh
+node instant/build.cjs "$PWD/instant-site"
+node test/instant-session.mjs
 ```
 
 The following interactive tests cover the transfer interface for a later

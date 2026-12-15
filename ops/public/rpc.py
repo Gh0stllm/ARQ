@@ -5,7 +5,7 @@ import json, os, re, socket, struct, subprocess, tempfile, threading
 from pathlib import Path
 
 VIEW   = Path(os.environ.get("ARQ_VIEW","/var/lib/arq-public/view"))
-ARQ = os.environ.get("ARQ_NODE","/opt/arq-chain/bin/arq-node")
+ARQ = os.environ.get("ARQ_NODE",str(Path(os.environ.get("ARQ_BIN","/opt/arq-chain/bin")) / "arq-node"))
 SOCK   = "/run/arq-admission/input.sock"
 HEX64  = re.compile(r'^[0-9a-f]{64}$')
 

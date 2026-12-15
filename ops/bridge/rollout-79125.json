@@ -103,7 +103,71 @@
     "lastRoot": "78f11b1e39087703eff3b837fff7fe4cad07c022d07d975488105ab2bb31e851"
   },
   "timing": "The index records seat 0 file times. Its restart at 87499 produced a 16.028 second index gap followed by catch-up. At 87498 to 87505 the other eleven seats recorded successive receipts at 4.97 to 5.03 second intervals. The last 15 intervals passed the 4 to 6 second freshness gate.",
-  "verification": "Each host independently replayed an existing Robinhood receipt. The checkpoint precedes the first test deposit. Mock-token payout execution was tested separately on Ganache with disposable keys. The workers require a certified burn and an open escrow. No signer approves a caller-supplied digest.",
+  "verification": "Each host independently replayed an existing Robinhood receipt. The initial checkpoint precedes both deposits. Each incoming receipt was matched to its exact alias and independently verified ARQ certificate. Mock-token payout execution was tested separately on Ganache with disposable keys. The workers require a certified burn and an open escrow. No signer approves a caller-supplied digest.",
   "operatorMaxWeiPerRelease": "10000000000000",
-  "automaticTopUps": false
+  "automaticTopUps": false,
+  "incomingTransfers": [
+    {
+      "approval": "0xfca0fd2b5c755a51654c64735a58aeefeb230b90b71e68fa0dc0b7e96947c3ce",
+      "approvalWei": "923500000000",
+      "deposit": "0xe58a390c8f72a0ecbec6ce9007a8d7f0a9e3177d8e30490aeae50678e6f2a0e3",
+      "depositWei": "2200581594000",
+      "robinhoodHeight": 138376685,
+      "robinhoodTimestamp": 1797306248,
+      "credit": {
+        "tx": "3dff0ab771598faf33ee256af3ee4a5723f1869355a10ead58669b9ad359a4bd",
+        "height": 87644,
+        "seats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          8,
+          11
+        ],
+        "root": "5ddaa15d232d2726f7d126ea5911aab5821cbe00a771da03503c9403d68b2042",
+        "at": 1797306265.5413399,
+        "amount": "1000000000"
+      }
+    },
+    {
+      "approval": "0x7892b7b4d9986ac436b36e43f2ef50891d3a1cff0ed8889e599e70c544a6d266",
+      "approvalWei": "925419308000",
+      "deposit": "0x30f72887844ce42e4196ef5abe0acc9e1d7d189020c76531929a4dc935786812",
+      "depositWei": "1163814100000",
+      "robinhoodHeight": 138377118,
+      "robinhoodTimestamp": 1797306297,
+      "credit": {
+        "tx": "57709baaf23e07293b2517214e031d7c8e804fda20e65882146767172a623b26",
+        "height": 87654,
+        "seats": [
+          0,
+          2,
+          4,
+          6,
+          7,
+          9,
+          10,
+          11
+        ],
+        "root": "4d5852b9dd2eb570912946946edcd3b201bb28d2152bdbfec506a41f5e74bcb0",
+        "at": 1797306315.5704353,
+        "amount": "1000000000"
+      }
+    }
+  ],
+  "reconciliation": "Two distinct deposits and two verified credits. At Robinhood height 138397545 backing was 2 GH0ST and allowance was zero. No mainnet burn or payout was observed at ARQ height 88083.",
+  "postCreditSample": {
+    "first": 87963,
+    "last": 88083,
+    "intervals": 120,
+    "meanSeconds": 4.999978,
+    "minSeconds": 4.97001,
+    "maxSeconds": 5.029011,
+    "minimumCertificateSeats": 8,
+    "category5": true,
+    "transferBatches": 121
+  }
 }

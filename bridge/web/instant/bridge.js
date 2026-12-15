@@ -1,3 +1,4 @@
+import {exclusive,expiredUnused} from './session.mjs'
 import {getAddress,toQuantity} from 'ethers'
 import {instantBox as box,instantVerifier as verifier,instantRoster,chain,check,checkHead,verifyARQ,verifyRH,checkDeposit,evmAlias,abi,token,operator,scale,units,fmt,verifyBinding} from '../route.js'
 import {makeReturn,totalFee} from '../../../evm/wallet/return.mjs'
@@ -101,8 +102,30 @@ async function send(to,data,limit){
  return request('eth_sendTransaction',[{...tx,chainId:rh,gas:toQuantity(gas),gasPrice:toQuantity(price)}])
 }
 async function track(j){
+ if(j.done){
+  check(j.addr===addr&&j.escrow===box)
+  localStorage.removeItem(key())
+  $('amount').value=''
+  $('receipt').hidden=$('progress').hidden=true
+  say('Enter a new amount and check the direction.')
+  return
+ }
  check(j.addr===addr&&j.arq===evmAlias(addr)&&j.escrow===box)
  if(j.out){
+  if(Number.isSafeInteger(j.end)){
+   const s=await head()
+   if(s.height>=j.end){
+    const observed=BigInt(await native('eth_blockNumber'))
+    const nonce=BigInt(await native('eth_getTransactionCount',[addr,'latest']))
+    const config=await native('arq_bridgeConfig')
+    if(expiredUnused(j,s.height,observed,nonce,config.busy)&&!(await read('/v1/transactions/'+j.tx))){
+     localStorage.removeItem(key())
+     $('amount').value=''
+     say('Return expired unused. No new request was sent. Check your balance before starting again.')
+     return
+    }
+   }
+  }
   step(2,'Waiting for the ARQ burn certificate…')
   verifyARQ(await waitFor(()=>read('/v1/transactions/'+j.tx)),j,false,release)
   step(3,'Burn verified. Waiting for eight bridge signatures and the GH0ST payout…')
@@ -119,7 +142,8 @@ async function track(j){
   j.tx=c.tx;j.proof=c.proof
   verifyARQ(await waitFor(()=>read('/v1/transactions/'+j.tx)),j,false,release)
  }
- localStorage.removeItem(key())
+ remember({...j,done:true})
+ $('amount').value=''
  step(4,'Confirmed · '+fmt(BigInt(j.n))+(j.out?' GH0ST on Robinhood':' wGH0ST on ARQ')+' · '+((Date.now()-j.start)/1000).toFixed(1)+'s')
  await balance()
 }
@@ -145,14 +169,18 @@ async function act(){
  const snapshot=await guard(n)
  if(out){
   const intent=makeReturn(addr,snapshot.nonce,n-totalFee,release)
-  const quote=review(intent,addr,n-totalFee,snapshot.nonce,BigInt(snapshot.height+50))
+  j.nonce=String(snapshot.nonce)
+  j.end=snapshot.height+50
+  const quote=review(intent,addr,n-totalFee,snapshot.nonce,BigInt(j.end))
   j.tx=intent.burn
   await pin(arq)
   const sig=await request('eth_signTypedData_v4',[addr,JSON.stringify(quote.request)])
   const wire=quote.encode(sig)
   await pin(arq)
   remember(j)
-  await native('arq_sendReturn',[wire])
+  step(2,'Sending the signed return to ARQ…')
+  try{await native('arq_sendReturn',[wire])}
+  catch(e){throw Error((e.message||'Submission uncertain')+' · Use Resume tracking. Do not sign again.')}
  }else{
   let allowance=await call(token,'allowance',addr,box)
   if(allowance===0n){
@@ -178,16 +206,26 @@ function render(){
  $('to').textContent=out?'Robinhood':'ARQ EVM'
  $('label').textContent=out?'Spend wGH0ST including fees':'Send GH0ST'
  $('fee').textContent=out?'0.000142949 wGH0ST':'Robinhood ETH'
- const resume=addr&&localStorage.getItem(key())
- $('go').textContent=!addr?'Connect wallet':resume?'Resume tracking':out?'Review return':'Review deposit'
+ const current=addr&&localStorage.getItem(key())
+ const resume=current&&JSON.parse(current)
+ const done=resume?.done===true
+ $('go').textContent=!addr?'Connect wallet':done?'Start a new transfer':resume?'Resume tracking':out?'Review return':'Review deposit'
  $('flip').disabled=busy||!!resume
- $('go').disabled=$('amount').disabled=busy
+ $('go').disabled=busy
+ $('amount').disabled=busy||!!resume
  try{
   const n=units($('amount').value)-(out?totalFee:0n)
   $('receive').textContent=n>0?fmt(n)+(out?' GH0ST':' wGH0ST'):'—'
  }catch{$('receive').textContent='—'}
 }
-$('go').onclick=async()=>{if(busy)return;busy=true;render();try{await act()}catch(e){say(e.message||'Check wallet activity before retrying.')}finally{busy=false;render()}}
+$('go').onclick=async()=>{if(busy)return;busy=true;render();try{if(!addr)await act();else await exclusive(navigator.locks,key(),act)}catch(e){say(e.message||'Check wallet activity before retrying.')}finally{busy=false;render()}}
+window.addEventListener('storage',e=>{
+ if(addr&&e.key===key()){
+  $('amount').value=''
+  if(!busy)say('Activity changed in another tab. Check the latest receipt before starting a new transfer.')
+  render()
+ }
+})
 $('amount').oninput=render
 $('flip').onclick=()=>{out=!out;render();$('receipt').hidden=$('progress').hidden=true;say('Check the direction before signing.');if(addr)balance().catch(e=>say(e.message))}
 function tick(){head().catch(()=>{$('cert').textContent='Checking ARQ connectivity…'})}

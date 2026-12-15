@@ -9,5 +9,5 @@ put('index.html',fs.readFileSync(p.join(__dirname,'index.html'),'utf8').replace(
 fs.copyFileSync(p.join(__dirname,'bridge.css'),p.join(out,'bridge.css'))
 fs.cpSync(p.join(base,'assets'),p.join(out,'assets'),{recursive:true})
 const host='https://vmi3773799.contaboserver.net'
-put('_redirects',fs.readFileSync(p.join(base,'_redirects'),'utf8')+'\n/v1/* '+host+'/v1/:splat 200!\n/bridge/instant/* '+host+'/bridge/instant/:splat 200!\n')
+put('_redirects','https://bridge.gh0st.fyi/* https://bridge.arq.fyi/:splat 302!\n'+fs.readFileSync(p.join(base,'_redirects'),'utf8')+'\n/v1/* '+host+'/v1/:splat 200!\n/bridge/instant/* '+host+'/bridge/instant/:splat 200!\n')
 put('_headers',"/*\n  Cache-Control: no-store\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src '"+hash+"'; connect-src 'self' https://rpc.arq.fyi https://rpc.mainnet.chain.robinhood.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\n")
