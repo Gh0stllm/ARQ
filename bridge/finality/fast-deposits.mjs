@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {Trie} from '@ethereumjs/trie';
 import {concat, encodeRlp, getBytes, hexlify, id, toBeHex, toQuantity} from 'ethers';
-import {encodeHeader} from './finality.mjs';
+import {encodeHeader} from './execution-header.mjs';
 import {verifyTenConfirmations} from './ten-confirmations.mjs';
 import {existsSync, readFileSync, writeFileSync, renameSync, linkSync, unlinkSync, openSync, fsyncSync, closeSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -89,12 +89,17 @@ if(process.argv[2]==='test'){
     for(;;){
         try{
             const head=Number(BigInt(await query('eth_blockNumber')))-10;
-            const first=137725961 // verified creation block of the instant escrow
+            const first=138349836 // independently checked paused, nonce 0 at this block
             const from=existsSync(cursor)?Number(readFileSync(cursor,'utf8')):(instant?first:head-100)
             assert(Number.isSafeInteger(from)&&from>=(instant?first:0),'invalid cursor')
             const end=Math.min(from+499,head);
             if(from<=end){
                 const logs=await query('eth_getLogs',[{address:escrow,topics:[topic],fromBlock:toQuantity(from),toBlock:toQuantity(end)}]);
+                if(instant){
+                    const other=await rpc(secondary,'eth_getLogs',[{address:escrow,topics:[topic],fromBlock:toQuantity(from),toBlock:toQuantity(end)}]);
+                    const ordered=rows=>rows.map(l=>[l.blockHash,l.transactionHash,l.logIndex,l.topics,l.data]);
+                    assert.deepEqual(ordered(logs),ordered(other),'deposit logs disagree');
+                }
                 for(const log of logs)await prove(log,false);
                 save(cursor,String(end+1));
             }

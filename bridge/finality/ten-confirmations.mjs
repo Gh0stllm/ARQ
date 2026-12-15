@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {decodeRlp,keccak256} from 'ethers';
-import {nativeCheck} from './offline.mjs';
+import {nativeCheck} from './native-check.mjs';
 
 export function verifyTenConfirmations({headers,receipt},trustedHead,escrow){
     assert.equal(headers.length,11,'require ten successor blocks');
