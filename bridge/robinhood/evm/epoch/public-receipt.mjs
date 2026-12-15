@@ -11,7 +11,7 @@ export function publishReceipt(dir,id,receipt,escrow){
  assert(typeof receipt.escrow==='string'&&receipt.escrow===escrow&&/^0x[0-9a-f]{40}$/i.test(escrow))
  assert(typeof receipt.recipient==='string'&&/^0x[0-9a-f]{40}$/i.test(receipt.recipient))
  assert(typeof receipt.hash==='string'&&/^0x[0-9a-f]{64}$/i.test(receipt.hash))
- assert(typeof receipt.units==='string'&&/^[1-9][0-9]{0,9}$/.test(receipt.units)&&BigInt(receipt.units)<=1000000000n)
+ assert(typeof receipt.units==='string'&&/^[1-9][0-9]{0,13}$/.test(receipt.units)&&BigInt(receipt.units)<= (escrow.toLowerCase()==='0x832702ba2a6f584dd1fbb8c6659b766fb192a348'?10000000000000n:1000000000n))
  assert(Number.isSafeInteger(receipt.block)&&receipt.block>0)
  const path=join(dir,id+'.json'),tmp=path+'.'+randomUUID()+'.tmp'
  const fd=openSync(tmp,'wx',0o600)

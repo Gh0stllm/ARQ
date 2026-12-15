@@ -11,7 +11,7 @@ const primary='https://rpc.mainnet.chain.robinhood.com';
 const secondary='https://robinhood-rpc.publicnode.com';
 const instant=process.argv[2]==='--instant'
 assert(!process.argv[2]||instant||process.argv[2]==='test','unknown scanner mode')
-const escrow=instant?'0x06749a7162b0de81ff6d28466b6f58428778a01a':'0xda369b5a2109441e9d74d9e909c65d0a661ee609';
+const escrow=instant?'0x832702ba2a6f584dd1fbb8c6659b766fb192a348':'0xda369b5a2109441e9d74d9e909c65d0a661ee609';
 const topic=id('Deposited(uint256,address,bytes32,uint256,uint128)');
 const dir=instant?(process.env.ARQ_SCAN_HOME || '/var/lib/arq-instant-inbound'):'/var/lib/arq-inbound';
 async function rpc(host, method, params=[], attempt=0) {
@@ -97,11 +97,12 @@ if(process.argv[2]==='test'){
     for(;;){
         try{
             const head=Number(BigInt(await query('eth_blockNumber')))-10;
-            const first=138349836 // independently checked paused, nonce 0 at this block
+            const first=138502760 // independently checked paused, nonce 0 at this block
             // The position pairs the next block with the last proved nonce.
             // An interrupted import regenerates identical jobs before advancing it.
             const position=dir+'/position.json'
-            const point=instant&&existsSync(position)?JSON.parse(readFileSync(position,'utf8')):null
+            const saved=instant&&existsSync(position)?JSON.parse(readFileSync(position,'utf8')):null
+            const point=saved?.escrow===escrow?saved:null
             let from=instant?(point?.from??first):(existsSync(cursor)?Number(readFileSync(cursor,'utf8')):head-100)
             assert(Number.isSafeInteger(from)&&from>=(instant?first:0),'invalid cursor')
             let end=instant?head:Math.min(from+499,head)
@@ -130,7 +131,7 @@ if(process.argv[2]==='test'){
                             await prove(log,false)
                         }
                     }
-                    save(position,JSON.stringify({from:head+1,nonce:String(now)}))
+                    save(position,JSON.stringify({escrow,from:head+1,nonce:String(now)}))
                 }else{
                     for(const log of await query('eth_getLogs',range(from,end)))await prove(log,false)
                     save(cursor,String(end+1))

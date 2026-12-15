@@ -3,8 +3,8 @@ import { sha3_256 } from '@noble/hashes/sha3.js'
 export const chain='72fcbbe271667665243fcf28c4c4a15fcdd38c7ab7255465b7e9a421a28c817f'
 export const box=typeof ARQ_SUCCESSOR_ONLY!=="undefined"&&ARQ_SUCCESSOR_ONLY?null:getAddress('0xda369b5a2109441e9d74d9e909c65d0a661ee609')
 export const token=getAddress('0x2eb2849cde7957b86d0dfd4b59e450a9f9d15559')
-export const instantBox=getAddress('0x06749a7162b0de81ff6d28466b6f58428778a01a')
-export const instantVerifier=getAddress('0xbf4ab519b1ad966305100921c4b2fc5e72b0dae9')
+export const instantBox=getAddress('0x832702ba2a6f584dd1fbb8c6659b766fb192a348')
+export const instantVerifier=getAddress('0x5c752de7693d448239cbd4c164872efe00dd7fa4')
 export const instantRoster='8b8869ce64a50d2d51ff0bd54f63f9d1976880bcbb734e1368d42f597b4320c6'
 const aliasPrefix='4152512d45564d2d30303031'
 export function evmAlias(owner){
@@ -21,15 +21,15 @@ export function escrowFor(j){
   if(id.startsWith(aliasPrefix)){
    check(j.evm===true&&id===evmAlias(j.addr)&&(!j.sender||j.sender===id),'EVM account does not match this wallet.')
   }else check(!j.evm,'Expected the exact EVM wallet alias.')
-  if(!j.out&&!j.sender)check(BigInt(j.n??j.amount)<=10000000000n,'Deposit exceeds escrow capacity.')
-  if(j.out||j.sender)check(BigInt(j.n??j.amount)>0n&&BigInt(j.n??j.amount)<=1000000000n,'Maximum withdrawal is 1 GH0ST.')
+  if(!j.out&&!j.sender)check(BigInt(j.n??j.amount)<=100000000000000n,'Deposit exceeds escrow capacity.')
+  if(j.out||j.sender)check(BigInt(j.n??j.amount)>0n&&BigInt(j.n??j.amount)<=10000000000000n,'Maximum withdrawal is 10,000 GH0ST.')
  }
  return address
 }
 export function routeAccount(a,address){
  check(address===instantBox||address===box)
  if(address===box)return a
- check(a.instant_escrow===instantBox.slice(2).toLowerCase()&&typeof a.instant_balance==='string'&&/^[0-9]{1,11}$/.test(a.instant_balance),'Instant escrow is inactive.')
+ check(a.instant_escrow===instantBox.slice(2).toLowerCase()&&typeof a.instant_balance==='string'&&/^[0-9]{1,16}$/.test(a.instant_balance),'Instant escrow is inactive.')
  return {...a,wrapped_escrow:a.instant_escrow,wrapped_balance:a.instant_balance}
 }
 export const operator='0xe1a3547af30e35444cab740d54eb289de24c2f39'
@@ -40,6 +40,7 @@ export const abi=new Interface([
  'function deposit(uint256,bytes32)','event Deposited(uint256 indexed nonce,address indexed payer,bytes32 indexed arqRecipient,uint256 tokenAmount,uint128 units)',
  'function first() view returns(uint64)','function epoch() view returns(bytes32)',
  'function verifier() view returns(address)','function reserve() view returns(uint256)',
+ 'function walletDayLimit() view returns(uint256)','function depositedToday(address) view returns(uint256)',
  'function usedToday() view returns(uint256)','function paused() view returns(bool)',
  'function capacity() view returns(uint256)','function singleLimit() view returns(uint256)',
  'function dayLimit() view returns(uint256)','function generation() view returns(uint64)',

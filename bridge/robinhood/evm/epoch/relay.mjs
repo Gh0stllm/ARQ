@@ -28,7 +28,7 @@ export async function relay({box,verifier,seats,request,signatures,fromBlock,sub
   assert(same(box.target,v.box)&&same(verifier.target,domain.verifyingContract)&&same(await box.verifier(),verifier.target))
   assert(same(token,v.token)&&same(await box.TOKEN(),token)&&await box.ARQ()===v.arq)
   assert(await verifier.epoch()===v.epoch&&await verifier.first()>4n)
-  assert(v.units>0n&&v.units<=1000000000n,'amount')
+  assert(v.units>0n&&v.units<=(same(v.box,'0x832702ba2a6f584dd1fbb8c6659b766fb192a348')?10000000000000n:1000000000n),'amount')
   const confirmed=async receipt=>{
     const out=delivery(box,receipt,v)
     const block=await provider.getBlock(receipt.blockNumber)

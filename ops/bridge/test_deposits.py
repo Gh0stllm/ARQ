@@ -53,7 +53,7 @@ class DepositTests(unittest.TestCase):
             (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+'00'*20, 1),
             (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+'41525101'+'00'*15+'fc', 1),
             (pipeline.instant_box, b'ARQ-EVM-0001'.hex()+pipeline.instant_box[2:], 1),
-            (pipeline.instant_box, '11'*32, 10**10+1),
+            (pipeline.instant_box, '11'*32, 10**14+1),
             ('0x'+'33'*20, '11'*32, 1),
             (pipeline.instant_box, '00'*32, 1),
         ]:

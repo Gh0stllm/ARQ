@@ -3,7 +3,7 @@ from pathlib import Path
 import json,socket,struct,time
 
 ROOT=Path('/var/lib/arq-instant-verified')
-BOX=bytes.fromhex('06749a7162b0de81ff6d28466b6f58428778a01a')
+BOX=bytes.fromhex('832702ba2a6f584dd1fbb8c6659b766fb192a348')
 DEPOSIT=b'ARQ_GH0ST_DEPOSIT_V1'
 PREFIX=DEPOSIT+b'\x03'+BOX
 GATE='0x41525101000000000000000000000000000000fc'
@@ -29,7 +29,7 @@ def policy(body,destination=None):
         if body[114]==10:
             require(enabled() and len(body)==3481 and body[115:135]==BOX)
             dest=body[135:155]
-            require(dest not in (bytes(20),BOX) and 0<int.from_bytes(body[155:171],'little')<=10**9)
+            require(dest not in (bytes(20),BOX) and 0<int.from_bytes(body[155:171],'little')<=10**13)
             if body[34:46]==b'ARQ-EVM-0001':
                 require(body[46:66]==dest)
     elif destination is not None:

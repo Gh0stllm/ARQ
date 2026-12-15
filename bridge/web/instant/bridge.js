@@ -46,9 +46,15 @@ async function guard(n){
  check(p.signers>=8&&p.generation==='2'&&getAddress(p.operator)===getAddress(operator)&&Math.abs(s.height-p.height)<6)
  const [paused,v,reserve,used,cap,single,day,generation,first,epoch]=await Promise.all([...['paused','verifier','reserve','usedToday','capacity','singleLimit','dayLimit','generation'].map(k=>call(box,k)),call(verifier,'first'),call(verifier,'epoch')])
  verifyBinding(release,first,epoch,generation)
- check(!paused&&v===BigInt(verifier)&&cap===10n*ETH&&single===ETH&&day===2n*ETH)
+ check(!paused&&v===BigInt(verifier)&&cap===8000000n*ETH&&single===10000n*ETH&&day===100000n*ETH)
  check(out?reserve>=(n-totalFee)*scale:reserve+n*scale<=cap,'Escrow capacity unavailable.')
- check(used+(n-totalFee)*scale<=day,'Rolling withdrawal capacity reached. Wait before bridging.')
+ if(out){
+  check((n-totalFee)*scale<=single&&used+(n-totalFee)*scale<=day,'Rolling withdrawal capacity reached. Wait before bridging.')
+ }else{
+  const [limit,deposits]=await Promise.all([call(box,'walletDayLimit'),call(box,'depositedToday',addr)])
+  check(limit===100000n*ETH&&deposits<=limit)
+  check(deposits+n*scale<=limit,'You can deposit '+fmt((limit-deposits)/scale)+' more GH0ST in this rolling 24-hour window.')
+ }
  return {nonce:BigInt(nonce),height:s.height}
 }
 async function pin(network){
@@ -70,7 +76,7 @@ async function balance(){
  $('balance').textContent='Available · '+fmt(amount/scale)+(out?' wGH0ST':' GH0ST')
  return amount/scale
 }
-const key=()=> 'arq79125.'+addr
+const key=()=> 'arq79125.'+box+'.'+addr
 function remember(job){localStorage.setItem(key(),JSON.stringify(job))}
 function showHash(hash){
  check(/^0x[0-9a-f]{64}$/i.test(hash))
@@ -162,7 +168,7 @@ async function act(){
  const saved=localStorage.getItem(key())
  if(saved)return track(JSON.parse(saved))
  const n=units($('amount').value)
- check(n>totalFee&&n<=one+(out?totalFee:0n),'Enter more than 0.000142949 and up to '+(out?'1.000142949':'1')+'.')
+ check(n>totalFee&&n<=(out?10000n*one+totalFee:100000n*one),'Enter more than 0.000142949 and up to '+(out?'10,000.000142949':'100,000')+'.')
  const j={start:Date.now(),addr,arq:evmAlias(addr),escrow:box,evm:true,out,n:String(out?n-totalFee:n)}
  step(1,'Checking account, validator quorum and escrow…')
  await switchTo(out?arq:rh)

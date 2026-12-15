@@ -6,7 +6,7 @@ from instant_observer import save,load,BASE
 
 PAYOUTS=Path('/var/lib/arq-instant-payouts')
 OPERATOR='0xe1a3547af30e35444cab740d54eb289de24c2f39'
-ESCROW='0x06749a7162b0de81ff6d28466b6f58428778a01a'
+ESCROW='0x832702ba2a6f584dd1fbb8c6659b766fb192a348'
 def call(action,host,h=None,packets=None):
     args=[BASE/'node',BASE/'host.mjs',action,str(host)]
     if h is not None:args.append(str(h))

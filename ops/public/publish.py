@@ -80,8 +80,8 @@ def record(h):
     batch = h >= 5 and data.startswith(batch_tag)
     deposit_tag = b"ARQ_GH0ST_DEPOSIT_V1"
     fast_deposit = data.startswith(deposit_tag+b"\x02") and len(data)==len(deposit_tag)+81
-    instant_box = "06749a7162b0de81ff6d28466b6f58428778a01a"
-    instant_deposit = data.startswith(deposit_tag+b"\x03"+bytes.fromhex(instant_box)) and len(data)==len(deposit_tag)+101 and profile(h)[0]==12
+    instant_box = data[len(deposit_tag)+1:len(deposit_tag)+21].hex()
+    instant_deposit = instant_box in ("06749a7162b0de81ff6d28466b6f58428778a01a","832702ba2a6f584dd1fbb8c6659b766fb192a348") and data.startswith(deposit_tag+b"\x03"+bytes.fromhex(instant_box)) and len(data)==len(deposit_tag)+101 and profile(h)[0]==12
     deposit = h >= 5 and data.startswith(deposit_tag) and (len(data)==len(deposit_tag)+32 or fast_deposit or instant_deposit)
     if (not cert.startswith(MAGIC if h < 4 else b"ARQ_LOCAL_COMMIT_V2") or height != h or cert[start:start+size] != signed
             or receipt["tx"] != tid or int(receipt["height"]) != h or receipt["chain"] != CHAIN

@@ -23,7 +23,8 @@ const instant = mode === '--instant';
 assert(mode === undefined || instant);
 const fast = instant || enrolledEscrow === '0xda369b5a2109441e9d74d9e909c65d0a661ee609';
 if (instant) {
-    assert.equal(enrolledEscrow, '0x06749a7162b0de81ff6d28466b6f58428778a01a', 'unrecognized instant escrow');
+    assert(['0x06749a7162b0de81ff6d28466b6f58428778a01a','0x832702ba2a6f584dd1fbb8c6659b766fb192a348'].includes(enrolledEscrow), 'unrecognized instant escrow');
+    if(enrolledEscrow==='0x832702ba2a6f584dd1fbb8c6659b766fb192a348') assert(bundle.anchorHeight>138502770);
 }
 let deposit;
 if (bundle.policy === 'robinhood-rpc-agreement-10-v1') {

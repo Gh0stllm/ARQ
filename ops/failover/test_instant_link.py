@@ -18,7 +18,7 @@ class InstantPolicy(unittest.TestCase):
             body[46:66]=body[135:155]=b'A'*20
             body[114]=10
             body[115:135]=link.BOX
-            body[155:171]=(10**9).to_bytes(16,'little')
+            body[155:171]=(10**13).to_bytes(16,'little')
             link.policy(bytes(body))
             for i in (155,135,115):
                 invalid=body.copy()

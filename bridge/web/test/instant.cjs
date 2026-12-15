@@ -29,11 +29,14 @@ try{
   assert.equal(r.checkWire(wire,j,state),id)
   assert.throws(()=>r.checkWire(wire,{...j,escrow:box},state))
  }
- for(const patch of [{escrow:addr},{n:'1000000001'},{arq:Buffer.from('ARQ-EVM-0001').toString('hex')+addr.slice(2)}])
+ for(const patch of [{escrow:addr},{n:'10000000000001'},{arq:Buffer.from('ARQ-EVM-0001').toString('hex')+addr.slice(2)}])
   assert.throws(()=>r.escrowFor({...j,...patch}))
  const alias=r.evmAlias(addr)
  const evm={...j,evm:true,arq:alias}
  assert.equal(r.escrowFor(evm),instantBox)
+ assert.equal(r.escrowFor({...evm,n:'10000000000000'}),instantBox)
+ assert.equal(r.escrowFor({...evm,out:false,n:'100000000000000'}),instantBox)
+ assert.throws(()=>r.escrowFor({...evm,out:false,n:'100000000000001'}))
  const data=abi.encodeFunctionData('deposit',[BigInt(j.n)*scale,'0x'+alias])
  assert.equal(r.checkDeposit({to:instantBox,data},{...evm,out:false}),'0x'+alias)
  for(const patch of [{arq:sender},{sender},{addr:'0x'+'44'.repeat(20)},{evm:false}])

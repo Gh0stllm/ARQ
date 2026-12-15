@@ -11,7 +11,7 @@ BASE=Path('/opt/arq-instant-79125')
 SCAN=Path('/var/lib/arq-instant-scan')
 OUT=Path('/var/lib/arq-instant-verified')
 SEATS=Path('/var/lib/arq-epoch12')
-FIRST=86999
+FIRST=90412
 
 def check(x):
     if not x:raise ValueError('observer consistency')
@@ -44,7 +44,7 @@ def witness(path):
     check(re.fullmatch('[0-9a-f]{64}',path.stem))
     job=load(path)
     height=job['bundle']['anchorHeight']
-    check(type(height)==int and 138349846<height<2**53)
+    check(type(height)==int and 138502770<height<2**53)
     anchor=SCAN/'anchors'/str(height)
     check(not anchor.is_symlink())
     data=anchor.read_bytes()
@@ -84,7 +84,7 @@ def observe(local,h,rh):
     previous=dict(f.split('=',1) for f in (local/'receipts'/str(h-1)).read_text().split())
     put(target.with_suffix('.bin'),raw)
     if target.exists():check(load(target)['tx']==rec['tx'])
-    else:save(target,dict(commit=dict(rec,height=h,parent=previous['root']),height=h,tx=rec['tx'],fromBlock=max(138349836,rh-150)))
+    else:save(target,dict(commit=dict(rec,height=h,parent=previous['root']),height=h,tx=rec['tx'],fromBlock=max(138502760,rh-150)))
 
 def run(host):
     check(host in (0,1,2))

@@ -13,7 +13,7 @@ const pub='/var/lib/arq-instant-verified',folder='/var/lib/arq-instant-journal'
 const context=loadPins(process.cwd())
 const rpc=new e.JsonRpcProvider(mode==='keys'||mode==='checkpayer'?'https://robinhood-rpc.publicnode.com':'https://rpc.mainnet.chain.robinhood.com',4663,{staticNetwork:true,batchMaxCount:1,cacheTimeout:-1})
 const view=(address,fields,extra=[])=>new e.Contract(address,[...Object.entries(fields).map(([n,t])=>'function '+n+'() view returns('+t+')'),...extra],rpc)
-const escrow=view(box,{TOKEN:'address',ARQ:'bytes32',verifier:'address',guardian:'address',capacity:'uint256',singleLimit:'uint256',dayLimit:'uint256',paused:'bool',generation:'uint64',reserve:'uint256',usedToday:'uint256'},['function consumed(bytes32) view returns(bool)','function release(bytes)','event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)'])
+const escrow=view(box,{TOKEN:'address',ARQ:'bytes32',verifier:'address',guardian:'address',walletDayLimit:'uint256',previous:'address',capacity:'uint256',singleLimit:'uint256',dayLimit:'uint256',paused:'bool',generation:'uint64',reserve:'uint256',usedToday:'uint256'},['function consumed(bytes32) view returns(bool)','function release(bytes)','event Released(bytes32 indexed burnId,address indexed recipient,uint256 tokenAmount,uint128 units)'])
 const members=view(verifier,{escrow:'address',epoch:'bytes32',first:'uint64'},['function member(address) view returns(bool)'])
 const erc=view(token,{},['function balanceOf(address) view returns(uint256)'])
 import {publishReceipt} from './public-receipt.mjs'
@@ -22,13 +22,13 @@ async function status(full=false){
  const head=await rpc.getBlock('latest'),opts={blockTag:head.number}
  assert(Math.abs(Date.now()/1000-head.timestamp)<45)
  if(full){
-  for(const [contract,pins] of [[escrow,{TOKEN:token,ARQ:'0x'+context.pin.chain,verifier,guardian,capacity:10n*unit,singleLimit:unit,dayLimit:2n*unit}],[members,{escrow:box,epoch,first:79125n}]]){
+  for(const [contract,pins] of [[escrow,{TOKEN:token,ARQ:'0x'+context.pin.chain,verifier,guardian,previous:e.getAddress('0x06749a7162b0de81ff6d28466b6f58428778a01a'),walletDayLimit:100000n*unit,capacity:8000000n*unit,singleLimit:10000n*unit,dayLimit:100000n*unit}],[members,{escrow:box,epoch,first:79125n}]]){
    await Promise.all(Object.entries(pins).map(async ([key,v])=>assert.equal(await contract[key](opts),v)))
   }
   for(let i=0;i<12;i+=4)assert((await Promise.all(context.seats.slice(i,i+4).map(k=>members.member(k,opts)))).every(Boolean))
  }
  const [generation,paused,reserve,used,balance]=await Promise.all([escrow.generation(opts),escrow.paused(opts),escrow.reserve(opts),escrow.usedToday(opts),erc.balanceOf(box,opts)])
- assert(balance>=reserve&&reserve<=10n*unit&&used<=2n*unit)
+ assert(balance>=reserve&&reserve<=8000000n*unit&&used<=100000n*unit)
  assert.equal((await rpc.getBlock(head.number)).hash,head.hash)
  return {generation,paused,reserve,used,now:head.timestamp,block:head.number}
 }
@@ -73,7 +73,7 @@ async function approvals(h,st){
   assert.equal(id,req.value.burnId)
   const cost=req.value.units*1000000000n
   if(seat===host*4&&await escrow.consumed(id))return {consumed:true,id}
-  assert(!st.paused&&st.reserve>=cost&&st.used+cost<=2n*unit)
+  assert(!st.paused&&st.reserve>=cost&&st.used+cost<=100000n*unit)
   if(mode==='sign'){
    assert(enabled())
    rows.push({seat,signature:signLocal(req,seat,'/var/lib/arq-instant-standby-v1/seat-'+seat+'.pem',context.seats)})

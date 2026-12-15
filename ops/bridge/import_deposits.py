@@ -20,7 +20,7 @@ def publish(path, data):
     tmp.replace(path)
 
 
-instant_box = '0x06749a7162b0de81ff6d28466b6f58428778a01a'
+instant_box = '0x832702ba2a6f584dd1fbb8c6659b766fb192a348'
 
 
 def reference(escrow, recipient, amount, digest):
@@ -34,7 +34,7 @@ def reference(escrow, recipient, amount, digest):
             if (not any(owner) or owner == bytes.fromhex(instant_box[2:]) or
                     (owner[:19] == bytes.fromhex('41525101'+'00'*15) and owner[19] >= 0xfc)):
                 raise ValueError('Reserved EVM receiver')
-        if n > 10**10:
+        if n > 10**14:
             raise ValueError('Unsupported instant deposit')
         prefix = b'\x03'+bytes.fromhex(instant_box[2:])
     elif escrow == box:

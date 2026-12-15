@@ -23,7 +23,7 @@ export function legacyFixture(addr,nonce,units){
 function encodeReturn(addr,nonce,units,box){
  if(box===instantBox){
   evmAlias(addr)
-  check(units<=1000000000n,'Maximum withdrawal is 1 GH0ST.')
+  check(units<=10000000000000n,'Maximum withdrawal is 10,000 GH0ST.')
  }
  const owner=getBytes(getAddress(addr)),context=toUtf8Bytes('ARQ_TX_V1')
  check(units>0n&&units+burnFee<2n**128n,'Invalid amount')
