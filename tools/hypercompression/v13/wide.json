@@ -1,0 +1,38 @@
+[
+  {
+    "first": 100000,
+    "last": 100000,
+    "total_cycles": 65011712,
+    "user_cycles": 63245246,
+    "segments": 16,
+    "size": 223514,
+    "internal_s": 97.696252634,
+    "prove_wall_s": 97.916,
+    "verify_wall_s": 0.031,
+    "sha256": "5227d713e3429cbdbb3ee30ba8a8e1586b8a0a5740da668b30776ba96b53368f"
+  },
+  {
+    "first": 99999,
+    "last": 99999,
+    "total_cycles": 67108864,
+    "user_cycles": 65086777,
+    "segments": 16,
+    "size": 223514,
+    "internal_s": 101.046225607,
+    "prove_wall_s": 101.312,
+    "verify_wall_s": 0.026,
+    "sha256": "45d4b6f24a1e251af585f4414bb95a56548d941c8cd304f0bbfd52dc8bccf81c"
+  },
+  {
+    "first": 99999,
+    "last": 100000,
+    "total_cycles": 65536,
+    "user_cycles": 19336,
+    "segments": 1,
+    "size": 223514,
+    "internal_s": 1.714046858,
+    "prove_wall_s": 1.969,
+    "verify_wall_s": 0.033,
+    "sha256": "c069d4f1cbec338ea845e4004dbd9ef0f19ffa4a4acd72e7b012b2b3c6492479"
+  }
+]

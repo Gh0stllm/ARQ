@@ -23,3 +23,15 @@ time timeout "$left" cuda/target/release/helix-genesis prove results/wide 100000
 time ./baseline verify results/wide 100000
 sha256sum results/wide/v13-100000-100000.stark
 echo WIDE_COMPLETE
+
+# Optional second leaf and recursive join. Use only if the deadline permits.
+if [[ ${WIDE_PAIR:-0} == 1 ]]; then
+  ln -s "$PWD/input/99999.commit" results/wide/
+  for last in 99999 100000; do
+    left=$((STOP_BEFORE-$(date +%s)))
+    test "$left" -gt 20
+    time timeout "$left" cuda/target/release/helix-genesis prove results/wide 99999 "$last"
+    time ./baseline verify results/wide 99999 "$last"
+    sha256sum "results/wide/v13-99999-$last.stark"
+  done
+fi

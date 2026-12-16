@@ -52,3 +52,11 @@ cargo run --release --locked --manifest-path check/Cargo.toml -- receipts 1 2 ea
 ```
 
 To regenerate the statements with the offline archive run `python3 -B manifest.py "$ARCHIVE" check/src/samples.rs`. Its full-range journal must match expected.json. This file is a verification target, not a receipt. To check a partial export independently, run `python3 -B verify_run.py CLIENT ARCHIVE RECEIPTS` where CLIENT is the trusted v13 host binary from build.sh. The check requires the named job order and rejects bit flips, trailing bytes and partial receipts presented as the complete history.
+
+## B300 comparison runs
+
+Use the same v13 ELF and verified offline inputs throughout. The baseline runner expects the v11 extract.py beside benchmark.py, the exported cuda directory and the checked.rows and transition.bin files under input. The machine must already have the Rust toolchain, CUDA development headers, protoc and libclang with Clang's system headers. During this run I supplied the bundled torch protoc, installed libclang-dev and set the Clang include paths explicitly after initial build failures. The compilation time is excluded from per-proof figures and included in pod cost.
+
+For concurrent leaves use `python3 parallel.py cuda/target/release/helix-genesis input results/parallel "$STOP_BEFORE"` after the baseline. For the larger work units run `WIDE_PAIR=1 bash wide.sh` last in the disposable build directory. It saves the original verifier as baseline. Its new host uses 2²² instead of 2²⁰ as the segment cycle limit and raises the Keccak limit from 2¹⁷ to 2¹⁸. Compare the pair runs as a whole. Timings include both leaves and the merge, and the parallel run overlaps leaf times.
+
+The portable verifier uses the same paired-vote public statements for both experiments. For example, run `cargo run --release --locked --manifest-path check/Cargo.toml -- receipts 99999 100000 parallel`. The baseline's verify_run.py only reads the ordered jobs.jsonl. Each extra receipt uses the same pinned image and expected statement as the corresponding baseline range.
