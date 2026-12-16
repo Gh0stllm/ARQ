@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as td:
         results[name]='accepted' if good else 'rejected'
     def proof(a,b):
         return f'v11-{a}-{b}.stark'
-    pairs=[(1,2),(99999,100000),(3,4),(1,4)]
+    pairs=[(1,2),(99999,100000),(3,4),(1,4),(79124,79125)]
     for a,b in pairs:
         f=proof(a,b)
         if not (receipts/f).is_file():continue

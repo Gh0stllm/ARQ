@@ -52,3 +52,9 @@ For a trusted local binary and pinned v10 records, verify the merged root withou
 "$BINARY" verify "$SCRATCH" 1 2
 python3 receipt_tests.py "$BINARY" "$SCRATCH" receipts
 ```
+
+## Category 5 pair
+
+The [99,999–100,000 receipt](receipts/v11-99999-100000.stark) verifies two adjacent certificates under the twelve-seat roster. Together they include 16 ML-DSA-65 precommits, 16 ML-DSA-87 signatures and 16 SLH-DSA-SHAKE-256s signatures. The first leaf took 192.795 seconds and the second 187.919 seconds. The merge took 2.029 seconds. All three receipts are 223,514 bytes each. The final root verifies without the children. Each leaf was also checked separately on the Mac.
+
+These are signature checks inside a RISC Zero program. The proof system itself has separate security assumptions and no claim of Category 5 equivalence. No block outside these two heights is covered by this receipt.
