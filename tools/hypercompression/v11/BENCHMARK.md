@@ -28,3 +28,27 @@ The isolated v11 audit passed all 100,000 archived commits, 25,672,510,034 bytes
 | Total | 491,694 | 486,394 |
 
 The roster transition also passed all 16 endorsements. The resulting 7,200,000 bytes have SHA-256 `a38981cfe0e9d7cb1f1a1a1ab41db530be8db8fa6eb57850c7230f5239dd55f4`, identical to v10. The native audit authenticates signatures. It does not prove execution of all state transitions. The first three blocks have no Category 5 signatures.
+
+### Same-host CPU repeat
+
+A fresh v10 run followed by v11 used the same host, 17 workers, volume and archive. Both outputs matched the original checked.rows byte for byte. The CUDA build continued concurrently, with variable load. The repeat does not establish a universal speedup.
+
+| CPU audit | Elapsed | Rental equivalent at $4.404/h |
+| --- | ---: | ---: |
+| v10 | 208.76 s | $0.2554 |
+| v11 | 167.31 s | $0.2047 |
+
+In this pair v11 took 19.86% less time. These dollar amounts assign the full H100 pod rate to each interval, including the disk estimate. They overlap compilation and must not be added to a rental total. CPU-only pricing would be different.
+
+## First GPU merge
+
+Two separate receipts for blocks 1 and 2 were verified as children in the v11 guest. The H100 generated the [merged receipt](receipts/v11-1-2.stark) in 2.285 seconds (19,305 guest cycles). The resulting 223,514-byte receipt verified independently on a Mac without the two child files. This pair has eight legacy precommits and zero paired votes.
+
+The verifier checks a pinned image and public journal. Rebuilding a merge also requires both children in their expected positions. Negative tests cover missing children, developer mode, swapped children, repeated children, a changed bit, wrong interval, truncation and trailing bytes.
+
+For a trusted local binary and pinned v10 records, verify the merged root without the child receipts using a scratch directory containing index.bin, checked.rows and only v11-1-2.stark. Run the negative tests with the complete receipts directory.
+
+```sh
+"$BINARY" verify "$SCRATCH" 1 2
+python3 receipt_tests.py "$BINARY" "$SCRATCH" receipts
+```
