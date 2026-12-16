@@ -1,0 +1,16 @@
+{
+  "packed_bytes": 25215828183,
+  "body_bytes": 7234552917,
+  "votes": 526492,
+  "raw_bytes": 27233347069,
+  "references": 737625,
+  "verified_blocks": 104923,
+  "zstd1_bytes": 27116307804,
+  "published_checksums": 104769,
+  "first": 1,
+  "last": 104923,
+  "sha512": "01a16c71f3bb18d55946fb6c4a2792a2624c8cc5f8b38269a5414e515d3e86fbacd1dc47d82f10b0bc7621890b0c2c056a2ffbee174bed74fd7c1f77a3eaddff",
+  "seconds": 489.908,
+  "peak_rss": 1940552,
+  "zstd_version": 10505
+}
