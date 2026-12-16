@@ -4,6 +4,17 @@ This is an offline research implementation. The full 100,000-block receipt has *
 
 [H100 protocol and results](BENCHMARK.md) · The offline native verifier passed all 100,000 archived blocks.
 
+## Check published samples without the archive
+
+From this directory, use standard Rust and Cargo. The first command verifies every listed v11 receipt. The second verifies just the final 99,999–100,000 receipt, even when the two child files are absent.
+
+```sh
+cargo run --release --locked --manifest-path check/Cargo.toml -- receipts
+cargo run --release --locked --manifest-path check/Cargo.toml -- receipts 99999 100000
+```
+
+This CPU verifier pins both the guest image ID and the exact expected journals. Its trust anchors come from the published verifier and audit data. Independently regenerate the journal constants with `python3 sample_pins.py "$T" | diff - check/src/samples.rs`. The samples overlap and cover only their stated heights. The v10 control requires a different verifier.
+
 ## Measured user cycles
 
 RISC Zero 3.2.0 executor, segment limit 2²⁰. The guest checks all submitted votes. Each test uses the same historical input as [v10](../v10/README.md#guest-cycles). The new guest also binds its own image and tree data. The 79,125 measurement includes the full handover in v11 only. These are execution counts and do not predict proving speed directly. Keccak coprocessor proofs, padding and recursion require additional work.
