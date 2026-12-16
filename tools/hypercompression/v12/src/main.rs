@@ -1,3 +1,4 @@
+mod statement;
 mod wots;
 use p3_baby_bear::BabyBear;
 use p3_challenger::{HashChallenger, SerializingChallenger32};
@@ -34,12 +35,19 @@ fn config() -> Config {
 fn main() {
     let args: Vec<_> = env::args().collect();
     let cfg = config();
-    let raw = hex::decode(include!("../layer.rs").trim()).unwrap();
-    assert_eq!(
-        hex::encode(sha2::Sha256::digest(&raw)),
-        "391654982cf03a5f909000a1fc3bf7a3a6329cd7903ffbd75ad33e950a1152fc"
-    );
-    let air = Wots::new(&raw, 67);
+    assert!((3..=4).contains(&args.len()));
+    let air = if args.len() == 4 {
+        let raw = fs::read(&args[3]).unwrap();
+        assert!(statement::HASHES.contains(&hex::encode(sha2::Sha256::digest(&raw)).as_str()));
+        statement::bind(&raw)
+    } else {
+        let raw = hex::decode(include!("../layer.rs").trim()).unwrap();
+        assert_eq!(
+            hex::encode(sha2::Sha256::digest(&raw)),
+            "391654982cf03a5f909000a1fc3bf7a3a6329cd7903ffbd75ad33e950a1152fc"
+        );
+        Wots::new(&raw, 67)
+    };
     let log = (24 * air.0.len()).next_power_of_two().ilog2() as usize;
     let now = Instant::now();
     let (pk, vk) = setup_preprocessed(&cfg, &air, log).unwrap().unwrap();
@@ -62,8 +70,9 @@ fn main() {
         );
         fs::write(&args[2], b).unwrap();
     } else {
-        assert_eq!(args[1], "verify");
+        assert!(matches!(args[1].as_str(), "verify" | "negative"));
     }
+    assert!(fs::metadata(&args[2]).unwrap().len() < 5000000);
     let b = fs::read(&args[2]).unwrap();
     let (p, tail) = postcard::take_from_bytes::<Proof<Config>>(&b).unwrap();
     assert!(tail.is_empty());
@@ -71,4 +80,38 @@ fn main() {
     let t = Instant::now();
     verify_with_preprocessed(&cfg, &air, &p, &[], Some(&vk)).unwrap();
     println!("verified {:?}", t.elapsed());
+
+    if args[1] == "negative" {
+        for test in [
+            "seed",
+            "address",
+            "start",
+            "padding",
+            "capacity",
+            "endpoint",
+            "continuation",
+        ] {
+            let mut bad = Wots(air.0.clone());
+            match test {
+                "seed" => bad.0[0].initial[0] ^= 1,
+                "address" => bad.0[0].initial[7] ^= 1 << 56,
+                "start" => bad.0[0].initial[8] ^= 1,
+                "padding" => bad.0[0].initial[12] ^= 1,
+                "capacity" => bad.0[0].initial[24] ^= 1,
+                "endpoint" => bad.0.iter_mut().find_map(|x| x.end.as_mut()).unwrap()[0] ^= 1,
+                _ => bad.0.iter_mut().find(|x| !x.first).unwrap().first = true,
+            }
+            let (_, bad_vk) = setup_preprocessed(&cfg, &bad, log).unwrap().unwrap();
+            assert!(verify_with_preprocessed(&cfg, &bad, &p, &[], Some(&bad_vk)).is_err());
+            println!("rejected {test}");
+        }
+    }
+}
+#[test]
+#[should_panic]
+fn zero_step_must_match() {
+    let mut raw = hex::decode(include!("../layer.rs").trim()).unwrap();
+    raw[65] |= 0xf0;
+    raw[2241] = raw[97] ^ 1;
+    Wots::new(&raw, 67);
 }
