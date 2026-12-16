@@ -58,3 +58,9 @@ python3 receipt_tests.py "$BINARY" "$SCRATCH" receipts
 The [99,999–100,000 receipt](receipts/v11-99999-100000.stark) verifies two adjacent certificates under the twelve-seat roster. Together they include 16 ML-DSA-65 precommits, 16 ML-DSA-87 signatures and 16 SLH-DSA-SHAKE-256s signatures. The first leaf took 192.795 seconds and the second 187.919 seconds. The merge took 2.029 seconds. All three receipts are 223,514 bytes each. The final root verifies without the children. Each leaf was also checked separately on the Mac.
 
 These are signature checks inside a RISC Zero program. The proof system itself has separate security assumptions and no claim of Category 5 equivalence. No block outside these two heights is covered by this receipt.
+
+## Two levels of recursion
+
+The [1–4 root](receipts/v11-1-4.stark) consumes the receipts for 1–2 and 3–4. It covers 16 legacy precommits and four paired votes, including block 4 where the signature rule changed. Generation and local verification took 125.677 seconds summed over the four leaves and three joins. The final join used 19,305 guest cycles and took 1.882 seconds. Its output stayed at 223,514 bytes.
+
+[Per-job timings, sizes, hashes and cycles](h100.json) · [Independent receipt test outcomes](receipt-tests.json) · [All published receipt files](receipts/)
