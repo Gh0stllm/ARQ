@@ -1,0 +1,58 @@
+[
+  {
+    "label": "early",
+    "first": 1,
+    "last": 1,
+    "mode": "leaf",
+    "execution_cycles": 2997961
+  },
+  {
+    "label": "early",
+    "first": 2,
+    "last": 2,
+    "mode": "leaf",
+    "execution_cycles": 2972040
+  },
+  {
+    "label": "early",
+    "first": 3,
+    "last": 4,
+    "mode": "batch",
+    "execution_cycles": 35698751
+  },
+  {
+    "label": "early-direct",
+    "first": 1,
+    "last": 4,
+    "mode": "batch",
+    "execution_cycles": 41661824
+  },
+  {
+    "label": "paired",
+    "first": 100000,
+    "last": 100000,
+    "mode": "leaf",
+    "execution_cycles": 63359857
+  },
+  {
+    "label": "paired",
+    "first": 99999,
+    "last": 99999,
+    "mode": "leaf",
+    "execution_cycles": 65205467
+  },
+  {
+    "label": "paired-direct",
+    "first": 99999,
+    "last": 100000,
+    "mode": "batch",
+    "execution_cycles": 128562279
+  },
+  {
+    "label": "handover",
+    "first": 79124,
+    "last": 79125,
+    "mode": "batch",
+    "execution_cycles": 226004877
+  }
+]
