@@ -20,3 +20,8 @@ a=(base/'src/main.rs').read_text()
 decl='const AHP_FIVE_CHECK_ID:[u32;8]='+str(pin)+';\nconst AHP_FIVE_CHECK_ELF:&[u8]=include_bytes!("guest.elf");'
 (src/'main.rs').write_text(a.replace('include!(concat!(env!("OUT_DIR"), "/methods.rs"));',decl))
 (out/'Cargo.toml').write_text((base/'Cargo.toml').read_text().split('[build-dependencies]')[0].replace('"client"','"'+mode+'"'))
+if mode=='cuda':
+    import hashlib
+    if hashlib.sha256((src/'guest.elf').read_bytes()).hexdigest()!='8e4d064a4817ea2f567b0d3573140e105ddee6bdc9ef3ae67afcb6af4ce3002b':
+        raise ValueError('rebuild the pinned guest before exporting CUDA source')
+    shutil.copyfile(base/'cuda.lock',out/'Cargo.lock')

@@ -4,6 +4,17 @@ set -euo pipefail
 : "${STOP_BEFORE:?Unix timestamp before the cloud shutdown deadline}"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 nvcc --version
+# Some CUDA images ship protoc inside torch but omit it from PATH.
+if [[ -z ${PROTOC:-} ]]; then
+  PROTOC="$(command -v protoc || true)"
+  if [[ -z "$PROTOC" ]]; then
+    for tool in /usr/local/lib/python*/dist-packages/torch/bin/protoc; do
+      if [[ -x "$tool" ]]; then PROTOC="$tool"; break; fi
+    done
+  fi
+fi
+export PROTOC
+"${PROTOC:?install protobuf-compiler before building}" --version
 unset RISC0_DEV_MODE
 export CUDA_HOME=/usr/local/cuda RISC0_PROVER=local CARGO_BUILD_JOBS=16
 export NVCC_APPEND_FLAGS="-arch=native"
