@@ -15,6 +15,14 @@ if [[ -z ${PROTOC:-} ]]; then
 fi
 export PROTOC
 "${PROTOC:?install protobuf-compiler before building}" --version
+if [[ -z ${LIBCLANG_PATH:-} ]]; then
+  clang_so=$(find /usr/lib /usr/local/lib -name libclang.so -print -quit)
+  if [[ -z "$clang_so" ]]; then
+    echo 'Install libclang-dev before compiling the CUDA prover' >&2
+    exit 1
+  fi
+  export LIBCLANG_PATH="${clang_so%/*}"
+fi
 unset RISC0_DEV_MODE
 export CUDA_HOME=/usr/local/cuda RISC0_PROVER=local CARGO_BUILD_JOBS=16
 export NVCC_APPEND_FLAGS="-arch=native"

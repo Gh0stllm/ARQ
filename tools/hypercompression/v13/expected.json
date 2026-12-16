@@ -1,0 +1,11 @@
+{
+  "status": "expected journal only",
+  "image_id_le": "4cf27bb31a202ec9a8e717e5ce611aa0b3904bd3577f920a6ede9ddcd9b57a78",
+  "first": 1,
+  "last": 100000,
+  "legacy_precommits": 491694,
+  "paired_votes": 486394,
+  "tree_root": "5d7be3ffb31cc28f0ef1a354c8b98e989851aa9e3cc7f98745825d3bd66938cb",
+  "journal": "4cf27bb31a202ec9a8e717e5ce611aa0b3904bd3577f920a6ede9ddcd9b57a7801000000a0860100e8a0674cb042f00961a62cba51fd5ab5516fd811b176d5754082b2166b94c1b4242c0a60c00059429d6235761dd2f2b5834ebad6067847e30c4812b49d7fa2d8ae800700fa6b07005d7be3ffb31cc28f0ef1a354c8b98e989851aa9e3cc7f98745825d3bd66938cb",
+  "receipt_max_bytes": 5000000
+}

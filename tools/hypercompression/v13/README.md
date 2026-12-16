@@ -42,3 +42,13 @@ The runner tests a two-level recursive tree, a direct four-block batch, two pair
 ```sh
 "$CARGO_TARGET_DIR/release/helix-genesis" verify-root "$ROOT_RECEIPT"
 ```
+
+## Verify exported samples without access to the archive
+
+The lightweight checker uses public journals derived independently from the historical index and audit rows. It requires the client dependencies, with development mode disabled. It needs neither CUDA nor an ARQ node. If both a direct and recursive receipt exist for a range, both must match exactly the same statement. Supply an optional label to check just one.
+
+```sh
+cargo run --release --locked --manifest-path check/Cargo.toml -- receipts 1 2 early
+```
+
+To regenerate the statements with the offline archive run `python3 -B manifest.py "$ARCHIVE" check/src/samples.rs`. Its full-range journal must match expected.json. This file is a verification target, not a receipt. To check a partial export independently, run `python3 -B verify_run.py CLIENT ARCHIVE RECEIPTS` where CLIENT is the trusted v13 host binary from build.sh. The check requires the named job order and rejects bit flips, trailing bytes and partial receipts presented as the complete history.
