@@ -60,6 +60,25 @@ fn main() {
         1u64 << log,
         main_bytes
     );
+    if args[1] == "export" {
+        // Public benchmark witness only. One thread per maximal linked path.
+        use std::io::Write;
+        let mut f = std::io::BufWriter::new(std::fs::File::create_new(&args[2]).unwrap());
+        let inputs = air.inputs();
+        for (step, mut input) in air.0.iter().zip(inputs) {
+            for lane in step.initial {
+                f.write_all(&lane.to_le_bytes()).unwrap();
+            }
+            f.write_all(&[step.first as u8, step.right as u8, step.end.is_some() as u8])
+                .unwrap();
+            keccak::f1600(&mut input);
+            for lane in &input[..4] {
+                f.write_all(&lane.to_le_bytes()).unwrap();
+            }
+        }
+        f.flush().unwrap();
+        return;
+    }
     if args[1] == "check" {
         let inputs = air.inputs();
         assert_eq!(inputs.len(), air.0.len());
