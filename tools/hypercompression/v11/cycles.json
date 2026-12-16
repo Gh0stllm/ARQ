@@ -1,0 +1,50 @@
+[
+  {
+    "height": 1,
+    "v10": 21063883,
+    "v11": 2998470,
+    "handover_in_v11": false
+  },
+  {
+    "height": 2,
+    "v10": 21037896,
+    "v11": 2972537,
+    "handover_in_v11": false
+  },
+  {
+    "height": 3,
+    "v10": 21037741,
+    "v11": 2972301,
+    "handover_in_v11": false
+  },
+  {
+    "height": 4,
+    "v10": 103598320,
+    "v11": 32726823,
+    "handover_in_v11": false
+  },
+  {
+    "height": 100,
+    "v10": 103686139,
+    "v11": 32733254,
+    "handover_in_v11": false
+  },
+  {
+    "height": 79124,
+    "v10": 103466550,
+    "v11": 32746114,
+    "handover_in_v11": false
+  },
+  {
+    "height": 79125,
+    "v10": 190550761,
+    "v11": 193259546,
+    "handover_in_v11": true
+  },
+  {
+    "height": 100000,
+    "v10": 186924335,
+    "v11": 63361334,
+    "handover_in_v11": false
+  }
+]
