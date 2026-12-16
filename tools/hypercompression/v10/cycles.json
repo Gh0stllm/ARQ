@@ -1,0 +1,133 @@
+{
+  "counter": "RISC Zero 3.2.0 SessionInfo.cycles()",
+  "segment_limit_po2": 20,
+  "range_guest": {
+    "image_id_words_le": [
+      4067036271,
+      3696327636,
+      603085197,
+      672490197,
+      3601748423,
+      3720120386,
+      2538611069,
+      2114223806
+    ],
+    "ranges": [
+      {
+        "first": 1,
+        "last": 10000,
+        "guest_cycles": 4333191
+      },
+      {
+        "first": 10001,
+        "last": 20000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 20001,
+        "last": 30000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 30001,
+        "last": 40000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 40001,
+        "last": 50000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 50001,
+        "last": 60000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 60001,
+        "last": 70000,
+        "guest_cycles": 4333230
+      },
+      {
+        "first": 70001,
+        "last": 80000,
+        "guest_cycles": 4334106
+      },
+      {
+        "first": 80001,
+        "last": 90000,
+        "guest_cycles": 4343230
+      },
+      {
+        "first": 90001,
+        "last": 100000,
+        "guest_cycles": 4343230
+      }
+    ],
+    "total": 43353137
+  },
+  "certificate_guest": {
+    "image_id_words_le": [
+      2816904915,
+      4213493548,
+      94980879,
+      2825448385,
+      4066785804,
+      2670212913,
+      1221247481,
+      1888331747
+    ],
+    "samples": [
+      {
+        "height": 1,
+        "legacy": 4,
+        "paired": 0,
+        "guest_cycles": 21063883
+      },
+      {
+        "height": 2,
+        "legacy": 4,
+        "paired": 0,
+        "guest_cycles": 21037896
+      },
+      {
+        "height": 3,
+        "legacy": 4,
+        "paired": 0,
+        "guest_cycles": 21037741
+      },
+      {
+        "height": 4,
+        "legacy": 4,
+        "paired": 4,
+        "guest_cycles": 103598320
+      },
+      {
+        "height": 100,
+        "legacy": 4,
+        "paired": 4,
+        "guest_cycles": 103686139
+      },
+      {
+        "height": 79124,
+        "legacy": 4,
+        "paired": 4,
+        "guest_cycles": 103466550
+      },
+      {
+        "height": 79125,
+        "legacy": 8,
+        "paired": 8,
+        "guest_cycles": 190550761
+      },
+      {
+        "height": 100000,
+        "legacy": 8,
+        "paired": 8,
+        "guest_cycles": 186924335
+      }
+    ],
+    "total": 751365625
+  },
+  "native_audit_guest_cycles": null
+}

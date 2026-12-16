@@ -27,7 +27,7 @@ The audit input uses the [v9 batch layout](../HELIX.md) with files named by firs
 
 ## Ten equal ranges
 
-The [range plan](ranges.json) partitions the existing v9 index into ten consecutive intervals of exactly 10,000 blocks. Regenerate it with `python3 ranges.py /path/to/helix9/index.bin`. The first range covers three legacy-only blocks. Range eight contains the handover. The plan provides expected inputs, not ten completed proofs.
+The [range plan](ranges.json) partitions the existing v9 index into ten consecutive intervals of exactly 10,000 blocks. Regenerate it with `python3 ranges.py /path/to/helix9/index.bin`. The first range covers three legacy-only blocks. Range eight contains the handover. The [measured results](#guest-cycles) below distinguish range summaries from individual certificate checks.
 
 ## Completed native audit
 
@@ -62,17 +62,40 @@ python3 negative.py check/target/release/helix-genesis receipts
 
 Each range produced a 223,538-byte succinct RISC Zero receipt. The H100 SXM took 116.42 seconds across the ten prove-and-verify calls with a sampled peak of 14,925 MiB device memory. The independent pinned verifier and the audit-file verifier both accepted all ten on a second machine. [Ten negative cases](tests.json) failed as expected. The total of 2,235,380 bytes is below the 5,000,000-byte budget **for linked audit summaries only**. The verifier, journal constants, audit rows, raw archive and any separate certificate benchmark are excluded from the receipt size. This is neither lossless archival compression nor a full consensus proof.
 
-| Range | Prove and verify (s) | Paired votes checked by CPU |
-| ---: | ---: | ---: |
-| 1 | 15.241 | 39,988 |
-| 2 | 11.495 | 40,000 |
-| 3 | 11.346 | 40,000 |
-| 4 | 11.364 | 40,000 |
-| 5 | 11.185 | 40,000 |
-| 6 | 11.297 | 40,000 |
-| 7 | 11.212 | 40,000 |
-| 8 | 11.003 | 43,627 |
-| 9 | 10.961 | 81,729 |
-| 10 | 11.318 | 81,050 |
+## Guest cycles
+
+A guest cycle measures work inside the RISC Zero virtual machine. It does not measure GPU clock cycles, electricity or wall time. Both tables use the executor’s cycles() counter with segment limit 2²⁰. These figures exclude prover recursion, input preparation and native signature checks. The two guests compute different statements.
+
+| Range | Heights | Guest cycles | H100 prove and verify (s) | Paired votes checked by CPU |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1–10,000 | 4,333,191 | 15.241 | 39,988 |
+| 2 | 10,001–20,000 | 4,333,230 | 11.495 | 40,000 |
+| 3 | 20,001–30,000 | 4,333,230 | 11.346 | 40,000 |
+| 4 | 30,001–40,000 | 4,333,230 | 11.364 | 40,000 |
+| 5 | 40,001–50,000 | 4,333,230 | 11.185 | 40,000 |
+| 6 | 50,001–60,000 | 4,333,230 | 11.297 | 40,000 |
+| 7 | 60,001–70,000 | 4,333,230 | 11.212 | 40,000 |
+| 8 | 70,001–80,000 | 4,334,106 | 11.003 | 43,627 |
+| 9 | 80,001–90,000 | 4,343,230 | 10.961 | 81,729 |
+| 10 | 90,001–100,000 | 4,343,230 | 11.318 | 81,050 |
+| **Total** | **1–100,000** | **43,353,137** | **116.421** | **486,394** |
 
 The times exclude setup, compilation and the initial CPU audit. The range receipts are independent. Within each receipt the prover folds execution segments. Cross-range continuity comes from the pinned journals, derived by checking every boundary in journals.py. There is no final recursive merge of these ten receipts.
+
+### Individual block certificate guest
+
+Each execution verifies the supplied legacy precommits and every paired signature in that block. The pinned roster is a trusted input. These are independent executions and are separate from the ten summaries above.
+
+| Block | Legacy | Paired | Guest cycles |
+| ---: | ---: | ---: | ---: |
+| 1 | 4 | 0 | 21,063,883 |
+| 2 | 4 | 0 | 21,037,896 |
+| 3 | 4 | 0 | 21,037,741 |
+| 4 | 4 | 4 | 103,598,320 |
+| 100 | 4 | 4 | 103,686,139 |
+| 79,124 | 4 | 4 | 103,466,550 |
+| 79,125 | 8 | 8 | 190,550,761 |
+| 100,000 | 8 | 8 | 186,924,335 |
+| **Eight samples** | **40** | **28** | **751,365,625** |
+
+[Machine-readable counters](cycles.json) include the two image IDs. Reproduce them with the respective execute commands. The full native audit ran outside the VM and has no guest cycle count. No full-history certificate cycle count was measured.
