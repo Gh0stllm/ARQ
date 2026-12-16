@@ -1,0 +1,18 @@
+{
+  "bytes": 2810320586,
+  "published_checksums": 9600,
+  "raw": 3031816644,
+  "body": 67269688,
+  "votes": 77986,
+  "reuse": 911936,
+  "wots": 79233,
+  "derived": 12706,
+  "compared": 9600,
+  "first": 95515,
+  "last": 105114,
+  "audit": "29e346252b710ad236870e4b0658485b254cc87d018a7a21c4da604e9b90fef0dd6e42bfbbccec0286c2bde9697d9658c03d09b369122c13522da11ae32c7050",
+  "sha512": "ebd0aecd37e0c63bf6e7aa32edf4a7f050205c7173ac5c85a3e422d884b1043d0abecbfa5afc42db584dedb124e3f4c38ab577b79843f9b605dd31745a0be26b",
+  "pack_and_compare_s": 26.765,
+  "disk_decode_and_digest_s": 14.641,
+  "bytes_saved_vs_2h": 1988458
+}
