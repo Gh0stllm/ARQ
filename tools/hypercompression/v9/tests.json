@@ -1,0 +1,11 @@
+{
+  "original": "accepted",
+  "first block digest": "rejected",
+  "last block digest": "rejected",
+  "block height": "rejected",
+  "omitted last block": "rejected",
+  "first half receipt": "rejected",
+  "damaged seal": "rejected",
+  "truncated proof": "rejected",
+  "trailing bytes": "rejected"
+}

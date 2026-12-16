@@ -21,7 +21,29 @@ The [manifest](v9/manifest.json) contains three distinct digests. The archive ha
 
 Run `python3 v9/check.py` from this directory to check the batch list against the recorded fold. This checks the published list for consistency. Recomputing each digest requires the original files.
 
-The CUDA benchmark targets a recursive receipt under 5 MB for the ordered index. This scope excludes signature verification and state execution. A receipt cannot restore the archive. Category 5 applies to the paired signature algorithms. End-to-end proof soundness at that level remains unestablished.
+### Recursive index receipt
+
+The [223,402-byte receipt](v9/index-1.stark) covers the **index** for heights 1 through 100,000. The first stage hashes 50,000 entries. The next stage verifies that receipt and extends the digest over the next 50,000. The [guest](v9/guest/src/main.rs) checks consecutive heights, bounded lengths and nonzero digest fields. Its journal includes a zero flag for signature coverage. The [verifier](v9/verifier/src/main.rs) pins the guest image, expected interval, total byte count and final digest.
+
+Run these commands from `tools/hypercompression` with Rust and Cargo installed. The verifier runs on a CPU.
+
+```sh
+python3 v9/check.py
+cargo run --release --locked --manifest-path v9/verifier/Cargo.toml -- v9/index-1.stark
+```
+
+The downloaded proof's SHA-256 is `ff0cbf3febea268f16c3dec933d95e0552d672b6c30467c0ce5d880491ba2238`. Optionally supply the original four-million-byte index as a second argument to check its hash and recompute the fold. Starting with 32 zero bytes, each stage computes SHA-256 of the preceding digest concatenated with the SHA-256 of its 2,000,000-byte half. The resulting digest is `baa3b017d528a5a247086eb3a12dc270cb31d945a773a1aaf825c87aae2116a6`.
+
+| H100 SXM measurement | Time |
+| --- | ---: |
+| First half, split build | 13.50 s |
+| Second half including recursion, split build | 11.79 s |
+| End-to-end prover invocation, split build | 25.45 s |
+| End-to-end prover invocation, standard build | 24.44 s |
+
+The published receipt came from the split build. We partitioned five generated Keccak C++ sources at function boundaries into 58 units and matched their exported function symbols against the standard objects. The standard build also verified its own independently generated receipt. Timings exclude provisioning, compilation, data transfer and archive verification. One run per build cannot establish a speedup. A separate Mac verifier accepted the published proof and [rejected eight altered or incomplete inputs](v9/tests.json).
+
+**Scope.** The 5 MB size target was met for index verification only. Raw block hashes were computed outside the proof. This receipt does not prove that the index entries correspond to authentic ARQ commits, validate signatures, execute transactions, establish finality or restore the archive. Category 5 applies to the paired signature algorithms. End-to-end proof soundness at that level remains unestablished.
 
 ## Helix Seal · AHP v8
 
