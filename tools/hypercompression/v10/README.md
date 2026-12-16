@@ -50,3 +50,29 @@ The audit also verified each of 16 transition endorsements under all three algor
 The RISC Zero proof system has its own security parameters. Do not infer Category 5 proof security from the algorithms verified by the guest. Neither statement authorizes spending, replaces the archive or proves ledger execution.
 
 To build the guests, from tools/hypercompression export D pointing to an empty scratch directory. Use a RISC Zero Rust toolchain with the locked dependencies cached, run `bash v10/zk/build-local.sh` or `bash v10/cert/build-local.sh` and use the respective helix-genesis executable from that scratch build. Each accepts execute, prove or verify, followed by the audit directory. The certificate mode takes a final height and needs transition.bin and HEIGHT.commit. Proving requires a local prover build with the CUDA feature. Verify the image ID before trusting a rebuild.
+
+## Verify the ten range receipts
+
+Run from this directory with Cargo and a standard Rust toolchain. No GPU, chain connection or private data is needed for the pinned verifier.
+
+```sh
+cargo run --release --locked --manifest-path check/Cargo.toml -- receipts
+python3 negative.py check/target/release/helix-genesis receipts
+```
+
+Each range produced a 223,538-byte succinct RISC Zero receipt. The H100 SXM took 116.42 seconds across the ten prove-and-verify calls with a sampled peak of 14,925 MiB device memory. The independent pinned verifier and the audit-file verifier both accepted all ten on a second machine. [Ten negative cases](tests.json) failed as expected. The total of 2,235,380 bytes is below the 5,000,000-byte budget **for linked audit summaries only**. The verifier, journal constants, audit rows, raw archive and any separate certificate benchmark are excluded from the receipt size. This is neither lossless archival compression nor a full consensus proof.
+
+| Range | Prove and verify (s) | Paired votes checked by CPU |
+| ---: | ---: | ---: |
+| 1 | 15.241 | 39,988 |
+| 2 | 11.495 | 40,000 |
+| 3 | 11.346 | 40,000 |
+| 4 | 11.364 | 40,000 |
+| 5 | 11.185 | 40,000 |
+| 6 | 11.297 | 40,000 |
+| 7 | 11.212 | 40,000 |
+| 8 | 11.003 | 43,627 |
+| 9 | 10.961 | 81,729 |
+| 10 | 11.318 | 81,050 |
+
+The times exclude setup, compilation and the initial CPU audit. The range receipts are independent. Within each receipt the prover folds execution segments. Cross-range continuity comes from the pinned journals, derived by checking every boundary in journals.py. There is no final recursive merge of these ten receipts.

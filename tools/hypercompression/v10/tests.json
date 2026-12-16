@@ -1,0 +1,13 @@
+{
+  "unaltered": "accepted",
+  "swapped": "rejected",
+  "duplicate": "rejected",
+  "missing": "rejected",
+  "truncated": "rejected",
+  "trailing": "rejected",
+  "oversize": "rejected",
+  "developer_mode": "rejected",
+  "bit_flip_64": "rejected",
+  "bit_flip_111769": "rejected",
+  "bit_flip_223537": "rejected"
+}
