@@ -64,3 +64,22 @@ These are signature checks inside a RISC Zero program. The proof system itself h
 The [1–4 root](receipts/v11-1-4.stark) consumes the receipts for 1–2 and 3–4. It covers 16 legacy precommits and four paired votes, including block 4 where the signature rule changed. Generation and local verification took 125.677 seconds summed over the four leaves and three joins. The final join used 19,305 guest cycles and took 1.882 seconds. Its output stayed at 223,514 bytes.
 
 [Per-job timings, sizes, hashes and cycles](h100.json) · [Independent receipt test outcomes](receipt-tests.json) · [All published receipt files](receipts/)
+
+## Same-H100 proving comparison
+
+| Block 100,000 | v10 control | v11 |
+| --- | ---: | ---: |
+| Guest cycles | 186,924,335 | 63,361,334 |
+| Prove, check and write | 491.574 s | 187.919 s |
+| Prorated at $4.404/h | $0.60136 | $0.22989 |
+| Serialized bytes | 223,442 | 223,514 |
+
+Both runs used a single Secure Cloud H100 SXM, template runpod-torch-v280 with image `runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404`, RISC Zero 3.2.0 and the same CUDA dependencies. Both verified the same 307,012-byte commit, eight precommits and eight paired votes. The v11 journal additionally supports recursion. Timing excludes provisioning, compilation and a separate executor pass. The timings are single observations, with v11 run first. The rate includes $4.39 per hour for compute and about $0.014 per hour for temporary disk. Continuing archive storage is separate.
+
+The v11 guest used 2.95× fewer cycles. The measured proving speedup was **2.62×**, saving 61.77% of the elapsed compute cost. The v11 receipt grew by 72 bytes. The earlier v10 result of 516.338 seconds came from another rental.
+
+The Mac accepted the [fresh v10 control](receipts/cert-100000.stark) and [v11 receipt](receipts/v11-100000-100000.stark) under their respective images. The v10 control SHA-256 is `3fd00c662fe0f1ae3966c502fd24c0f69758f1d33846c72c63239411fbba1ff5`. Use the v10 verifier for that file.
+
+```sh
+python3 costs.py h100.json receipts 491.573757193
+```
