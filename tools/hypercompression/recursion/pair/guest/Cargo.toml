@@ -1,0 +1,26 @@
+[package]
+name = "arq-pair-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[dependencies]
+risc0-zkvm = {version="=3.2.0", default-features=false, features=["std"]}
+[profile.release]
+lto = true
+codegen-units = 1
+[dependencies.fips204]
+version="=0.5.0"
+default-features=false
+features=["ml-dsa-87"]
+[dependencies.fips205]
+version="=0.5.0"
+default-features=false
+features=["slh-dsa-shake-256s"]
+[dependencies.sha3]
+version="=0.10.9"
+default-features=false
+[dependencies.hex-literal]
+version="1"
+[patch.crates-io]
+keccak = { path="../permutation" }
