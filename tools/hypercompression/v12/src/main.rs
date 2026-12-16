@@ -90,8 +90,12 @@ fn main() {
             "capacity",
             "endpoint",
             "continuation",
+            "direction",
         ] {
             let mut bad = Wots(air.0.clone());
+            if test == "direction" && args.len() == 3 {
+                continue;
+            }
             match test {
                 "seed" => bad.0[0].initial[0] ^= 1,
                 "address" => bad.0[0].initial[7] ^= 1 << 56,
@@ -99,7 +103,14 @@ fn main() {
                 "padding" => bad.0[0].initial[12] ^= 1,
                 "capacity" => bad.0[0].initial[24] ^= 1,
                 "endpoint" => bad.0.iter_mut().find_map(|x| x.end.as_mut()).unwrap()[0] ^= 1,
-                _ => bad.0.iter_mut().find(|x| !x.first).unwrap().first = true,
+                "direction" => {
+                    bad.0
+                        .iter_mut()
+                        .find(|x| x.right && !x.first)
+                        .unwrap()
+                        .right = false
+                }
+                _ => bad.0.iter_mut().find(|x| x.end.is_none()).unwrap().end = Some([0; 32]),
             }
             let (_, bad_vk) = setup_preprocessed(&cfg, &bad, log).unwrap().unwrap();
             assert!(verify_with_preprocessed(&cfg, &bad, &p, &[], Some(&bad_vk)).is_err());

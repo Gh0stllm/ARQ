@@ -9,6 +9,7 @@ pub type State = [u64; 25];
 pub struct Step {
     pub initial: State, // The 32-byte node is zeroed on continuation rows.
     pub first: bool,
+    pub right: bool,
     pub end: Option<[u8; 32]>,
 }
 pub struct Wots(pub Vec<Step>);
@@ -51,6 +52,7 @@ impl Wots {
                 steps.push(Step {
                     initial,
                     first: t == digit,
+                    right: false,
                     end: (t == 14).then_some(endpoint),
                 });
             }
@@ -65,7 +67,8 @@ impl Wots {
             .map(|s| {
                 let mut a = s.initial;
                 if !s.first {
-                    a[8..12].copy_from_slice(&last);
+                    let j = if s.right { 12 } else { 8 };
+                    a[j..j + 4].copy_from_slice(&last);
                 }
                 let input = a;
                 keccak::f1600(&mut a);
@@ -80,7 +83,7 @@ impl Wots {
             .collect()
     }
 }
-const W: usize = 119;
+const W: usize = 121;
 impl<F: PrimeField64> BaseAir<F> for Wots {
     fn width(&self) -> usize {
         NUM_KECCAK_COLS
@@ -93,6 +96,11 @@ impl<F: PrimeField64> BaseAir<F> for Wots {
         for (i, s) in self.0.iter().enumerate() {
             let r = &mut table[(24 * i + 23) * W..][..W];
             r[0] = F::ONE;
+            r[119] = F::from_bool(!s.first && s.right);
+            if s.end.is_none() {
+                assert!(!self.0[i + 1].first);
+                r[120] = F::from_bool(self.0[i + 1].right);
+            }
             r[1] = F::from_bool(s.first);
             r[2] = F::from_bool(s.end.is_some());
             for k in 0..100 {
@@ -120,14 +128,20 @@ where
         b.when(p[0]).assert_one(a.step_flags[23]);
         for k in 0..100 {
             let input = a.preimage[k / 20][k / 4 % 5][k % 4];
-            let flag = if (32..48).contains(&k) { p[1] } else { p[0] };
+            let flag = match k {
+                32..48 => p[1] + p[119],
+                48..64 => p[0] - p[119],
+                _ => p[0].into(),
+            };
             b.when(flag).assert_eq(input, p[3 + k]);
         }
         for k in 0..16 {
             let y = a.a_prime_prime_prime(0, k / 4, k % 4);
             b.when(p[2]).assert_eq(y, p[103 + k]);
             let dest = next.preimage[(k + 32) / 20][(k + 32) / 4 % 5][k % 4];
-            b.when(p[0] - p[2]).assert_eq(y, dest);
+            let right = next.preimage[(k + 48) / 20][(k + 48) / 4 % 5][k % 4];
+            b.when(p[0] - p[2] - p[120]).assert_eq(y, dest);
+            b.when(p[120]).assert_eq(y, right);
         }
     }
 }

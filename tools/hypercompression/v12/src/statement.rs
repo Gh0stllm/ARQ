@@ -26,7 +26,16 @@ fn address(layer: u32, tree: u64, kind: u32, leaf: u32, h: u32, index: u32) -> N
 }
 // SHAKE256 for seed || ADRS || one or two 32-byte nodes fits one rate block.
 #[inline(always)]
-fn short(seed: &[u8], addr: Node, left: &[u8], right: Option<&[u8]>) -> Node {
+fn short(
+    steps: &mut Vec<Step>,
+    first: bool,
+    carry_right: bool,
+    final_step: bool,
+    seed: &[u8],
+    addr: Node,
+    left: &[u8],
+    right: Option<&[u8]>,
+) -> Node {
     let mut lanes = [0u64; 25];
     for i in 0..4 {
         let j = i * 8;
@@ -39,14 +48,26 @@ fn short(seed: &[u8], addr: Node, left: &[u8], right: Option<&[u8]>) -> Node {
     }
     lanes[if right.is_some() { 16 } else { 12 }] = 0x1f;
     lanes[16] |= 1 << 63;
+    let mut initial = lanes;
+    if !first {
+        let j = if carry_right { 12 } else { 8 };
+        initial[j..j + 4].fill(0);
+    }
     keccak::f1600(&mut lanes);
     let mut out = [0; 32];
     for i in 0..4 {
         out[i * 8..i * 8 + 8].copy_from_slice(&lanes[i].to_le_bytes());
     }
+    steps.push(Step {
+        initial,
+        first,
+        right: carry_right,
+        end: final_step.then_some(out),
+    });
     out
 }
 fn climb(
+    steps: &mut Vec<Step>,
     seed: &[u8],
     layer: u32,
     tree: u64,
@@ -59,15 +80,33 @@ fn climb(
     for (i, n) in path.chunks_exact(32).enumerate() {
         let addr = address(layer, tree, kind, leaf, i as u32 + 1, idx >> 1);
         x = if idx & 1 == 0 {
-            short(seed, addr, &x, Some(n))
+            short(
+                steps,
+                kind == 2 && i == 0,
+                false,
+                i + 1 == path.len() / 32,
+                seed,
+                addr,
+                &x,
+                Some(n),
+            )
         } else {
-            short(seed, addr, n, Some(&x))
+            short(
+                steps,
+                kind == 2 && i == 0,
+                true,
+                i + 1 == path.len() / 32,
+                seed,
+                addr,
+                n,
+                Some(&x),
+            )
         };
         idx >>= 1;
     }
     x
 }
-use crate::wots::Wots;
+use crate::wots::{Step, Wots};
 pub const HASHES: [&str; 8] = [
     "cc0c780f1ce9c2990a39f2e535662cc234dc1ccbdaa9f86000e341fb9b9f3ebb",
     "bd47962a0dd14cb76afa3a7e67dd584e63aae243e69b014a488cff8d277008d7",
@@ -102,12 +141,26 @@ pub fn bind(raw: &[u8]) -> Wots {
         let idx = ((bits >> (10 - o % 8)) & 16383) | ((i as u32) << 14);
         let pos = 32 + i * 480;
         let x = short(
+            &mut steps,
+            true,
+            false,
+            false,
             seed,
             address(0, tree, 3, leaf, 0, idx),
             &sig[pos..pos + 32],
             None,
         );
-        let root = climb(seed, 0, tree, 3, leaf, idx, x, &sig[pos + 32..pos + 480]);
+        let root = climb(
+            &mut steps,
+            seed,
+            0,
+            tree,
+            3,
+            leaf,
+            idx,
+            x,
+            &sig[pos + 32..pos + 480],
+        );
         roots[i * 32..i * 32 + 32].copy_from_slice(&root);
     }
     let mut node: Node = shake(&[seed, &address(0, tree, 4, leaf, 0, 0), &roots]);
@@ -126,6 +179,7 @@ pub fn bind(raw: &[u8]) -> Wots {
         steps.extend(Wots::new(&layer_public, 67).0);
         let x = shake(&[seed, &address(layer, tree, 1, leaf, 0, 0), chains]);
         node = climb(
+            &mut steps,
             seed,
             layer,
             tree,
