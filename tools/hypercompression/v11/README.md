@@ -2,6 +2,8 @@
 
 This is an offline research implementation. The full 100,000-block receipt has **not** been produced. The 5 MB cap applies to a single serialized succinct receipt. A planned root, execution trace or standalone native check is insufficient. No changes to the running chain.
 
+[H100 protocol and results](BENCHMARK.md) · The offline native verifier passed all 100,000 archived blocks.
+
 ## Measured user cycles
 
 RISC Zero 3.2.0 executor, segment limit 2²⁰. The guest checks all submitted votes. Each test uses the same historical input as [v10](../v10/README.md#guest-cycles). The new guest also binds its own image and tree data. The 79,125 measurement includes the full handover in v11 only. These are execution counts and do not predict proving speed directly. Keccak coprocessor proofs, padding and recursion require additional work.
@@ -43,7 +45,7 @@ The host supports prove and verify on a height or inclusive interval. Proving re
 
 ## Verification evidence and limits
 
-The native differential check matched **6,464 locally available commits** against the v10 archive index and every byte of the corresponding audited row, including both masks. These noncontiguous samples contain 44,383 legacy precommits and 44,243 paired votes. This run did not read the other 93,536 raw commits. The sample verifier rejected mutated votes, duplicate seats, changed bodies and corrupted handover signatures. Host tests rejected reversed children, gaps, mismatched endpoints, wrong image IDs and noncanonical midpoints. These are host tests. No two-child proof has been merged yet.
+The initial local differential check matched **6,464 locally available commits** against the v10 archive index and every byte of the corresponding audited row, including both masks. These noncontiguous samples contain 44,383 legacy precommits and 44,243 paired votes. The subsequent Runpod audit read all 100,000 commits. The sample verifier rejected mutated votes, duplicate seats, changed bodies and corrupted handover signatures. Host tests rejected reversed children, gaps, mismatched endpoints, wrong image IDs and noncanonical midpoints. These are host tests. No two-child proof has been merged yet.
 
 The [expected journal](expected.json) was computed twice from all 100,000 index entries and the matching v10 audit rows, using independent Rust and Python tree implementations. Both committed to the same 491,694 precommits and 486,394 paired votes. The 144-byte journal is a verifier expectation, **not a proof**. The verify-root command checks the compiled image ID, proof, size ceiling and pinned journal without local archive access. It rejected both the old v10 range-1 receipt and the v10 block 100,000 certificate receipt.
 
