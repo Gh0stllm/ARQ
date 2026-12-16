@@ -1,3 +1,4 @@
+mod batch;
 mod statement;
 mod wots;
 use p3_baby_bear::BabyBear;
@@ -35,11 +36,14 @@ fn config() -> Config {
 fn main() {
     let args: Vec<_> = env::args().collect();
     let cfg = config();
-    assert!((3..=4).contains(&args.len()));
-    let air = if args.len() == 4 {
+    assert!((3..=5).contains(&args.len()));
+    let air = if args.len() == 5 {
+        assert!(matches!(args[4].as_str(), "pilot" | "full"));
+        batch::fused(std::path::Path::new(&args[3]), args[4] == "pilot")
+    } else if args.len() == 4 {
         let raw = fs::read(&args[3]).unwrap();
         assert!(statement::HASHES.contains(&hex::encode(sha2::Sha256::digest(&raw)).as_str()));
-        statement::bind(&raw)
+        statement::build(&raw, false)
     } else {
         let raw = hex::decode(include!("../layer.rs").trim()).unwrap();
         assert_eq!(
@@ -49,6 +53,26 @@ fn main() {
         Wots::new(&raw, 67)
     };
     let log = (24 * air.0.len()).next_power_of_two().ilog2() as usize;
+    let main_bytes = (1u64 << log) * p3_keccak_air::NUM_KECCAK_COLS as u64 * 4;
+    println!(
+        "schedule {} rows {} main_bytes {}",
+        air.0.len(),
+        1u64 << log,
+        main_bytes
+    );
+    if args[1] == "check" {
+        let inputs = air.inputs();
+        assert_eq!(inputs.len(), air.0.len());
+        println!("native schedule replay passed, no proof");
+        return;
+    }
+    if log >= 19 {
+        assert_eq!(
+            env::var("HELIX_LARGE_MEMORY").as_deref(),
+            Ok("1"),
+            "large trace requires a dedicated high-memory machine"
+        );
+    }
     let now = Instant::now();
     let (pk, vk) = setup_preprocessed(&cfg, &air, log).unwrap().unwrap();
     println!(

@@ -117,7 +117,7 @@ pub const HASHES: [&str; 8] = [
     "77cc4051cd27536a867c5c38f71fa45a7eb498ef2e29b1588f715b322960c263",
     "f49f7813795878d4a1c539023fcd6cf8dca85da8a04787e2b82d50925df01d0f",
 ];
-pub fn bind(raw: &[u8]) -> Wots {
+pub fn build(raw: &[u8], pilot: bool) -> Wots {
     assert_eq!(raw.len(), 47211);
     let pk = &raw[..64];
     let msg = &raw[64..267];
@@ -164,6 +164,9 @@ pub fn bind(raw: &[u8]) -> Wots {
         roots[i * 32..i * 32 + 32].copy_from_slice(&root);
     }
     let mut node: Node = shake(&[seed, &address(0, tree, 4, leaf, 0, 0), &roots]);
+    if pilot {
+        steps.clear();
+    }
     for layer in 0..8u32 {
         let pos = 10592 + 2400 * layer as usize;
         let chains = &endpoints[layer as usize * 2144..(layer as usize + 1) * 2144];
@@ -189,6 +192,9 @@ pub fn bind(raw: &[u8]) -> Wots {
             x,
             &sig[pos + 2144..pos + 2400],
         );
+        if pilot {
+            return Wots(steps);
+        }
         leaf = (tree & 255) as u32;
         tree >>= 8;
     }

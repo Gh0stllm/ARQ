@@ -47,3 +47,25 @@ done
 For the original eight files, run `python3 check.py "$bin" "$out"` to enforce the recorded digests, verify in fresh processes and test cross-vote substitution, trailing bytes, a bit flip and truncation. Fresh proofs may differ in proof-of-work nonces. The negative command checks the seed, address, input, padding, capacity, endpoint, continuation and sibling direction. The unit test checks zero-step equality.
 
 To rebuild the statements from offline data, pass the same two absolute directories to capture.py and then fixture.py. The first is fresh scratch space, the second contains the pinned 100000.commit and transition.bin. Cache the v11 native dependencies first. No network or signing keys are needed at runtime.
+
+## Fused eight-vote architecture
+
+One transcript, trace and FRI proof span all eight signers. The loader requires the pinned eight statements in order, a common 202-byte message prefix at height 100,000 and a unique signer mask of 0xF0F. Every vote begins with a fixed input and ends with a checked endpoint. This fuses work before proving and does not recursively verify existing proofs.
+
+| Mode | Scope per signer | Total permutations | Trace rows | Status |
+|---|---|---:|---:|---|
+| pilot | First WOTS+ layer and its XMSS path | 4,024 | 131,072 | 1,489,567 bytes, verified |
+| full | 22 FORS trees, all eight WOTS+ layers and XMSS paths | 34,742 | 1,048,576 | Native schedule replay passed. Proof pending |
+
+The pilot used 60.14 ms for setup, 1.686 s for proving and 5.30 ms for verification after setup. Verification in another process passed. Missing, duplicated, reordered and altered fixtures failed. The pilot omits the other layers and computes FORS natively. Its timing and size cannot be compared as equivalent coverage to the eight full component proofs above. Neither mode includes ML-DSA in the AIR. The full trace occupies 11,043,602,432 bytes before expansion. With the 2× expanded copy that is over 33 GB before additional buffers. Proof construction for this size requires an explicit large-memory opt-in. No high-memory run has been billed.
+
+```sh
+bin=target/release/helix-twelve
+out=$(mktemp -d)
+cat receipts/fused.parta? > "$out/fused.stark"
+"$bin" negative "$out/fused.stark" receipts pilot
+"$bin" check - receipts full
+"$bin" prove "$out/new.stark" receipts pilot
+```
+
+Pilot SHA-256 is d9b5c4c80ccb955e0536a903a9575fe5f3d389314cedf8fbff6e4271a5f93023. With sufficient dedicated memory, set HELIX_LARGE_MEMORY=1 and use full in place of pilot for both proving and verification. This remains a research-only component benchmark.
