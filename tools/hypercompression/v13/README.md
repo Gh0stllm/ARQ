@@ -1,6 +1,6 @@
 # Helix v13 • GPU proving and recursive batch experiment
 
-Status: local guest execution and scheduling tests passed. No v13 CUDA proof, recursive receipt, full-history proof or 1,000× end-to-end acceleration is claimed yet.
+**[B300 measurements and receipts](B300.md)** · Recursive proving and independent sample verification passed. The full 100,000-block receipt, 1,000× end-to-end speedup and Category 5 proof soundness remain open.
 
 ## Construction
 
