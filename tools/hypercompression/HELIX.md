@@ -1,5 +1,7 @@
 # ARQ Helix
 
+**[Helix v11 guest cycle results](v11/README.md#measured-user-cycles)** · Optimized historical signature checks and recursive verifier. Full proof pending. [Profile and limitations](v11/README.md#where-the-guest-cycles-go).
+
 **[Helix v10 results and guest cycles](v10/README.md#guest-cycles)** · 100,000 blocks audited natively, ten linked audit summaries proven and one full signature certificate proven for block 100,000. [Verify the receipts](v10/README.md#verify-the-ten-range-receipts).
 
 Helix is an experiment in making historical changes detectable to an independent verifier. Each Helix Seal links a window of ARQ blocks to its predecessor. A verifier compares that history with a commitment recorded in Bitcoin. Bitcoin miners do not execute ARQ or validate its signatures.

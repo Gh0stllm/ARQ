@@ -63,14 +63,32 @@ impl Index {
         )
     }
 }
+const ROOT: Journal = [
+    3396818954, 3376963559, 2613986871, 1704123048, 697951692, 2183996658, 2036163741, 1139574138,
+    1, 100000, 1281859816, 166740656, 3123488353, 3042639185, 299396945, 1976923825, 380797504,
+    3032585323, 1611279396, 1113129152, 1983210141, 3052589597, 3602534019, 3813111814, 3021096972,
+    3634528157, 491694, 486394, 4275704366, 4003016270, 3146181218, 2606075975, 2556587972,
+    2573441584, 2546589391, 2516309550,
+];
 fn main() {
     assert!(env::var_os("RISC0_DEV_MODE").is_none());
     let args: Vec<_> = env::args().collect();
     let dir = Path::new(&args[2]);
+    if args[1] == "verify-root" {
+        assert_eq!(args.len(), 3);
+        assert_eq!(AHP_FIVE_CHECK_ID, ROOT[..8]);
+        assert!(fs::metadata(dir).unwrap().len() <= 5000000);
+        verify(&fs::read(dir).unwrap(), &ROOT);
+        println!("Verified historical certificates at heights 1 through 100000");
+        return;
+    }
     let index = Index::new(dir);
     let l: u32 = args[3].parse().unwrap();
     let r: u32 = args.get(4).map_or(l, |x| x.parse().unwrap());
     let expected = index.expected(l, r);
+    if l == 1 && r == 100000 {
+        assert_eq!(expected, ROOT);
+    }
     println!(
         "image {:?} range {l}-{r} legacy {} paired {} root {:02x?}",
         AHP_FIVE_CHECK_ID,

@@ -40,3 +40,34 @@ HELIX_SAMPLE="$T" cargo test --offline --locked --release --manifest-path "$D/na
 ```
 
 The host supports prove and verify on a height or inclusive interval. Proving requires a local prover build. For intervals, first prove both halves using the floor midpoint. Only verify with bounds 1 and 100000 accepts the complete range. Verify a trusted build and image ID independently. Do not treat a caller-supplied image or journal as authority.
+
+## Verification evidence and limits
+
+The native differential check matched **6,464 locally available commits** against the v10 archive index and every byte of the corresponding audited row, including both masks. These noncontiguous samples contain 44,383 legacy precommits and 44,243 paired votes. This run did not read the other 93,536 raw commits. The sample verifier rejected mutated votes, duplicate seats, changed bodies and corrupted handover signatures. Host tests rejected reversed children, gaps, mismatched endpoints, wrong image IDs and noncanonical midpoints. These are host tests. No two-child proof has been merged yet.
+
+The [expected journal](expected.json) was computed twice from all 100,000 index entries and the matching v10 audit rows, using independent Rust and Python tree implementations. Both committed to the same 491,694 precommits and 486,394 paired votes. The 144-byte journal is a verifier expectation, **not a proof**. The verify-root command checks the compiled image ID, proof, size ceiling and pinned journal without local archive access. It rejected both the old v10 range-1 receipt and the v10 block 100,000 certificate receipt.
+
+### Where the guest cycles go
+
+A separate instrumentation build of block 100,000 counted 63,379,169 user cycles, including measurement overhead. The normal build used 63,361,334. No GPU proving time was measured for v11.
+
+| Instrumented operation | Guest cycles |
+|---|---:|
+| Eight SLH-DSA-SHAKE-256s checks | 48,607,831 |
+| Eight ML-DSA-87 checks | 8,511,162 |
+| Eight ML-DSA-65 checks | 5,787,892 |
+| SHA-256 of the full 307,012-byte commit | 334,941 |
+| Other work and measurement overhead | 137,343 |
+
+A 1,000× cycle reduction relative to 186,924,335 cycles requires at most 186,924 cycles. This build spends more than that hashing the block alone. A different circuit architecture would be needed to reach that target. Even a lower cycle count need not improve wall time proportionally because Keccak coprocessor work is proven separately.
+
+### Additional offline checks
+
+```sh
+python3 manifest.py "$T" | diff - expected.json
+python3 check_local.py "${CARGO_TARGET_DIR:-$D/native/target}/release/helix-eleven-native" "$T/transition.bin" "$HISTORY" "$T"
+python3 profile.py "$D/profile-src"
+D="$D/profile" bash "$D/profile-src/build.sh" "$T/transition.bin"
+```
+
+HISTORY contains the early and archives directories from the v9 sample. Rebuild the normal guest after profiling. The optional prover.py script takes a Cargo target directory, a fresh output directory and either cuda or prove. It exports source plus the compiled guest matching the pinned image. Build that package with a local prover toolchain. Set RISC0_PROVER=local for proving. Only use the normal trusted verifier for final acceptance with `verify-root PATH_TO_RECEIPT`.

@@ -33,12 +33,13 @@ fn main() {
             let (n, p) = s.split_once(':').unwrap();
             let b = fs::read(p).unwrap();
             let r = keys.verify(n.parse().unwrap(), &b);
-            println!(
-                "{n} {} {} {}",
-                r.legacy.count_ones(),
-                r.cat.count_ones(),
-                hex::encode(r.root)
-            );
+            let mut raw = Vec::new();
+            raw.extend(n.parse::<u32>().unwrap().to_le_bytes());
+            raw.extend(r.parent);
+            raw.extend(r.root);
+            raw.extend(r.legacy.to_le_bytes());
+            raw.extend(r.cat.to_le_bytes());
+            println!("{}", hex::encode(raw));
         }
         return;
     }
