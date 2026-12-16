@@ -1,6 +1,6 @@
 # Helix v13 • GPU proving and recursive batch experiment
 
-**[B300 measurements and receipts](B300.md)** · Recursive proving and independent sample verification passed. The full 100,000-block receipt, 1,000× end-to-end speedup and Category 5 proof soundness remain open.
+**[Final B300 comparison](COMPARISON.md)** · [Baseline measurements and receipts](B300.md) · Recursive proving and independent sample verification passed. The full 100,000-block receipt, 1,000× end-to-end speedup and Category 5 proof soundness remain open.
 
 ## Construction
 

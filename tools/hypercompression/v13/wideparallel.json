@@ -1,0 +1,29 @@
+{
+  "rows": [
+    {
+      "first": 99999,
+      "last": 99999,
+      "seconds": 173.33616838417947,
+      "sha256": "68540784c9f23137aa9fcdd25f71c4af698436eb2730e2aad6dd56d6dcd83122",
+      "size": 223514,
+      "metrics": "total cycles 67108864 user cycles 65086777 segments 16"
+    },
+    {
+      "first": 100000,
+      "last": 100000,
+      "seconds": 171.68713511200622,
+      "sha256": "5e1f500f88c979393cfd4e5a6628b8210078ab34968ee17ea1782662c44cb795",
+      "size": 223514,
+      "metrics": "total cycles 65011712 user cycles 63245246 segments 16"
+    },
+    {
+      "first": 99999,
+      "last": 100000,
+      "seconds": 2.195776310749352,
+      "sha256": "19aa7069a72170a65e13ade8b6bc70f5c741915b7445de715cb560c38ff52f3b",
+      "size": 223514,
+      "metrics": "total cycles 65536 user cycles 19336 segments 1"
+    }
+  ],
+  "wall_seconds": 175.53365550981835
+}

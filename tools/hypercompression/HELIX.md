@@ -1,5 +1,7 @@
 # ARQ Helix
 
+**[Helix v13 recursive B300 benchmark](v13/COMPARISON.md)** · [Verify the 223,514-byte merged receipt](v13/receipts/wideparallel/v13-99999-100000.stark) for 99,999–100,000. Eight distinct heights proven across samples. Full historical signature proof outstanding.
+
 **[Helix v12 B300 results](v12/B300.md)** · [Verify the 1,634,563-byte proof](v12/verify-full.sh) covering 64 SLH hash layers at height 100,000. The separate native audit passed 100,000 blocks. A recursive proof of all historical signatures remains open.
 
 **[Helix v11 guest cycle results](v11/README.md#measured-user-cycles)** · Optimized historical signature checks and recursive verifier. Full proof pending. [Profile and limitations](v11/README.md#where-the-guest-cycles-go).
