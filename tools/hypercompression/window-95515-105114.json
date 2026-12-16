@@ -1,0 +1,89 @@
+{
+  "published_checksums": 9600,
+  "ahp1": {
+    "body_bytes": 67269688,
+    "votes": 77986,
+    "raw_bytes": 3031816644,
+    "references": 79211,
+    "size": 2822718961,
+    "sha512": "8fb08460c0c7aa4201ce19462f29d147bf904fb3134367f9d222f0524977e7f46d92c803d0bc593bebda4883ae9215351b9624d28c78388c7624a3e9385e1d53",
+    "seconds": 22.04,
+    "matches": 9600
+  },
+  "ahp2": {
+    "raw": 3031816644,
+    "body": 67269688,
+    "votes": 77986,
+    "auth_hits": 277682,
+    "layer_hits": 79211,
+    "size": 2813891485,
+    "sha512": "9c9e93c3ca8ad6c944fa13330feb591a149d3b34fd732b4cfe2f3a8aaceb2b5f73b9f946da5e2d5c1a58bbfca0e350d2db856d6e32efeab24b348eda26b62e17",
+    "seconds": 21.684,
+    "matches": 9600
+  },
+  "ahp2h": {
+    "raw": 3031816644,
+    "body": 67269688,
+    "votes": 77986,
+    "hint_bytes": 3696589,
+    "raw_hints": 0,
+    "auth_hits": 277682,
+    "layer_hits": 79211,
+    "size": 2812309044,
+    "sha512": "aeb12fb437dcf00393751275bf0d42df5ebddb0c145415c286bb4dfce5dd73e138c7048fb2251eb347f0cfd0923e47aeff102fbed1ecef6b73537d6236c24dd1",
+    "seconds": 25.374,
+    "matches": 9600
+  },
+  "first": 95515,
+  "last": 105114,
+  "openings": 9600,
+  "proof_bytes": 1344,
+  "index_bytes": 115264,
+  "root": "b832a551891c71d94b52105f0d172630e5c521bf43870e6cb6838c89c7430d12d3a1c8df6ae3f7de0d3cfbc4a3bd86a75bce6eab168e5613ae78e8de3cd4273a8df6ca0acd75c1fd7f4bf91045029806e90a81fc3aff3cee2fa0f1dcfc836ee9",
+  "audit": "29e346252b710ad236870e4b0658485b254cc87d018a7a21c4da604e9b90fef0dd6e42bfbbccec0286c2bde9697d9658c03d09b369122c13522da11ae32c7050",
+  "seconds": 69.29,
+  "best": "ahp2h",
+  "fees": {
+    "raw": {
+      "payload_bytes": 3031816644,
+      "pairs": 7774,
+      "vbytes": 764266587,
+      "checkpoint_vbytes": 197,
+      "sats_by_sat_vB": {
+        "1": 764266587,
+        "5": 3821332935,
+        "10": 7642665870
+      }
+    },
+    "best": {
+      "payload_bytes": 2812309044,
+      "pairs": 7212,
+      "vbytes": 708932870,
+      "checkpoint_vbytes": 197,
+      "sats_by_sat_vB": {
+        "1": 708932870,
+        "5": 3544664350,
+        "10": 7089328700
+      }
+    },
+    "index": {
+      "payload_bytes": 115264,
+      "pairs": 1,
+      "vbytes": 29232,
+      "checkpoint_vbytes": 197,
+      "sats_by_sat_vB": {
+        "1": 29232,
+        "5": 146160,
+        "10": 292320
+      }
+    }
+  },
+  "native": {
+    "first": 95515,
+    "last": 105114,
+    "paired_votes": 77986,
+    "parent": "fa240301f5b3f116154066db13890c982d73bb6b76a19c8bde74c0b57dbacb04",
+    "tip": "4892701b39ae93a2aa2286532ee15d441b8f10fa04a5f8afefae84e2b3559668",
+    "audit": "29e346252b710ad236870e4b0658485b254cc87d018a7a21c4da604e9b90fef0dd6e42bfbbccec0286c2bde9697d9658c03d09b369122c13522da11ae32c7050"
+  }
+}
