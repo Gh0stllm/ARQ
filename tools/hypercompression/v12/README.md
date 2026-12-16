@@ -1,5 +1,7 @@
 # Helix v12 · Dedicated signature circuit research
 
+**[B300 results and proof](B300.md)** · Height 100,000, all 64 WOTS+ layers, 1,634,563 proof bytes. Run `bash verify-full.sh` to check the published proof.
+
 This experiment targets the WOTS+ chains inside ARQ’s SLH-DSA-SHAKE-256s verifier. It uses a dedicated Plonky3 Keccak AIR with a verifier-generated fixed schedule, independent of the v11 RISC Zero receipts. This is a component proof. It cannot attest to a complete block, the historical archive or Category 5 proof security.
 
 The first public fixture comes from height 100,000, first paired vote, layer zero. capture.py runs a disposable instrumented copy of the v11 native verifier against the pinned historical commit and handover. It exports eight layers per vote, 4,385 bytes each. The fixture contains the seat, public seed, address, input node, 67 signature elements and corresponding endpoints. None of the private signing material is required.
@@ -55,9 +57,9 @@ One transcript, trace and FRI proof span all eight signers. The loader requires 
 | Mode | Scope per signer | Total permutations | Trace rows | Status |
 |---|---|---:|---:|---|
 | pilot | First WOTS+ layer and its XMSS path | 4,024 | 131,072 | 1,489,567 bytes, verified |
-| full | 22 FORS trees, all eight WOTS+ layers and XMSS paths | 34,742 | 1,048,576 | Native schedule replay passed. Proof pending |
+| full | 22 FORS trees, all eight WOTS+ layers and XMSS paths | 34,742 | 1,048,576 | 1,634,563 bytes, verified on Linux and macOS |
 
-The pilot used 60.14 ms for setup, 1.686 s for proving and 5.30 ms for verification after setup. Verification in another process passed. Missing, duplicated, reordered and altered fixtures failed. The pilot omits the other layers and computes FORS natively. Its timing and size cannot be compared as equivalent coverage to the eight full component proofs above. Neither mode includes ML-DSA in the AIR. The full trace occupies 11,043,602,432 bytes before expansion. With the 2× expanded copy that is over 33 GB before additional buffers. Proof construction for this size requires an explicit large-memory opt-in. No high-memory run has been billed.
+The pilot used 60.14 ms for setup, 1.686 s for proving and 5.30 ms for verification after setup. Verification in another process passed. Missing, duplicated, reordered and altered fixtures failed. The pilot omits the other layers and computes FORS natively. Its timing and size cannot be compared as equivalent coverage to the eight full component proofs above. Neither mode includes ML-DSA in the AIR. The full trace occupies 11,043,602,432 bytes before expansion. With the 2× expanded copy that is over 33 GB before additional buffers. Proof construction for this size requires an explicit large-memory opt-in. The [B300 run](B300.md) completed with the large-memory option enabled.
 
 ```sh
 bin=target/release/helix-twelve
