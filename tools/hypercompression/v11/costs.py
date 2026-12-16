@@ -34,8 +34,10 @@ if len(sys.argv)>3:
     print(f'* On block 100,000 the v10 control took {v10:.3f} seconds ({cost(v10)}). The observed speedup was {v10/leaf(100000):.2f}× ({100*(1-leaf(100000)/v10):.2f}% lower time cost).')
 if (79124,79125) in jobs:
     merges=[v for (a,b),v in jobs.items() if a!=b]
-    old=(leaf(4)+leaf(79124))/2
-    new=(leaf(99999)+leaf(100000))/2
+    old_times=[t for (a,b),t in jobs.items() if a==b and 4<=a<79125]
+    old=sum(old_times)/len(old_times)
+    new_times=[t for (a,b),t in jobs.items() if a==b and a>79125]
+    new=sum(new_times)/len(new_times)
     budget=leaf(1)+leaf(2)+leaf(3)+79121*old+leaf(79125)+20875*new
     combine=99999*sum(merges)/len(merges)
     print(f'\nIllustrative single-GPU scenario using observed mean times per era and {len(merges)} merges')

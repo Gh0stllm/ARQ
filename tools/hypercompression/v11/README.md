@@ -4,6 +4,12 @@ This is an offline research implementation. The full 100,000-block receipt has *
 
 [H100 protocol and results](BENCHMARK.md) · The offline native verifier passed all 100,000 archived blocks.
 
+## H100 results
+
+The same H100 proved and checked block 100,000 in **187.919 seconds with v11** vs **491.574 seconds with v10**. That is a 2.62× speedup on one matched block. The old and new guests have different journals. The speedup falls short of 1,000×.
+
+The [three-level proof of blocks 1–8](receipts/v11-1-8.stark), [validator handover](receipts/v11-79124-79125.stark) and [last pair](receipts/v11-99999-100000.stark) cover 12 distinct heights. Each root is 223,514 bytes. The sample set has 12 leaves and nine joins. [Cost comparison and limits](BENCHMARK.md#full-history-scenario) · [All timings](h100.json)
+
 ## Check published samples without the archive
 
 From this directory, use standard Rust and Cargo. The first command verifies every listed v11 receipt. The second verifies just the final 99,999–100,000 receipt, even when the two child files are absent.
