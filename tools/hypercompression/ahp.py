@@ -3,9 +3,13 @@ import argparse, ctypes as c, ctypes.util, hashlib, io, json, os, resource, stru
 from pathlib import Path
 from collections import Counter
 
-Z = c.CDLL(ctypes.util.find_library('zstd') or 'libzstd.so.1')
-for name in ['compress', 'decompress', 'compressBound']:
-    getattr(Z, 'ZSTD_'+name).restype = c.c_size_t
+try:
+    Z = c.CDLL(ctypes.util.find_library('zstd') or 'libzstd.so.1')
+    for name in ['compress', 'decompress', 'compressBound']:
+        getattr(Z, 'ZSTD_'+name).restype = c.c_size_t
+except OSError:
+    import zstandard as pyz
+    Z = None
 MAGIC = b'ARQ-AHP1'
 HEADER = struct.Struct('<8sQQ')
 FRAME = struct.Struct('<IIII32s')
@@ -23,6 +27,14 @@ def check(ok, msg='malformed archive'):
 
 
 def zstd(data, level=3, size=None):
+    if Z is None:
+        if size is None:
+            return pyz.ZstdCompressor(level=level).compress(data)
+        try:
+            check(0 < size <= LIMIT and pyz.frame_content_size(data)==size)
+            return pyz.ZstdDecompressor().decompress(data, max_output_size=size, allow_extra_data=False)
+        except pyz.ZstdError as e:
+            raise ValueError('zstd failure') from e
     cap = Z.ZSTD_compressBound(len(data)) if size is None else size
     check(0 < cap <= 2*LIMIT)
     buf = c.create_string_buffer(cap)
@@ -204,7 +216,7 @@ def run(view, early, start, end, output=None, guard=False):
     check(stats['verified_blocks'] == end-start+1)
     print(json.dumps(dict(stats, first=start, last=end, sha512=commitment.hexdigest(),
           seconds=round(time.monotonic()-t, 3), peak_rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-          zstd_version=Z.ZSTD_versionNumber())), flush=True)
+          zstd_version=Z.ZSTD_versionNumber() if Z else pyz.ZSTD_VERSION)), flush=True)
 
 
 if __name__ == '__main__':
