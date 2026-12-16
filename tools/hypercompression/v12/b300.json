@@ -1,0 +1,42 @@
+{
+  "scope": "Block 100000 fused SLH hash paths plus separate native historical audit",
+  "component": [
+    "schedule 34742 rows 1048576 main_bytes 11043602432",
+    "schedule 34742 rows 1048576 main_bytes 11043602432",
+    "witness.bin: OK",
+    "CPU single thread 130.6810 ms, 4242 chains, 34742 verified outputs",
+    "GPU kernel 0.083892 ms, with transfers 0.877751 ms, verified 34742, kernel ratio 1557.732x, transfer-inclusive 148.882x",
+    "schedule 34742 rows 1048576 main_bytes 11043602432",
+    "permutations 34742 rows 1048576 setup 886.277242ms",
+    "proving 16.6629699s",
+    "bytes 1634563 sha256 7b7040f7d46ffc4caff8f4043b228227e37d2dd285bc4bee6203e492937df865",
+    "verified 20.030581ms",
+    "real\t0m17.880s",
+    "schedule 34742 rows 1048576 main_bytes 11043602432",
+    "permutations 34742 rows 1048576 setup 956.878101ms",
+    "verified 60.710398ms",
+    "real\t0m1.199s",
+    "FULL_OK",
+    "schedule 34742 rows 1048576 main_bytes 11043602432",
+    "permutations 34742 rows 1048576 setup 837.485684ms",
+    "verified 60.360234ms",
+    "rejected seed",
+    "rejected address",
+    "rejected start",
+    "rejected padding",
+    "rejected capacity",
+    "rejected endpoint",
+    "rejected continuation",
+    "rejected direction",
+    "NEGATIVE_OK"
+  ],
+  "audit": [
+    "handoff authenticated: 4 releases and 12 acceptances",
+    "100000 [[3, 12, 0], [79121, 316484, 316484], [20876, 175198, 169910]] 277.09s",
+    "NATIVE ONLY. historical=[[3, 12, 0], [79121, 316484, 316484], [20876, 175198, 169910]] full_category5=false output=a38981cfe0e9d7cb1f1a1a1ab41db530be8db8fa6eb57850c7230f5239dd55f4",
+    "real\t4m37.235s",
+    "a38981cfe0e9d7cb1f1a1a1ab41db530be8db8fa6eb57850c7230f5239dd55f4  checked.rows",
+    "AUDIT_OK",
+    "BENCH_EXIT 0"
+  ]
+}

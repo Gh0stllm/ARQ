@@ -1,5 +1,7 @@
 # ARQ Helix
 
+**[Helix v12 B300 results](v12/B300.md)** · [Verify the 1,634,563-byte proof](v12/verify-full.sh) covering 64 SLH hash layers at height 100,000. The separate native audit passed 100,000 blocks. A recursive proof of all historical signatures remains open.
+
 **[Helix v11 guest cycle results](v11/README.md#measured-user-cycles)** · Optimized historical signature checks and recursive verifier. Full proof pending. [Profile and limitations](v11/README.md#where-the-guest-cycles-go).
 
 **[Helix v10 results and guest cycles](v10/README.md#guest-cycles)** · 100,000 blocks audited natively, ten linked audit summaries proven and one full signature certificate proven for block 100,000. [Verify the receipts](v10/README.md#verify-the-ten-range-receipts).
