@@ -1,0 +1,11 @@
+[package]
+name="helix-audit"
+edition="2021"
+version="0.1.0"
+publish=false
+[workspace]
+[dependencies]
+fips204={version="=0.5.0",default-features=false,features=["default-rng","ml-dsa-65","ml-dsa-87"]}
+fips205={version="=0.5.0",default-features=false,features=["default-rng","slh-dsa-shake-256s"]}
+sha3="=0.10.9"
+hex-literal="1"
