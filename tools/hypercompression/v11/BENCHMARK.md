@@ -83,3 +83,17 @@ The Mac accepted the [fresh v10 control](receipts/cert-100000.stark) and [v11 re
 ```sh
 python3 costs.py h100.json receipts 491.573757193
 ```
+
+## Validator handover
+
+The [79,124–79,125 proof](receipts/v11-79124-79125.stark) spans the transition from the four-seat roster to twelve seats. The guest checked four legacy and four paired votes before the boundary, eight of each after it, and all four signed releases plus twelve signed acceptances. Handover endorsements are separate from the block vote totals.
+
+| Job | Guest cycles | Prove and check |
+| --- | ---: | ---: |
+| 79,124 | 32,746,114 | 99.856 s |
+| 79,125 including handover | 193,259,546 | 584.500 s |
+| Recursive merge | 19,305 | 2.288 s |
+
+All three receipts passed independent local verification. Only block 79,125 carries this one-time handover cost.
+
+To reproduce this sample, run the same benchmark.py command with jobs `79124 79125 79124-79125`. Use a deadline with enough time for both leaves and the merge.

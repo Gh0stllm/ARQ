@@ -38,5 +38,15 @@
   "1-4 wrong interval": "rejected",
   "1-4 swapped children": "rejected",
   "1-4 duplicate child": "rejected",
-  "1-4 correct children": "accepted"
+  "1-4 correct children": "accepted",
+  "79124-79125 root without children": "accepted",
+  "79124-79125 missing children": "rejected",
+  "79124-79125 developer mode": "rejected",
+  "79124-79125 truncated": "rejected",
+  "79124-79125 trailing": "rejected",
+  "79124-79125 bit flip": "rejected",
+  "79124-79125 wrong interval": "rejected",
+  "79124-79125 swapped children": "rejected",
+  "79124-79125 duplicate child": "rejected",
+  "79124-79125 correct children": "accepted"
 }
