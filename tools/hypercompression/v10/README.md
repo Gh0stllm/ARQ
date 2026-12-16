@@ -28,3 +28,25 @@ The audit input uses the [v9 batch layout](../HELIX.md) with files named by firs
 ## Ten equal ranges
 
 The [range plan](ranges.json) partitions the existing v9 index into ten consecutive intervals of exactly 10,000 blocks. Regenerate it with `python3 ranges.py /path/to/helix9/index.bin`. The first range covers three legacy-only blocks. Range eight contains the handover. The plan provides expected inputs, not ten completed proofs.
+
+## Completed native audit
+
+On a single isolated Runpod host the CPU audit finished in 234.74 seconds with 17 Rayon workers. The input comprised 25,672,510,034 bytes of ordered binary commits. The archive SHA-256 was `63cccbf541c0f19615dbe169fa4cf7a904ef3b22669ab08e91c0fd2aa724549a`. The 7,200,000-byte checked.rows digest was `a38981cfe0e9d7cb1f1a1a1ab41db530be8db8fa6eb57850c7230f5239dd55f4`.
+
+| Heights | Precommits | Paired votes |
+|---|---:|---:|
+|1–3|12|0|
+|4–79,124|316,484|316,484|
+|79,125–100,000|175,198|169,910|
+|Total|491,694|486,394|
+
+The audit also verified each of 16 transition endorsements under all three algorithms. Historical certificate policy passed. Uniform Category 5 from genesis failed.
+
+## Two different proof statements
+
+* The zk guest checks 10,000 consecutive heights, length bounds, state-root continuity and quorum counts from seat masks. It commits to both the index and audit rows for that interval. It does **not** derive those rows from block bodies or authenticate signatures. The independent check program pins every expected journal to the native audit, including interval endpoints. Regenerate these constants with `python3 journals.py /path/to/audit-directory` and compare against check/src/expected.rs. The directory must contain checked.rows and index.bin.
+* The cert guest authenticates one complete historical block certificate against a pinned public roster. Its journal contains height, length, block SHA-256, parent, result and masks. It relies on the separate handover audit. Executing this guest for block 100,000 took 186,924,335 cycles. Execution alone supplies no proof.
+
+The RISC Zero proof system has its own security parameters. Do not infer Category 5 proof security from the algorithms verified by the guest. Neither statement authorizes spending, replaces the archive or proves ledger execution.
+
+To build the guests, from tools/hypercompression export D pointing to an empty scratch directory. Use a RISC Zero Rust toolchain with the locked dependencies cached, run `bash v10/zk/build-local.sh` or `bash v10/cert/build-local.sh` and use the respective helix-genesis executable from that scratch build. Each accepts execute, prove or verify, followed by the audit directory. The certificate mode takes a final height and needs transition.bin and HEIGHT.commit. Proving requires a local prover build with the CUDA feature. Verify the image ID before trusting a rebuild.
