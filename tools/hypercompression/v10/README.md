@@ -99,3 +99,17 @@ Each execution verifies the supplied legacy precommits and every paired signatur
 | **Eight samples** | **40** | **28** | **751,365,625** |
 
 [Machine-readable counters](cycles.json) include the two image IDs. Reproduce them with the respective execute commands. The full native audit ran outside the VM and has no guest cycle count. No full-history certificate cycle count was measured.
+
+### Block 100,000 signature proof
+
+The [additional certificate receipt](receipts/cert-100000.stark) verifies eight ML-DSA-65 precommits and eight ML-DSA-87 plus SLH-DSA-SHAKE-256s pairs for block 100,000. The guest used **186,924,335 user cycles**. Proving and checking on one H100 SXM took **516.338 seconds** and peaked at 27,155 MiB of sampled device memory. The 223,442-byte receipt passed both local verifiers. Its journal pins the last commit SHA-256, masks and state roots. The ten range receipts plus this separate benchmark total 2,458,822 bytes. Only this single certificate was proven in the VM.
+
+```sh
+cargo run --release --locked --manifest-path check/Cargo.toml -- receipts --certificate
+```
+
+The executor counter excludes continuation overhead and power-of-two padding. The 43,353,137 range cycles and 751,365,625 sampled certificate cycles are separate workloads. The block 100,000 count is already part of the sample total. Check [SHA-256 values](checksums.json) for all eleven receipts.
+
+### Planning estimate only
+
+Weighting the three legacy executions by their actual counts, the mean of blocks 4, 100 and 79,124 by 79,121, and the mean of blocks 79,125 and 100,000 by 20,876 gives approximately 12.14 trillion certificate guest cycles. Applying the measured block 100,000 seconds per cycle to that estimate gives roughly 9,300 single-H100 hours, or $41,000 at $4.404 per hour. This is a rough scenario, not a quote or a completed run. The small sample underrepresents larger payloads and variable vote counts. Keccak acceleration, segment padding, batching and proof aggregation can materially change the cost. No full-history proving job was started.

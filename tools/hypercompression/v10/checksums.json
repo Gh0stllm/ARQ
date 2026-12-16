@@ -8,5 +8,6 @@
   "range-6.stark": "cd38414851777e44ffd686fd30cbae5ad746b58e8b958be439949b9fdf6899ec",
   "range-7.stark": "4d916eeaa0520f27075e71a3006261b915cb3f7629fe81e5b56b0ae63f7f9077",
   "range-8.stark": "25ba23510c05bcebb046f4df37b19ffbcce12d6970a411d1edeb853a9551f380",
-  "range-9.stark": "c54cf7ddffbbe27ef3e6b6f3e1381d27eee6b4fa9d56cca9a6bbeaadc8fc8a25"
+  "range-9.stark": "c54cf7ddffbbe27ef3e6b6f3e1381d27eee6b4fa9d56cca9a6bbeaadc8fc8a25",
+  "cert-100000.stark": "6b9351349fe531c05a373cd6f1d189dd0410351a26bbe30ed497e806c0de9f05"
 }
