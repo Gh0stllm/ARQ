@@ -2,6 +2,8 @@
 
 ARQ (Authorization, Rotation, and Quorums) is the standalone post-quantum Layer 1 project in the [GH0ST ecosystem](https://gh0st.fyi/). ARQ has its own genesis, validator set and transaction rules. The local Rust ledger implements prefunded registration, transfers, and address-preserving policy rotation. The runner writes one locally accepted transaction per height. The four-process development network adds signed BFT rounds, encrypted peer links, and deterministic WASM contracts. The [protocol specification](docs/specification-v0.1.md) describes the intended network.
 
+Start with [Run locally](#run-locally). The local four-process development network is described separately from the [persistent ARQ network](#persistent-arq-network) and its configuration below.
+
 ## Helix research
 
 [Helix Genesis and Helix Seal](tools/hypercompression/HELIX.md) cover the verified archive for blocks 1–100,000, the Bitcoin regtest experiments and the limits of the current proof. The repository includes local evidence checkers.
